@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@100..900&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -19,8 +20,188 @@
   }
 }
 
+/* Professional Dark Green Theme */
+.dark {
+  --background: #0a0f0a;
+  --foreground: #e8f5e8;
+  --primary: #22c55e;
+  --primary-hover: #16a34a;
+  --primary-light: #dcfce7;
+  --primary-dark: #15803d;
+  --card-bg: #1a2e1a;
+  --card-border: #2d4a2d;
+  --text-primary: #f0fdf4;
+  --text-secondary: #bbf7d0;
+  --text-muted: #86efac;
+  --border: #2d4a2d;
+  --border-light: #3d5a3d;
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.15);
+  --warning: #eab308;
+  --warning-bg: rgba(234, 179, 8, 0.15);
+  --error: #ef4444;
+  --error-bg: rgba(239, 68, 68, 0.15);
+  --surface: #0f1f0f;
+  --surface-hover: #1a2e1a;
+  --accent: #10b981;
+  --accent-bg: rgba(16, 185, 129, 0.1);
+  --gradient-start: #15803d;
+  --gradient-end: #166534;
+}
+
+.light {
+  --background: #fafafa;
+  --foreground: #0f172a;
+  --primary: #15803d;
+  --primary-hover: #166534;
+  --primary-light: #dcfce7;
+  --primary-dark: #14532d;
+  --card-bg: #ffffff;
+  --card-border: #e5e7eb;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border: #e5e7eb;
+  --border-light: #d1d5db;
+  --success: #15803d;
+  --success-bg: rgba(21, 128, 61, 0.1);
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.1);
+  --error: #dc2626;
+  --error-bg: rgba(220, 38, 38, 0.1);
+  --surface: #f8fafc;
+  --surface-hover: #f1f5f9;
+  --accent: #059669;
+  --accent-bg: rgba(5, 150, 105, 0.1);
+  --gradient-start: #15803d;
+  --gradient-end: #166534;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Amharic text styling */
+.amharic-text {
+  font-family: 'Noto Sans Ethiopic', 'Abyssinica SIL', 'Ethiopian', sans-serif;
+  font-feature-settings: "liga" 1, "calt" 1;
+  text-rendering: optimizeLegibility;
+}
+
+/* Typing test specific styles */
+.typing-text {
+  font-family: 'Noto Sans Ethiopic', 'Abyssinica SIL', 'Ethiopian', sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  letter-spacing: 0.025em;
+}
+
+.typing-input {
+  font-family: 'Noto Sans Ethiopic', 'Abyssinica SIL', 'Ethiopian', sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  letter-spacing: 0.025em;
+}
+
+/* Character highlighting */
+.character-correct {
+  background-color: rgba(34, 197, 94, 0.1);
+  color: rgb(22, 163, 74);
+}
+
+.character-incorrect {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: rgb(220, 38, 38);
+}
+
+.character-pending {
+  color: rgb(107, 114, 128);
+}
+
+/* Dark mode character highlighting */
+.dark .character-correct {
+  background-color: rgba(34, 197, 94, 0.2);
+  color: rgb(74, 222, 128);
+}
+
+.dark .character-incorrect {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: rgb(248, 113, 113);
+}
+
+.dark .character-pending {
+  color: rgb(156, 163, 175);
+}
+
+/* Smooth transitions */
+* {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Focus styles */
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(243, 244, 246);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(156, 163, 175);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(107, 114, 128);
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: rgb(31, 41, 55);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgb(75, 85, 99);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgb(107, 114, 128);
+}
+
+/* Animation utilities */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Typing cursor animation */
+@keyframes blink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0;
+  }
+}
+
+.typing-cursor {
+  animation: blink 1s infinite;
 }
