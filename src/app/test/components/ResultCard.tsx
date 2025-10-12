@@ -14,13 +14,13 @@ interface ResultCardProps {
 
 export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
   const performanceLevel = getPerformanceLevel(result.wpm, result.accuracy);
-  
+
   const getPerformanceColor = (level: string) => {
     switch (level) {
       case 'Expert': return 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20';
       case 'Advanced': return 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20';
       case 'Intermediate': return 'text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20';
-      default: return 'text-gray-600 bg-gray-50 dark:bg-gray-900/20';
+      default: return 'text-gray-600 20';
     }
   };
 
@@ -38,12 +38,9 @@ export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
       <div className="text-center space-y-6">
         {/* Header */}
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2 amharic-text">
+          <h2 className="text-2xl font-bold text-gray-500  mb-2 amharic-text">
             ፈተና ተጠናቋል!
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 opacity-70 mb-1">
-            Test Complete!
-          </p>
           <p className="text-gray-600 dark:text-gray-400">
             Here are your typing results
           </p>
@@ -56,7 +53,7 @@ export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+          <div className="text-center p-4 rounded-lg">
             <div className="text-3xl font-bold text-emerald-600">
               {result.wpm}
             </div>
@@ -64,8 +61,8 @@ export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
               Words Per Minute
             </div>
           </div>
-          
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+
+          <div className="text-center p-4 rounded-lg">
             <div className="text-3xl font-bold text-emerald-600">
               {result.accuracy}%
             </div>
@@ -73,8 +70,8 @@ export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
               Accuracy
             </div>
           </div>
-          
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+
+          <div className="text-center p-4 rounded-lg">
             <div className="text-3xl font-bold text-emerald-600">
               {result.correctCharacters}
             </div>
@@ -82,8 +79,8 @@ export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
               Correct Characters
             </div>
           </div>
-          
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+
+          <div className="text-center p-4 rounded-lg">
             <div className="text-3xl font-bold text-red-600">
               {result.errors}
             </div>
@@ -92,12 +89,10 @@ export function ResultCard({ result, onRetry, onNewTest }: ResultCardProps) {
             </div>
           </div>
         </div>
-
-        {/* Performance Message */}
-        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-          <p className="text-gray-700 dark:text-gray-300">
-            {getPerformanceMessage(performanceLevel)}
-          </p>
+        <div className="p-5 space-y-3 text-sm list-decimal list-inside bg-blue-50 dark:bg-blue-900/20 rounded-lg"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          {getPerformanceMessage(performanceLevel)}
         </div>
 
         {/* Action Buttons */}

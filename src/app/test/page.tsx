@@ -74,7 +74,7 @@ export default function TypingTestPage() {
 
   if (state.isFinished && result) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+      <div className="min-h-screen py-8">
         <div className="max-w-4xl mx-auto px-4">
           <ResultCard
             result={result}
@@ -209,28 +209,6 @@ export default function TypingTestPage() {
                 </div>
               </Card>
             )}
-
-            {/* Instructions */}
-            <Card>
-                <div className="space-y-3">
-                  <p 
-                    className="text-sm opacity-70 mb-3"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    Tips
-                  </p>
-                <ul 
-                  className="text-sm space-y-2"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  <li>• Use your Amharic keyboard layout</li>
-                  <li>• Focus on accuracy over speed</li>
-                  <li>• Don&apos;t look at the keyboard</li>
-                  <li>• Practice regularly to improve</li>
-                  <li>• Take breaks between tests</li>
-                </ul>
-                </div>
-            </Card>
           </div>
         </div>
       </div>

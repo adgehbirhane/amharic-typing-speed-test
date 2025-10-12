@@ -1,6 +1,7 @@
+// src/components/TypingBox.tsx
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TypingTestState } from '@/types/typing';
 
 interface TypingBoxProps {
@@ -12,6 +13,8 @@ interface TypingBoxProps {
 
 export function TypingBox({ state, onInput, onStart, disabled = false }: TypingBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isComposing, setIsComposing] = useState(false);
 
   useEffect(() => {
     if (state.isStarted && textareaRef.current) {
@@ -26,8 +29,15 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
     onInput(e.target.value);
   };
 
+  const handleCompositionStart = () => {
+    setIsComposing(true);
+  };
+
+  const handleCompositionEnd = () => {
+    setIsComposing(false);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Prevent backspace from going beyond current input
     if (e.key === 'Backspace' && textareaRef.current) {
       const cursorPos = textareaRef.current.selectionStart;
       if (cursorPos === 0) {
@@ -36,44 +46,97 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
     }
   };
 
+  const handleContainerClick = () => {
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  };
+
   const renderTextWithHighlighting = () => {
     const { currentText, userInput } = state;
     const maxLength = Math.max(currentText.length, userInput.length);
+    const characters = [];
 
-    return Array.from({ length: maxLength }, (_, index) => {
+    // Render all typed characters
+    for (let index = 0; index < maxLength; index++) {
       const originalChar = currentText[index] || '';
       const userChar = userInput[index] || '';
 
-      let style: React.CSSProperties = { color: 'var(--text-muted)' }; // Not typed yet
+      let style: React.CSSProperties = { color: 'var(--text-muted)' };
 
       if (userChar) {
         if (originalChar === userChar) {
           style = {
             color: 'var(--success)',
             backgroundColor: 'var(--success-bg)'
-          }; // Correct
+          };
         } else {
           style = {
             color: 'var(--error)',
             backgroundColor: 'var(--error-bg)'
-          }; // Incorrect
+          };
         }
       }
 
-      return (
+      characters.push(
         <span key={index} style={style}>
           {originalChar || userChar}
         </span>
       );
-    });
+    }
+
+    // Add cursor at the current position
+    if (!isComposing && !state.isFinished) {
+      const cursorPosition = userInput.length;
+      
+      // If cursor is at the end, add it after the last character
+      if (cursorPosition >= maxLength) {
+        characters.push(
+          <span 
+            key="cursor"
+            className="blinking-cursor"
+            style={{
+              display: 'inline-block',
+              width: '2px',
+              height: '1.2em',
+              backgroundColor: 'var(--primary)',
+              marginLeft: '1px',
+              verticalAlign: 'middle'
+            }}
+          />
+        );
+      } else {
+        // If cursor is in the middle, insert it at the correct position
+        const charWithCursor = (
+          <span key={`cursor-${cursorPosition}`} style={{ position: 'relative' }}>
+            {characters[cursorPosition]}
+            <span 
+              className="blinking-cursor"
+              style={{
+                position: 'absolute',
+                left: '0',
+                top: '0',
+                bottom: '0',
+                width: '2px',
+                backgroundColor: 'var(--primary)'
+              }}
+            />
+          </span>
+        );
+        characters[cursorPosition] = charWithCursor;
+      }
+    }
+
+    return characters;
   };
 
   return (
     <div className="space-y-4">
-      {/* Text to type */}
       <div className="relative">
         <div
-          className="min-h-[120px] p-4 rounded-lg typing-text"
+          ref={containerRef}
+          onClick={handleContainerClick}
+          className="min-h-[120px] p-4 rounded-lg typing-text cursor-text relative"
           style={{
             borderColor: 'var(--border)',
             backgroundColor: 'var(--surface)',
@@ -81,71 +144,67 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
             borderStyle: 'solid'
           }}
         >
-          <div className="whitespace-pre-wrap">
+          <div className="whitespace-pre-wrap font-mono text-lg leading-relaxed">
             {renderTextWithHighlighting()}
           </div>
         </div>
 
-        {/* Progress indicator */}
-        <div
-          className="mt-2 text-sm"
-          style={{ color: 'var(--text-secondary)' }}
-        >
+        <div className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
           Progress: {state.userInput.length} / {state.currentText.length} characters
         </div>
       </div>
 
-      {/* Input area */}
-      <div className="relative">
-        <textarea
-          ref={textareaRef}
-          value={state.userInput}
-          onChange={handleInput}
-          onKeyDown={handleKeyDown}
-          disabled={disabled || state.isFinished}
-          placeholder={state.isStarted ? "Typing started..." : "Click here and start typing to begin the test"}
-          className="w-full min-h-[100px] p-4 rounded-lg typing-input resize-none focus:outline-none focus:ring-2 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-          style={{
-            borderColor: 'var(--border)',
-            backgroundColor: 'var(--card-bg)',
-            color: 'var(--text-primary)',
-            borderWidth: '1px',
-            borderStyle: 'solid',
-          }}
-        />
+      <textarea
+        ref={textareaRef}
+        value={state.userInput}
+        onChange={handleInput}
+        onKeyDown={handleKeyDown}
+        onCompositionStart={handleCompositionStart}
+        onCompositionEnd={handleCompositionEnd}
+        disabled={disabled || state.isFinished}
+        className="absolute opacity-0 pointer-events-none"
+        style={{ 
+          height: '1px', 
+          width: '1px', 
+          position: 'fixed',
+          top: '-100px',
+          left: '-100px'
+        }}
+        autoCapitalize="none"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck="false"
+      />
 
-        {state.isFinished && (
-          <div
-            className="absolute inset-0 flex items-center justify-center rounded-lg"
-            style={{
-              backgroundColor: 'var(--surface)',
-              opacity: 0.75
-            }}
-          >
-            <span
-              className="text-lg font-semibold"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              Test Completed!
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Instructions */}
-      {!state.isStarted && (
+      {state.isFinished && (
         <div
-          className="text-sm p-3 rounded-lg"
+          className="absolute inset-0 flex items-center justify-center rounded-lg"
+          style={{
+            backgroundColor: 'var(--surface)',
+            opacity: 0.75,
+            zIndex: 20
+          }}
         >
-          <p className="font-medium mb-1">Instructions:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Type the text above exactly as shown</li>
-            <li>The timer will start when you begin typing</li>
-            <li>Use your Amharic keyboard layout</li>
-            <li>Focus on accuracy - errors will reduce your score</li>
-          </ul>
+          <span className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Test Completed!
+          </span>
         </div>
       )}
+
+      <style>{`
+        .blinking-cursor {
+          animation: blink 1s step-end infinite;
+        }
+        
+        @keyframes blink {
+          0%, 50% {
+            opacity: 1;
+          }
+          51%, 100% {
+            opacity: 0;
+          }
+        }
+      `}</style>
     </div>
   );
 }
