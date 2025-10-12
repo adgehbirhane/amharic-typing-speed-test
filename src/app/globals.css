@@ -20,6 +20,17 @@
   }
 }
 
+/* Placeholder styling for typing input */
+.typing-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.typing-input:focus::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
 /* Professional Dark Green Theme */
 .dark {
   --background: #0a0f0a;

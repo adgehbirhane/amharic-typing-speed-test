@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "አማርኛ የመተየብ ፍጥነት ፈተና - Amharic Typing Speed Test",
   description: "Practice your Amharic typing skills and improve your speed and accuracy with authentic Amharic text samples.",
+  keywords: "amharic, typing, test, speed, accuracy, ethiopian, language",
 };
 
 export default function RootLayout({
@@ -25,9 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="light">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        suppressHydrationWarning
       >
         <div className="min-h-screen flex flex-col">
           <Header />

@@ -5,7 +5,6 @@ import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { getLeaderboard, clearAllData } from '@/utils/storageHelpers';
 import { LeaderboardEntry } from '@/types/typing';
-import { formatTime } from '@/utils/formatTime';
 import Link from 'next/link';
 
 export default function LeaderboardPage() {

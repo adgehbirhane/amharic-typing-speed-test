@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useTypingLogic } from '@/hooks/useTypingLogic';
 import { useTimer } from '@/hooks/useTimer';
@@ -17,6 +17,8 @@ export default function Home() {
     difficulty: TEST_CONFIG.defaultDifficulty,
     textLength: TEST_CONFIG.defaultTextLength,
   });
+
+  const [isResetting, setIsResetting] = useState(false);
 
   const {
     state,
@@ -48,10 +50,50 @@ export default function Home() {
     }
   }, [state.isFinished, stopTimer]);
 
-  const handleRetry = () => {
-    resetTest();
-    resetTimer();
-  };
+  const handleRetry = useCallback(async () => {
+    if (isResetting) return; // Prevent multiple rapid clicks
+
+    try {
+      setIsResetting(true);
+      
+      // Reset both test logic and timer simultaneously
+      await Promise.all([
+        new Promise<void>((resolve) => {
+          resetTest();
+          resolve();
+        }),
+        new Promise<void>((resolve) => {
+          resetTimer();
+          resolve();
+        })
+      ]);
+
+      // Optional: Add a small delay for better UX
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+    } catch (error) {
+      console.error('Error during reset:', error);
+      // Fallback: individual resets if parallel fails
+      resetTest();
+      resetTimer();
+    } finally {
+      setIsResetting(false);
+    }
+  }, [resetTest, resetTimer, isResetting]);
+
+  // Alternative simplified version without async/await:
+  // const handleRetry = useCallback(() => {
+  //   if (isResetting) return;
+  //   
+  //   setIsResetting(true);
+  //   
+  //   // Batch state updates for better performance
+  //   resetTest();
+  //   resetTimer();
+  //   
+  //   // Reset the flag after state updates are processed
+  //   setTimeout(() => setIsResetting(false), 0);
+  // }, [resetTest, resetTimer, isResetting]);
 
   return (
     <div
@@ -168,6 +210,24 @@ export default function Home() {
                     onStart={startTest}
                     disabled={state.isFinished}
                   />
+
+                  {/* Retry Button - Only show when test is finished */}
+                  {state.isFinished && (
+                    <div className="flex justify-center pt-4">
+                      <Button
+                        onClick={handleRetry}
+                        disabled={isResetting}
+                        variant="outline"
+                        style={{
+                          borderColor: 'var(--primary)',
+                          color: 'var(--primary)',
+                          opacity: isResetting ? 0.6 : 1
+                        }}
+                      >
+                        {isResetting ? 'Resetting...' : 'Try Again'}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </Card>
             </div>
@@ -209,109 +269,6 @@ export default function Home() {
                   </ol>
                 </div>
               </Card>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Features Section */}
-      <div
-        className="py-16"
-        style={{ backgroundColor: 'var(--surface)' }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2
-              className="text-3xl font-bold mb-4 amharic-text"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              ለምን የእኛን የመተየብ ፈተና ይመርጣሉ?
-            </h2>
-            <p
-              className="text-lg opacity-70 mb-2"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              Why Choose Our Typing Test?
-            </p>
-            <p
-              className="text-lg"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              Designed specifically for Amharic language learners and typists
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ backgroundColor: 'var(--accent-bg)' }}
-              >
-                <span className="text-2xl">📝</span>
-              </div>
-              <h3
-                className="text-xl font-semibold mb-2 amharic-text"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                እውነተኛ ይዘት
-              </h3>
-              <p
-                className="text-sm opacity-70 mb-2"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Authentic Content
-              </p>
-              <p style={{ color: 'var(--text-secondary)' }}>
-                Real Amharic text samples from various categories including literature, news, and everyday conversations.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ backgroundColor: 'var(--accent-bg)' }}
-              >
-                <span className="text-2xl">⚡</span>
-              </div>
-              <h3
-                className="text-xl font-semibold mb-2 amharic-text"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                በቀጥታ ምላሽ
-              </h3>
-              <p
-                className="text-sm opacity-70 mb-2"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Real-time Feedback
-              </p>
-              <p style={{ color: 'var(--text-secondary)' }}>
-                Get instant feedback on your typing speed, accuracy, and errors as you type.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ backgroundColor: 'var(--accent-bg)' }}
-              >
-                <span className="text-2xl">📊</span>
-              </div>
-              <h3
-                className="text-xl font-semibold mb-2 amharic-text"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                የሂደት መከታተል
-              </h3>
-              <p
-                className="text-sm opacity-70 mb-2"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Progress Tracking
-              </p>
-              <p style={{ color: 'var(--text-secondary)' }}>
-                Track your improvement over time with detailed statistics and performance history.
-              </p>
             </div>
           </div>
         </div>

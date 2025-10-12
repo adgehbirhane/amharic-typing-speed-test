@@ -20,14 +20,17 @@ export function useTypingLogic(config: TestConfig) {
 
   const [result, setResult] = useState<TypingResult | null>(null);
 
-  // Initialize with random text
+  // Initialize with random text - only in browser
   useEffect(() => {
-    const textSample = selectRandomText(config.difficulty);
-    setState(prev => ({
-      ...prev,
-      currentText: textSample.text,
-      totalCharacters: textSample.text.length,
-    }));
+    // Ensure we're in browser environment before selecting text
+    if (typeof window !== 'undefined') {
+      const textSample = selectRandomText(config.difficulty);
+      setState(prev => ({
+        ...prev,
+        currentText: textSample.text,
+        totalCharacters: textSample.text.length,
+      }));
+    }
   }, [config.difficulty]);
 
   const startTest = useCallback(() => {

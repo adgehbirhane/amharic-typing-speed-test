@@ -39,27 +39,27 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
   const renderTextWithHighlighting = () => {
     const { currentText, userInput } = state;
     const maxLength = Math.max(currentText.length, userInput.length);
-    
+
     return Array.from({ length: maxLength }, (_, index) => {
       const originalChar = currentText[index] || '';
       const userChar = userInput[index] || '';
-      
+
       let style: React.CSSProperties = { color: 'var(--text-muted)' }; // Not typed yet
-      
+
       if (userChar) {
         if (originalChar === userChar) {
-          style = { 
-            color: 'var(--success)', 
-            backgroundColor: 'var(--success-bg)' 
+          style = {
+            color: 'var(--success)',
+            backgroundColor: 'var(--success-bg)'
           }; // Correct
         } else {
-          style = { 
-            color: 'var(--error)', 
-            backgroundColor: 'var(--error-bg)' 
+          style = {
+            color: 'var(--error)',
+            backgroundColor: 'var(--error-bg)'
           }; // Incorrect
         }
       }
-      
+
       return (
         <span key={index} style={style}>
           {originalChar || userChar}
@@ -72,7 +72,7 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
     <div className="space-y-4">
       {/* Text to type */}
       <div className="relative">
-        <div 
+        <div
           className="min-h-[120px] p-4 rounded-lg typing-text"
           style={{
             borderColor: 'var(--border)',
@@ -85,9 +85,9 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
             {renderTextWithHighlighting()}
           </div>
         </div>
-        
+
         {/* Progress indicator */}
-        <div 
+        <div
           className="mt-2 text-sm"
           style={{ color: 'var(--text-secondary)' }}
         >
@@ -103,27 +103,26 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
           onChange={handleInput}
           onKeyDown={handleKeyDown}
           disabled={disabled || state.isFinished}
-          placeholder={state.isStarted ? "Start typing..." : "Click here and start typing to begin the test"}
-          className="w-full min-h-[100px] p-4 rounded-lg typing-input resize-none focus:outline-none focus:ring-2 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+          placeholder={state.isStarted ? "Typing started..." : "Click here and start typing to begin the test"}
+          className="w-full min-h-[100px] p-4 rounded-lg typing-input resize-none focus:outline-none focus:ring-2 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
           style={{
             borderColor: 'var(--border)',
             backgroundColor: 'var(--card-bg)',
             color: 'var(--text-primary)',
             borderWidth: '1px',
             borderStyle: 'solid',
-            focusRingColor: 'var(--primary)'
           }}
         />
-        
+
         {state.isFinished && (
-          <div 
+          <div
             className="absolute inset-0 flex items-center justify-center rounded-lg"
             style={{
               backgroundColor: 'var(--surface)',
               opacity: 0.75
             }}
           >
-            <span 
+            <span
               className="text-lg font-semibold"
               style={{ color: 'var(--text-primary)' }}
             >
@@ -135,7 +134,7 @@ export function TypingBox({ state, onInput, onStart, disabled = false }: TypingB
 
       {/* Instructions */}
       {!state.isStarted && (
-        <div 
+        <div
           className="text-sm p-3 rounded-lg"
         >
           <p className="font-medium mb-1">Instructions:</p>

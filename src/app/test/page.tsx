@@ -9,7 +9,6 @@ import { Timer } from './components/Timer';
 import { AccuracyMeter } from './components/AccuracyMeter';
 import { ResultCard } from './components/ResultCard';
 import { Card } from '@/components/Card';
-import { Button } from '@/components/Button';
 import { TEST_CONFIG } from '@/lib/constants';
 import { saveTypingResult } from '@/utils/storageHelpers';
 
@@ -69,7 +68,7 @@ export default function TypingTestPage() {
     resetTimer();
   };
 
-  const handleConfigChange = (key: string, value: any) => {
+  const handleConfigChange = (key: string, value: string | number) => {
     setTestConfig(prev => ({ ...prev, [key]: value }));
   };
 
@@ -214,12 +213,6 @@ export default function TypingTestPage() {
             {/* Instructions */}
             <Card>
                 <div className="space-y-3">
-                  <h3 
-                    className="text-lg font-semibold amharic-text"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    ምክሮች
-                  </h3>
                   <p 
                     className="text-sm opacity-70 mb-3"
                     style={{ color: 'var(--text-muted)' }}
@@ -232,7 +225,7 @@ export default function TypingTestPage() {
                 >
                   <li>• Use your Amharic keyboard layout</li>
                   <li>• Focus on accuracy over speed</li>
-                  <li>• Don't look at the keyboard</li>
+                  <li>• Don&apos;t look at the keyboard</li>
                   <li>• Practice regularly to improve</li>
                   <li>• Take breaks between tests</li>
                 </ul>

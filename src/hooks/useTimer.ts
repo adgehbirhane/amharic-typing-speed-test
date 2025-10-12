@@ -3,10 +3,13 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export function useTimer(duration: number, isActive: boolean, onFinish?: () => void) {
-  const [timeLeft, setTimeLeft] = useState(duration * 1000); // Convert to milliseconds
+  const [timeLeft, setTimeLeft] = useState(duration * 1000);
   const [isRunning, setIsRunning] = useState(false);
 
   useEffect(() => {
+    // Don't run timer if not in browser environment
+    if (typeof window === 'undefined') return;
+
     let interval: NodeJS.Timeout;
 
     if (isActive && isRunning && timeLeft > 0) {
