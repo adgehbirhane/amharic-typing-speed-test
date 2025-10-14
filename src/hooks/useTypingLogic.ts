@@ -3,9 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TypingTestState, TypingResult, TestConfig } from '@/types/typing';
 import { generateTypingResult } from '@/utils/formatTime';
-import { selectRandomText } from '@/utils/randomTextSelector';
+import { getTestText } from '@/utils/textGenerator';
 
-export function useTypingLogic(config: TestConfig) {
+interface ExtendedTestConfig extends TestConfig {
+  mode?: 'time' | 'words' | 'quote' | 'zen';
+  wordCount?: number;
+}
+
+export function useTypingLogic(config: ExtendedTestConfig) {
   const [state, setState] = useState<TypingTestState>({
     isStarted: false,
     isFinished: false,
@@ -20,18 +25,22 @@ export function useTypingLogic(config: TestConfig) {
 
   const [result, setResult] = useState<TypingResult | null>(null);
 
-  // Initialize with random text - only in browser
+  // Initialize with text based on test mode - only in browser
   useEffect(() => {
     // Ensure we're in browser environment before selecting text
     if (typeof window !== 'undefined') {
-      const textSample = selectRandomText(config.difficulty);
+      const text = getTestText(
+        config.mode || 'time',
+        config.difficulty,
+        config.wordCount
+      );
       setState(prev => ({
         ...prev,
-        currentText: textSample.text,
-        totalCharacters: textSample.text.length,
+        currentText: text,
+        totalCharacters: text.length,
       }));
     }
-  }, [config.difficulty]);
+  }, [config.difficulty, config.mode, config.wordCount]);
 
   const startTest = useCallback(() => {
     setState(prev => ({
@@ -50,12 +59,17 @@ export function useTypingLogic(config: TestConfig) {
     setState(prev => {
       const newErrors = calculateErrors(prev.currentText, input);
       const newCorrectCharacters = input.length - newErrors;
-      
+
+      // Check if test should finish (user completed the text)
+      const shouldFinish = input.length >= prev.currentText.length;
+
       return {
         ...prev,
         userInput: input,
         errors: newErrors,
         correctCharacters: newCorrectCharacters,
+        isFinished: shouldFinish,
+        endTime: shouldFinish ? Date.now() : prev.endTime,
       };
     });
   }, [state.isStarted, state.isFinished]);
@@ -65,10 +79,10 @@ export function useTypingLogic(config: TestConfig) {
 
     const endTime = Date.now();
     const timeElapsed = state.startTime ? endTime - state.startTime : 0;
-    
+
     const finalResult = generateTypingResult(
       state.correctCharacters,
-      state.totalCharacters,
+      state.userInput.length, // Use actual typed characters as total
       state.errors,
       timeElapsed
     );
@@ -80,23 +94,41 @@ export function useTypingLogic(config: TestConfig) {
     }));
 
     setResult(finalResult);
-  }, [state.isStarted, state.isFinished, state.startTime, state.correctCharacters, state.totalCharacters, state.errors]);
+  }, [state.isStarted, state.isFinished, state.startTime, state.correctCharacters, state.userInput.length, state.errors]);
+
+  // Auto-finish test when user completes the text
+  useEffect(() => {
+    if (state.isFinished && state.startTime && !result) {
+      const timeElapsed = (state.endTime || Date.now()) - state.startTime;
+      const finalResult = generateTypingResult(
+        state.correctCharacters,
+        state.userInput.length,
+        state.errors,
+        timeElapsed
+      );
+      setResult(finalResult);
+    }
+  }, [state.isFinished, state.startTime, state.endTime, state.correctCharacters, state.userInput.length, state.errors, result]);
 
   const resetTest = useCallback(() => {
-    const textSample = selectRandomText(config.difficulty);
+    const text = getTestText(
+      config.mode || 'time',
+      config.difficulty,
+      config.wordCount
+    );
     setState({
       isStarted: false,
       isFinished: false,
-      currentText: textSample.text,
+      currentText: text,
       userInput: '',
       startTime: null,
       endTime: null,
       errors: 0,
-      totalCharacters: textSample.text.length,
+      totalCharacters: text.length,
       correctCharacters: 0,
     });
     setResult(null);
-  }, [config.difficulty]);
+  }, [config.difficulty, config.mode, config.wordCount]);
 
   return {
     state,

@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const abyssinicaSIL = localFont({
+  src: "../../public/fonts/AbyssinicaSIL-Regular.ttf",
+  variable: "--font-amharic",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const notoSansEthiopic = localFont({
+  src: "../../public/fonts/NotoSansEthiopic-VariableFont.ttf",
+  variable: "--font-ethiopic",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "አማርኛ የመተየብ ፍጥነት ፈተና - Amharic Typing Speed Test",
+  title: "አማርኛን በፍጥነት እንጻፍ",
   description: "Practice your Amharic typing skills and improve your speed and accuracy with authentic Amharic text samples.",
   keywords: "amharic, typing, test, speed, accuracy, ethiopian, language",
 };
@@ -28,16 +31,18 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${abyssinicaSIL.variable} ${notoSansEthiopic.variable} antialiased`}
         suppressHydrationWarning
       >
-        <div className="min-h-screen flex flex-col">
-          <Header />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </div>
+        <ThemeProvider>
+          <div className="min-h-screen flex flex-col">
+            <Header />
+            <main className="flex-1">
+              {children}
+            </main>
+            <Footer />
+          </div>
+        </ThemeProvider>
       </body>
     </html>
   );

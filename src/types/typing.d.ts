@@ -12,10 +12,12 @@ export interface TypingTestState {
 
 export interface TypingResult {
   wpm: number;
+  rawWpm: number;
   accuracy: number;
   timeElapsed: number;
   totalCharacters: number;
   correctCharacters: number;
+  incorrectCharacters: number;
   errors: number;
 }
 

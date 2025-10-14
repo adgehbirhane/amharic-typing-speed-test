@@ -32,6 +32,22 @@ export function calculateAccuracy(
 }
 
 /**
+ * Calculate Raw WPM (including errors)
+ */
+export function calculateRawWPM(
+  totalCharacters: number,
+  timeElapsed: number
+): number {
+  if (timeElapsed <= 0) return 0;
+
+  // Convert time from milliseconds to minutes
+  const minutes = timeElapsed / (1000 * 60);
+
+  // Raw WPM includes all characters typed (correct and incorrect)
+  return Math.round((totalCharacters / 5) / minutes);
+}
+
+/**
  * Generate a complete typing result
  */
 export function generateTypingResult(
@@ -40,12 +56,16 @@ export function generateTypingResult(
   errors: number,
   timeElapsed: number
 ): TypingResult {
+  const incorrectCharacters = errors;
+
   return {
     wpm: calculateWPM(correctCharacters, timeElapsed),
+    rawWpm: calculateRawWPM(totalCharacters, timeElapsed),
     accuracy: calculateAccuracy(totalCharacters, errors),
     timeElapsed,
     totalCharacters,
     correctCharacters,
+    incorrectCharacters,
     errors,
   };
 }

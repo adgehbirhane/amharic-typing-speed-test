@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Card } from '@/components/Card';
-import { Button } from '@/components/Button';
 
 export default function Error({
   error,
@@ -17,26 +15,17 @@ export default function Error({
   }, [error]);
 
   return (
-    <div 
-      className="min-h-screen flex items-center justify-center py-8"
-      style={{ backgroundColor: 'var(--background)' }}
-    >
-      <div className="max-w-md w-full mx-auto px-4">
-        <Card>
+    <div className="min-h-screen flex items-center justify-center py-8 px-6">
+      <div className="max-w-md w-full mx-auto">
+        <div className="bg-sub-alt/20 rounded-lg p-8">
           <div className="text-center space-y-6 p-8">
             {/* Error Icon */}
             <div className="flex justify-center">
-              <div 
-                className="w-24 h-24 rounded-full flex items-center justify-center"
-                style={{ 
-                  backgroundColor: 'var(--error-bg)',
-                  color: 'var(--error)'
-                }}
-              >
-                <svg 
-                  className="w-12 h-12" 
-                  fill="none" 
-                  stroke="currentColor" 
+              <div className="w-24 h-24 rounded-full flex items-center justify-center bg-error/20">
+                <svg
+                  className="w-12 h-12 text-error"
+                  fill="none"
+                  stroke="currentColor"
                   viewBox="0 0 24 24"
                 >
                   <path 
@@ -73,26 +62,18 @@ export default function Error({
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
-              <Button 
+              <button
                 onClick={reset}
-                style={{
-                  backgroundColor: 'var(--primary)',
-                  color: 'white',
-                  border: 'none'
-                }}
+                className="config-button px-6 py-2 bg-main text-bg-color hover:opacity-80 transition-opacity rounded-lg"
               >
                 Try Again
-              </Button>
-              <Button 
-                variant="outline"
+              </button>
+              <button
                 onClick={() => window.location.href = '/'}
-                style={{
-                  borderColor: 'var(--primary)',
-                  color: 'var(--primary)'
-                }}
+                className="config-button px-6 py-2 bg-sub-alt hover:bg-main hover:text-bg-color transition-colors rounded-lg"
               >
                 Go Home
-              </Button>
+              </button>
             </div>
 
             {/* Technical Details */}
@@ -114,7 +95,7 @@ export default function Error({
               </pre>
             </details>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

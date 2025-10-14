@@ -1,27 +1,32 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTypingLogic } from '@/hooks/useTypingLogic';
 import { useTimer } from '@/hooks/useTimer';
-import { TypingBox } from './test/components/TypingBox';
-import { Timer } from './test/components/Timer';
-import { AccuracyMeter } from './test/components/AccuracyMeter';
-import { Card } from '@/components/Card';
-import { Button } from '@/components/Button';
-import { TEST_CONFIG } from '@/lib/constants';
+import { TypingTest } from '@/components/TypingTest';
+import { TestConfig, TestMode, TimeOption, WordOption, DifficultyOption } from '@/components/TestConfig';
+import { TestResults } from '@/components/TestResults';
 
 export default function Home() {
-  const [testConfig] = useState({
-    duration: TEST_CONFIG.defaultDuration,
-    difficulty: TEST_CONFIG.defaultDifficulty,
-    textLength: TEST_CONFIG.defaultTextLength,
-  });
+  // Test configuration state
+  const [mode, setMode] = useState<TestMode>('time');
+  const [timeOption, setTimeOption] = useState<TimeOption>(30);
+  const [wordOption, setWordOption] = useState<WordOption>(25);
+  const [difficulty, setDifficulty] = useState<DifficultyOption>('medium');
 
-  const [isResetting, setIsResetting] = useState(false);
+  // Create test config based on current settings
+  const testConfig = {
+    mode,
+    duration: mode === 'time' ? timeOption : 60, // Default duration for non-time modes
+    wordCount: mode === 'words' ? wordOption : 25,
+    difficulty,
+    textLength: 'medium' as const,
+  };
 
   const {
     state,
+    result,
     startTest,
     handleInput,
     finishTest,
@@ -36,12 +41,12 @@ export default function Home() {
     stop: stopTimer,
   } = useTimer(testConfig.duration, state.isStarted, finishTest);
 
-  // Start timer when test starts
+  // Start timer when test starts (only for time mode)
   useEffect(() => {
-    if (state.isStarted && !isRunning) {
+    if (state.isStarted && !isRunning && mode === 'time') {
       startTimer();
     }
-  }, [state.isStarted, isRunning, startTimer]);
+  }, [state.isStarted, isRunning, startTimer, mode]);
 
   // Stop timer when test finishes
   useEffect(() => {
@@ -50,229 +55,105 @@ export default function Home() {
     }
   }, [state.isFinished, stopTimer]);
 
-  const handleRetry = useCallback(async () => {
-    if (isResetting) return; // Prevent multiple rapid clicks
+  // Handle test restart
+  const handleRestart = useCallback(() => {
+    resetTest();
+    resetTimer();
+  }, [resetTest, resetTimer]);
 
-    try {
-      setIsResetting(true);
-      
-      // Reset both test logic and timer simultaneously
-      await Promise.all([
-        new Promise<void>((resolve) => {
-          resetTest();
-          resolve();
-        }),
-        new Promise<void>((resolve) => {
-          resetTimer();
-          resolve();
-        })
-      ]);
+  // Handle next test (restart with new text)
+  const handleNextTest = useCallback(() => {
+    resetTest();
+    resetTimer();
+  }, [resetTest, resetTimer]);
 
-      // Optional: Add a small delay for better UX
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-    } catch (error) {
-      console.error('Error during reset:', error);
-      // Fallback: individual resets if parallel fails
-      resetTest();
-      resetTimer();
-    } finally {
-      setIsResetting(false);
-    }
-  }, [resetTest, resetTimer, isResetting]);
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Tab to restart test
+      if (e.key === 'Tab' && (state.isFinished || state.isStarted)) {
+        e.preventDefault();
+        handleRestart();
+      }
+      // Escape to reset test
+      if (e.key === 'Escape' && state.isStarted) {
+        e.preventDefault();
+        handleRestart();
+      }
+    };
 
-  // Alternative simplified version without async/await:
-  // const handleRetry = useCallback(() => {
-  //   if (isResetting) return;
-  //   
-  //   setIsResetting(true);
-  //   
-  //   // Batch state updates for better performance
-  //   resetTest();
-  //   resetTimer();
-  //   
-  //   // Reset the flag after state updates are processed
-  //   setTimeout(() => setIsResetting(false), 0);
-  // }, [resetTest, resetTimer, isResetting]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [state.isFinished, state.isStarted, handleRestart]);
 
   return (
-    <div
-      className="min-h-screen"
-      style={{ backgroundColor: 'var(--background)' }}
-    >
-      {/* Hero Section */}
-      <div
-        className="text-white py-16"
-        style={{
-          background: `linear-gradient(135deg, var(--gradient-start), var(--gradient-end))`
-        }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1
-            className="text-4xl md:text-6xl font-bold mb-4 amharic-text"
-            style={{ color: 'white' }}
-          >
-            አማርኛ የመተየብ ፍጥነት ፈተና
-          </h1>
-          <p
-            className="text-xl md:text-2xl mb-2"
-            style={{ color: 'var(--primary-light)', opacity: 0.8 }}
-          >
-            Amharic Typing Speed Test
-          </p>
-          <p
-            className="text-lg mb-8 max-w-3xl mx-auto"
-            style={{ color: 'var(--primary-light)' }}
-          >
-            Practice your Amharic typing skills and improve your speed and accuracy.
-            Test yourself with authentic Amharic text samples and track your progress.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/test">
-              <Button
-                size="lg"
-                style={{
-                  backgroundColor: 'white',
-                  color: 'var(--primary)',
-                  border: 'none'
-                }}
-              >
-                Start Full Test
-              </Button>
-            </Link>
-            <Link href="/leaderboard">
-              <Button
-                size="lg"
-                variant="outline"
-                style={{
-                  borderColor: 'white',
-                  color: 'white',
-                  backgroundColor: 'transparent'
-                }}
-              >
-                View Leaderboard
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Test Section */}
-      <div className="py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2
-              className="text-3xl font-bold mb-4 amharic-text"
-              style={{ color: 'var(--text-primary)' }}
+      <div className="content-center p-10">
+        <div className="mx-auto w-full content-center">
+          <br/>
+          {/* Test Configuration */}
+          {!state.isStarted && !state.isFinished && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+              className="text-center mb-8"
             >
-              ፈጣን ፈተና
-            </h2>
-            <p
-              className="text-lg opacity-70 mb-2"
-              style={{ color: 'var(--text-muted)' }}
+              <TestConfig
+                mode={mode}
+                timeOption={timeOption}
+                wordOption={wordOption}
+                difficulty={difficulty}
+                onModeChange={setMode}
+                onTimeChange={setTimeOption}
+                onWordChange={setWordOption}
+                onDifficultyChange={setDifficulty}
+              />
+            </motion.div>
+          )}
+
+          {/* Timer Display (for time mode) */}
+          {mode === 'time' && state.isStarted && !state.isFinished && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.2 }}
+              className="text-center mb-8"
             >
-              Quick Test
-            </p>
-            <p
-              className="text-lg"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              Try a quick 30-second test to get started
-            </p>
-          </div>
+              <div className="text-main text-4xl font-medium">
+                {Math.ceil(timeLeft/1200)} ms
+              </div>
+            </motion.div>
+          )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Main Typing Area */}
-            <div className="lg:col-span-2">
-              <Card>
-                <div className="space-y-6">
-                  <div className="text-center">
-                    <h3
-                      className="text-xl font-semibold mb-2 amharic-text"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      ፈጣን የመተየብ ፈተና
-                    </h3>
-                    <p
-                      className="opacity-70 mb-1"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Quick Typing Test
-                    </p>
-                    <p style={{ color: 'var(--text-secondary)' }}>
-                      30 seconds • Medium difficulty
-                    </p>
-                  </div>
-
-                  <TypingBox
-                    state={state}
-                    onInput={handleInput}
-                    onStart={startTest}
-                    disabled={state.isFinished}
-                  />
-
-                  {/* Retry Button - Only show when test is finished */}
-                  {state.isFinished && (
-                    <div className="flex justify-center pt-4">
-                      <Button
-                        onClick={handleRetry}
-                        disabled={isResetting}
-                        variant="outline"
-                        style={{
-                          borderColor: 'var(--primary)',
-                          color: 'var(--primary)',
-                          opacity: isResetting ? 0.6 : 1
-                        }}
-                      >
-                        {isResetting ? 'Resetting...' : 'Try Again'}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            </div>
-
-            {/* Sidebar */}
-            <div className="space-y-6">
-              {/* Timer */}
-              <Card>
-                <Timer
-                  timeLeft={timeLeft}
-                  isRunning={isRunning}
-                  duration={testConfig.duration}
+          {/* Main Content Area */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
+            className="flex flex-col items-center"
+          >
+            <AnimatePresence mode="wait">
+              {!state.isFinished ? (
+                <TypingTest
+                  key="typing-test"
+                  state={state}
+                  onInput={handleInput}
+                  onStart={startTest}
+                  disabled={state.isFinished}
                 />
-              </Card>
-
-              {/* Accuracy Meter */}
-              <Card>
-                <AccuracyMeter state={state} />
-              </Card>
-
-              {/* Instructions */}
-              <Card>
-                <div className="space-y-3">
-                  <p
-                    className="text-sm opacity-70 mb-3"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    How to Use
-                  </p>
-                  <ol
-                    className="text-sm space-y-2 list-decimal list-inside"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    <li>Switch to your Amharic keyboard layout</li>
-                    <li>Start typing the text above</li>
-                    <li>The timer will start automatically</li>
-                    <li>Focus on accuracy over speed</li>
-                    <li>Complete the test to see your results</li>
-                  </ol>
-                </div>
-              </Card>
-            </div>
-          </div>
+              ) : result ? (
+                <TestResults
+                  key="test-results"
+                  result={result}
+                  onRestart={handleRestart}
+                  onNextTest={handleNextTest}
+                />
+              ) : null}
+            </AnimatePresence>
+          </motion.div>
         </div>
       </div>
-    </div>
   );
 }
