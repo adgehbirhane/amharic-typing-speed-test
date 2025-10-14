@@ -43,7 +43,7 @@ export function Footer() {
         {/* Bottom text */}
         <div className="text-center mt-6 pt-6 border-t border-sub-alt">
           <p className="text-sub text-xs">
-            inspired by Belay Birhanu • built for you to type amharic fast
+            let us type amharic fast &copy; Belay Birhanu
           </p>
         </div>
       </div>
