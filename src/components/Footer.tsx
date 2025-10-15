@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Github, GitPullRequest, Heart } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -9,16 +10,25 @@ export function Footer() {
       <div className="max-w-8xl mx-auto">
         {/* Main footer content - matching header layout */}
         <div className="flex flex-col md:flex-row justify-around items-center gap-4">
-          {/* Left side - Links */}
+          {/* Left side - Links with icons */}
           <div className="flex items-center gap-6">
-            <Link href="/contact" className="config-button text-sm">
-              ግንኙነት
+            <Link
+              href="https://github.com/adgehbirhane/amharic-typing-speed-test"
+              className="config-button text-sm flex items-center gap-1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Github size={16} />
+              Issues
             </Link>
-            <Link href="/support" className="config-button text-sm">
-              ድጋፍ
-            </Link>
-            <Link href="/github" className="config-button text-sm">
-              ጊትሀብ
+            <Link
+              href="https://github.com/adgehbirhane/amharic-typing-speed-test/issues"
+              className="config-button text-sm flex items-center gap-1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <GitPullRequest size={16} />
+              Issues
             </Link>
           </div>
 
@@ -29,21 +39,31 @@ export function Footer() {
             </p>
           </div>
 
-          {/* Right side - Additional links */}
+          {/* Right side - Additional links with icons */}
           <div className="flex items-center gap-6">
-            <Link href="/privacy" className="config-button text-sm">
-              ግላዊነት
+            <Link
+              href="/privacy"
+              className="config-button text-sm flex items-center gap-1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Privacy
             </Link>
-            <Link href="/terms" className="config-button text-sm">
-              ውሎች
+            <Link
+              href="/terms"
+              className="config-button text-sm flex items-center gap-1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Terms
             </Link>
           </div>
         </div>
 
         {/* Bottom text */}
         <div className="text-center mt-6 pt-6 border-t border-sub-alt">
-          <p className="text-sub text-xs">
-            let us type amharic fast &copy; Belay Birhanu
+          <p className="text-sub text-sm flex items-center justify-center gap-1">
+            Inspired by<Link href="https://belaybirhanu.netlify.app/" className="config-button flex items-center">Belay Birhanu</Link>&copy; 2025
           </p>
         </div>
       </div>

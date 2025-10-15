@@ -39,7 +39,7 @@ export function TestConfig({
   const languageOptions: LanguageOption[] = ['amharic', 'english'];
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4 items-center justify-center py-4 sm:py-8 lg:py-16">
+    <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
       {/* Test Mode Selection */}
       <div className="flex items-center gap-2 justify-center flex-wrap">
         <button
