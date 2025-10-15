@@ -1,0 +1,232 @@
+{
+  "amharic": {
+    "time": {
+      "easy": [
+        {
+          "id": "am_time_easy_1",
+          "text": "ሰላም ነው። ዛሬ ቆንሮ ቀን ነው። ወደ ቤት እሄዳለሁ። ከዚያ ምግብ እበላለሁ። ከዚያም እተኛለሁ። ጥሩ ቀን ነበር። ነገ ደግሞ ወደ ስራ እሄዳለሁ። ጓደኞቼን እወዳለሁ። ቤተሰቤንም እወዳለሁ። ኢትዮጵያ ቆንሮ ሀገር ናት።",
+          "difficulty": "easy",
+          "category": "daily_life",
+          "language": "amharic"
+        },
+        {
+          "id": "am_time_easy_2",
+          "text": "ዛሬ ጠዋት ተነስቼ ቡና ጠጣሁ። ከዚያ ወደ ገበያ ሄድኩ። ፍራፍሬ እና አትክልት ገዛሁ። ከዚያ ወደ ቤት ተመለስኩ። ምግብ አዘጋጀሁ። ቤተሰቤ ጋር በላሁ። ከዚያ ትንሽ ዕረፍት አደረግሁ። ማታ ደግሞ መጽሐፍ አነበብኩ።",
+          "difficulty": "easy",
+          "category": "daily_routine",
+          "language": "amharic"
+        },
+        {
+          "id": "am_time_easy_3",
+          "text": "ኢትዮጵያ በአፍሪካ ቀንድ የምትገኝ ሀገር ናት። ዋና ከተማዋ አዲስ አበባ ናት። በዚህ ሀገር ውስጥ ብዙ ቋንቋዎች ይነገራሉ። አማርኛ ከዋና ቋንቋዎቹ አንዱ ነው። ኢትዮጵያ ውብ ሀገር ናት። ብዙ ታሪክ አላት።",
+          "difficulty": "easy",
+          "category": "geography",
+          "language": "amharic"
+        }
+      ],
+      "medium": [
+        {
+          "id": "am_time_medium_1",
+          "text": "የኢትዮጵያ ታሪክ በጣም ረጅም እና ሀብታም ነው። ከብዙ ሺህ ዓመታት በፊት ጀምሮ የሰው ልጅ በዚህ ምድር ላይ ይኖር ነበር። ዛሬም ድረስ ብዙ አርኪዮሎጂካል ማስረጃዎች ይገኛሉ። የአክሱም ሥልጣኔ፣ የዛጌ ሥርወ መንግሥት፣ እና ሌሎች ብዙ ታሪካዊ ክስተቶች በዚህ ሀገር ተከስተዋል።",
+          "difficulty": "medium",
+          "category": "history",
+          "language": "amharic"
+        },
+        {
+          "id": "am_time_medium_2",
+          "text": "ቴክኖሎጂ በዘመናችን ከፍተኛ ሚና እየተጫወተ ነው። ኮምፒውተር፣ ስማርት ፎን፣ እና ኢንተርኔት የእለት ተእለት ሕይወታችንን ቀይረውታል። በተለይም በትምህርት፣ በንግድ፣ እና በመገናኛ ዘርፍ ላይ ትልቅ ለውጥ አምጥተዋል። ይሁን እንጂ ይህንን ቴክኖሎጂ በጥበብ መጠቀም ያስፈልጋል።",
+          "difficulty": "medium",
+          "category": "technology",
+          "language": "amharic"
+        }
+      ],
+      "hard": [
+        {
+          "id": "am_time_hard_1",
+          "text": "የኢትዮጵያ ፌዴራላዊ ዲሞክራሲያዊ ሪፐብሊክ፣ በአፍሪካ ቀንድ የምትገኝ ሀገር ናት። በዚህ ሀገር ውስጥ ከ80 በላይ የሚሆኑ ብሔሮች እና ብሔረሰቦች ይኖራሉ። እያንዳንዳቸው የራሳቸው ቋንቋ፣ ባህል፣ እና ወግ አላቸው። ይህ ልዩነት የሀገሪቱን ሀብት ይመሰርታል። ሆኖም ግን፣ ይህንን ልዩነት በአንድነት ማሰባሰብ ትልቅ ፈተና ነው።",
+          "difficulty": "hard",
+          "category": "politics",
+          "language": "amharic"
+        }
+      ]
+    },
+    "words": {
+      "easy": [
+        {
+          "id": "am_words_easy_1",
+          "text": "ቤት ውሻ ድመት ወፍ ዛፍ ውሃ ምግብ ቡና ሻይ ወተት እንቁላል ዳቦ ሩዝ ፓስታ ስጋ ዓሳ ፍራፍሬ ሙዝ ብርቱካን ፓፓያ ማንጎ አቮካዶ ካሮት ድንች ሽንኩርት ነጭ ሽንኩርት ቲማቲም በርበሬ",
+          "difficulty": "easy",
+          "category": "vocabulary",
+          "language": "amharic"
+        }
+      ],
+      "medium": [
+        {
+          "id": "am_words_medium_1",
+          "text": "ኮምፒውተር ቴሌቪዥን ራዲዮ ስልክ መኪና አውቶቡስ አውሮፕላን ባቡር ብስክሌት ሞተርሳይክል ሆስፒታል ትምህርት ቤት ዩኒቨርሲቲ ቤተ መጻሕፍት ሙዚየም ቲያትር ሲኒማ ሬስቶራንት ሆቴል ባንክ ፖስታ ቤት ፖሊስ ጣቢያ",
+          "difficulty": "medium",
+          "category": "modern_life",
+          "language": "amharic"
+        }
+      ],
+      "hard": [
+        {
+          "id": "am_words_hard_1",
+          "text": "ዲሞክራሲ ሕገ መንግሥት ፓርላማ ሚኒስቴር አምባሳደር ኮንሱል ዲፕሎማሲ ኢኮኖሚ ኢንቨስትመንት ኢንዱስትሪ አግሪካልቸር ቴክኖሎጂ ሳይንስ ፊዚክስ ኬሚስትሪ ባዮሎጂ ማቴማቲክስ ጂኦግራፊ ሂስቶሪ ፍልስፍና ሳይኮሎጂ ሶሲዮሎጂ አንትሮፖሎጂ",
+          "difficulty": "hard",
+          "category": "academic",
+          "language": "amharic"
+        }
+      ]
+    },
+    "quote": {
+      "easy": [
+        {
+          "id": "am_quote_easy_1",
+          "text": "ትምህርት የሕይወት መሠረት ነው።",
+          "difficulty": "easy",
+          "category": "education",
+          "language": "amharic",
+          "author": "የኢትዮጵያ ምሳሌ"
+        }
+      ],
+      "medium": [
+        {
+          "id": "am_quote_medium_1",
+          "text": "ሰላም ከሌለ ልማት የለም፣ ልማት ከሌለ ሰላም የለም።",
+          "difficulty": "medium",
+          "category": "peace",
+          "language": "amharic",
+          "author": "የኢትዮጵያ ምሳሌ"
+        }
+      ],
+      "hard": [
+        {
+          "id": "am_quote_hard_1",
+          "text": "ዕውቀት ሀይል ነው፣ ግን ያለ ጥበብ የሚጠቀምበት ሀይል አደገኛ ነው።",
+          "difficulty": "hard",
+          "category": "wisdom",
+          "language": "amharic",
+          "author": "የኢትዮጵያ ምሳሌ"
+        }
+      ]
+    },
+    "zen": [
+      {
+        "id": "am_zen_1",
+        "text": "ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም ሰላም",
+        "difficulty": "easy",
+        "category": "zen",
+        "language": "amharic"
+      }
+    ]
+  },
+  "english": {
+    "time": {
+      "easy": [
+        {
+          "id": "en_time_easy_1",
+          "text": "The quick brown fox jumps over the lazy dog. This sentence contains every letter of the alphabet. It is often used for typing practice. Today is a beautiful day. The sun is shining brightly. Birds are singing in the trees. Children are playing in the park.",
+          "difficulty": "easy",
+          "category": "practice",
+          "language": "english"
+        },
+        {
+          "id": "en_time_easy_2",
+          "text": "Learning to type fast is a valuable skill. It can help you in school and at work. Practice makes perfect. Start slowly and focus on accuracy first. Speed will come naturally with time. Remember to use all your fingers. Keep your wrists straight and relaxed.",
+          "difficulty": "easy",
+          "category": "typing_tips",
+          "language": "english"
+        }
+      ],
+      "medium": [
+        {
+          "id": "en_time_medium_1",
+          "text": "Technology has revolutionized the way we communicate, work, and live. From smartphones to artificial intelligence, digital innovations continue to shape our daily experiences. However, it's important to maintain a balance between our digital and physical worlds.",
+          "difficulty": "medium",
+          "category": "technology",
+          "language": "english"
+        }
+      ],
+      "hard": [
+        {
+          "id": "en_time_hard_1",
+          "text": "The philosophical implications of artificial intelligence extend far beyond mere technological advancement; they challenge our fundamental understanding of consciousness, creativity, and what it means to be human in an increasingly automated world.",
+          "difficulty": "hard",
+          "category": "philosophy",
+          "language": "english"
+        }
+      ]
+    },
+    "words": {
+      "easy": [
+        {
+          "id": "en_words_easy_1",
+          "text": "the and for are but not you all can had her was one our out day get has him his how man new now old see two way who boy did its let put say she too use",
+          "difficulty": "easy",
+          "category": "common_words",
+          "language": "english"
+        }
+      ],
+      "medium": [
+        {
+          "id": "en_words_medium_1",
+          "text": "computer keyboard monitor mouse printer scanner software hardware internet website email password security technology digital online offline network connection bandwidth download upload",
+          "difficulty": "medium",
+          "category": "technology",
+          "language": "english"
+        }
+      ],
+      "hard": [
+        {
+          "id": "en_words_hard_1",
+          "text": "philosophical psychological anthropological archaeological astronomical mathematical statistical economical political geographical historical biological chemical physical theoretical practical analytical synthetical",
+          "difficulty": "hard",
+          "category": "academic",
+          "language": "english"
+        }
+      ]
+    },
+    "quote": {
+      "easy": [
+        {
+          "id": "en_quote_easy_1",
+          "text": "Practice makes perfect.",
+          "difficulty": "easy",
+          "category": "motivation",
+          "language": "english",
+          "author": "Traditional Proverb"
+        }
+      ],
+      "medium": [
+        {
+          "id": "en_quote_medium_1",
+          "text": "The only way to do great work is to love what you do.",
+          "difficulty": "medium",
+          "category": "motivation",
+          "language": "english",
+          "author": "Steve Jobs"
+        }
+      ],
+      "hard": [
+        {
+          "id": "en_quote_hard_1",
+          "text": "In the midst of winter, I found there was, within me, an invincible summer.",
+          "difficulty": "hard",
+          "category": "philosophy",
+          "language": "english",
+          "author": "Albert Camus"
+        }
+      ]
+    },
+    "zen": [
+      {
+        "id": "en_zen_1",
+        "text": "peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace peace",
+        "difficulty": "easy",
+        "category": "zen",
+        "language": "english"
+      }
+    ]
+  }
+}

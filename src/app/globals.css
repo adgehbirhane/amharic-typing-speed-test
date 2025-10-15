@@ -99,6 +99,7 @@ body {
 
 /* Character States - MonkeyType Style */
 .char {
+  display: inline-block;
   position: relative;
   transition: all 0.125s ease;
 }
@@ -137,14 +138,20 @@ body {
   animation: blink 1s infinite;
   margin-left: 1px;
   border-radius: 1px;
+  vertical-align: bottom;
+  animation: blink 1s steps(2, start) infinite;
 }
 
 /* Animations */
 @keyframes blink {
-  0%, 50% {
+
+  0%,
+  50% {
     opacity: 1;
   }
-  51%, 100% {
+
+  51%,
+  100% {
     opacity: 0;
   }
 }
@@ -154,6 +161,7 @@ body {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -281,3 +289,4 @@ textarea:focus {
     padding: 0.375rem 0.75rem;
   }
 }
+

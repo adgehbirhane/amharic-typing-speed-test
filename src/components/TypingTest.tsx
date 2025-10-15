@@ -64,8 +64,13 @@ export function TypingTest({
         } else {
           className += ' incorrect';
         }
-      } else if (i === userInput.length && showCursor && isFocused && !state.isFinished) {
-        className += ' current';
+      }
+
+      // Add cursor before the current character if this is the typing position
+      if (i === userInput.length && showCursor && isFocused && !state.isFinished) {
+        characters.push(
+          <span key={`cursor-${i}`} className="caret"></span>
+        );
       }
 
       characters.push(
@@ -84,11 +89,10 @@ export function TypingTest({
       );
     }
 
-    // Add cursor at the end if needed
+    // Add cursor at the end if user has typed all characters
     if (userInput.length >= currentText.length && showCursor && isFocused && !state.isFinished) {
       characters.push(
-        <span key="cursor" className="caret">
-        </span>
+        <span key="cursor-end" className="caret"></span>
       );
     }
 
@@ -111,19 +115,20 @@ export function TypingTest({
           transition={{ delay: 0.2 }}
         >
           <p className="text-sub text-sm">
-            Click here or start typing to begin
+            እዚህ ጠቅ ያድርጉ ወይም መተየብ ይጀምሩ
           </p>
         </motion.div>
       )}
+          <br/>
 
       {/* Typing area */}
       <motion.div
         onClick={handleContainerClick}
-        className="relative min-h-[120px] p-8 cursor-text rounded-lg bg-sub-alt/10 hover:bg-sub-alt/20 transition-all duration-200"
+        className="relative h-[200px] p-8 cursor-text rounded-lg bg-sub-alt/10 hover:bg-sub-alt/20 transition-all duration-200 overflow-hidden"
         whileHover={{ scale: 1.01 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
       >
-        <div className="typing-text text-lg">
+        <div className="typing-text text-lg leading-relaxed h-full overflow-y-auto">
           {renderText()}
         </div>
 
@@ -157,8 +162,8 @@ export function TypingTest({
           {state.userInput.length} / {state.currentText.length}
         </span>
         <div className="text-xs text-sub/80">
-          <span className="inline-block mx-2">tab + enter - restart test</span><br />
-          <span className="inline-block mx-2">esc - reset test</span>
+          <span className="inline-block mx-2">tab + enter - ፈተናን እንደገና ጀምር</span><br />
+          <span className="inline-block mx-2">esc - ፈተናን ዳግም አስጀምር</span>
         </div>
       </div>
     </motion.div>

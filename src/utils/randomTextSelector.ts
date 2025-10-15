@@ -1,48 +1,147 @@
-// import { AMHARIC_TEXT_SAMPLES } from '@/lib/constants';
-// import { AmharicTextSample } from '@/types/typing';
+import typingTexts from '@/data/typing-texts.json';
 
-// /**
-//  * Select a random Amharic text sample based on difficulty
-//  */
-// export function selectRandomText(difficulty: 'easy' | 'medium' | 'hard'): AmharicTextSample {
-//   const samples = AMHARIC_TEXT_SAMPLES.filter(sample => sample.difficulty === difficulty);
-  
-//   if (samples.length === 0) {
-//     // Fallback to any sample if no samples found for difficulty
-//     const randomIndex = Math.floor(Math.random() * AMHARIC_TEXT_SAMPLES.length);
-//     return AMHARIC_TEXT_SAMPLES[randomIndex];
-//   }
-  
-//   const randomIndex = Math.floor(Math.random() * samples.length);
-//   return samples[randomIndex];
-// }
+interface TypingText {
+  id: string;
+  text: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  category: string;
+  language: 'amharic' | 'english';
+  author?: string;
+}
 
-// /**
-//  * Select a random text sample from all available samples
-//  */
-// export function selectRandomTextFromAll(): AmharicTextSample {
-//   const randomIndex = Math.floor(Math.random() * AMHARIC_TEXT_SAMPLES.length);
-//   return AMHARIC_TEXT_SAMPLES[randomIndex];
-// }
+interface DifficultyTexts {
+  easy: TypingText[];
+  medium: TypingText[];
+  hard: TypingText[];
+}
 
-// /**
-//  * Get text samples by category
-//  */
-// export function getTextSamplesByCategory(category: string): AmharicTextSample[] {
-//   return AMHARIC_TEXT_SAMPLES.filter(sample => sample.category === category);
-// }
+interface ModeTexts {
+  time: DifficultyTexts;
+  words: DifficultyTexts;
+  quote: DifficultyTexts;
+  zen: TypingText[];
+}
 
-// /**
-//  * Get all available categories
-//  */
-// export function getAllCategories(): string[] {
-//   const categories = new Set(AMHARIC_TEXT_SAMPLES.map(sample => sample.category));
-//   return Array.from(categories);
-// }
+interface TypingTextsData {
+  amharic: ModeTexts;
+  english: ModeTexts;
+}
 
-// /**
-//  * Get text samples by difficulty
-//  */
-// export function getTextSamplesByDifficulty(difficulty: 'easy' | 'medium' | 'hard'): AmharicTextSample[] {
-//   return AMHARIC_TEXT_SAMPLES.filter(sample => sample.difficulty === difficulty);
-// }
+const typedTexts = typingTexts as TypingTextsData;
+
+/**
+ * Get random text from a specific category and difficulty
+ */
+function getRandomText(texts: TypingText[]): TypingText {
+  if (texts.length === 0) {
+    throw new Error('No texts available for the specified criteria');
+  }
+  const randomIndex = Math.floor(Math.random() * texts.length);
+  return texts[randomIndex];
+}
+
+/**
+ * Generate text for word-based tests
+ */
+export function generateWordText(
+  wordCount: number,
+  difficulty: 'easy' | 'medium' | 'hard',
+  language: 'amharic' | 'english' = 'amharic'
+): string {
+  const texts = typedTexts[language].words[difficulty];
+  if (!texts || texts.length === 0) {
+    // Fallback to easy if difficulty not found
+    return generateWordText(wordCount, 'easy', language);
+  }
+
+  const selectedText = getRandomText(texts);
+  const words = selectedText.text.split(' ').filter((word: string) => word.trim().length > 0);
+
+  // If we need more words than available, repeat the text
+  if (words.length < wordCount) {
+    let combinedWords: string[] = [];
+    while (combinedWords.length < wordCount) {
+      combinedWords = combinedWords.concat(words);
+    }
+    return combinedWords.slice(0, wordCount).join(' ');
+  }
+
+  return words.slice(0, wordCount).join(' ');
+}
+
+/**
+ * Generate time-based text
+ */
+export function generateTimeText(
+  difficulty: 'easy' | 'medium' | 'hard',
+  language: 'amharic' | 'english' = 'amharic'
+): string {
+  const texts = typedTexts[language].time[difficulty];
+  if (!texts || texts.length === 0) {
+    // Fallback to easy if difficulty not found
+    return generateTimeText('easy', language);
+  }
+
+  const selectedText = getRandomText(texts);
+  return selectedText.text;
+}
+
+/**
+ * Generate quote-style text
+ */
+export function generateQuoteText(
+  difficulty: 'easy' | 'medium' | 'hard',
+  language: 'amharic' | 'english' = 'amharic'
+): string {
+  const texts = typedTexts[language].quote[difficulty];
+  if (!texts || texts.length === 0) {
+    // Fallback to easy if difficulty not found
+    return generateQuoteText('easy', language);
+  }
+
+  const selectedText = getRandomText(texts);
+  return selectedText.text;
+}
+
+/**
+ * Generate zen mode text
+ */
+export function generateZenText(language: 'amharic' | 'english' = 'amharic'): string {
+  const zenTexts = typedTexts[language].zen;
+  if (!zenTexts || zenTexts.length === 0) {
+    // Fallback to time text
+    return generateTimeText('medium', language);
+  }
+
+  const selectedText = getRandomText(zenTexts);
+  return selectedText.text;
+}
+
+/**
+ * Main text generator function
+ */
+export function generateText(
+  mode: 'time' | 'words' | 'quote' | 'zen',
+  difficulty: 'easy' | 'medium' | 'hard',
+  wordCount?: number,
+  language: 'amharic' | 'english' = 'amharic'
+): string {
+  try {
+    switch (mode) {
+      case 'time':
+        return generateTimeText(difficulty, language);
+      case 'words':
+        return generateWordText(wordCount || 25, difficulty, language);
+      case 'quote':
+        return generateQuoteText(difficulty, language);
+      case 'zen':
+        return generateZenText(language);
+      default:
+        return generateTimeText(difficulty, language);
+    }
+  } catch (error) {
+    console.error('Error generating text:', error);
+    // Ultimate fallback
+    return 'ሰላም ነው። ዛሬ ቆንጆ ቀን ነው። ወደ ቤት እሄዳለሁ። ከዚያ ምግብ እበላለሁ።';
+  }
+}

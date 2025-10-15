@@ -34,53 +34,54 @@ export function TestResults({ result, onRestart, onNextTest }: TestResultsProps)
       initial="hidden"
       animate="visible"
     >
+      <br />
       {/* Results Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
         <motion.div className="result-item" variants={itemVariants}>
           <div className="result-value text-main text-4xl font-bold">{Math.round(result.wpm)}</div>
-          <div className="result-label text-sub">wpm</div>
+          <div className="result-label text-sub">ቃላት በደቂቃ</div>
         </motion.div>
 
         <motion.div className="result-item" variants={itemVariants}>
           <div className="result-value text-main text-4xl font-bold">{Math.round(result.accuracy)}%</div>
-          <div className="result-label text-sub">acc</div>
+          <div className="result-label text-sub">ትክክለኛነት</div>
         </motion.div>
 
         <motion.div className="result-item" variants={itemVariants}>
           <div className="result-value text-main text-4xl font-bold">{result.correctCharacters}</div>
-          <div className="result-label text-sub">correct</div>
+          <div className="result-label text-sub">ትክክል</div>
         </motion.div>
 
         <motion.div className="result-item" variants={itemVariants}>
           <div className="result-value text-main text-4xl font-bold">{result.incorrectCharacters}</div>
-          <div className="result-label text-sub">incorrect</div>
+          <div className="result-label text-sub">ስህተት</div>
         </motion.div>
       </div>
-      
+
       {/* Additional Stats */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-8 text-center">
         <div>
           <div className="text-main text-lg font-medium">
             {Math.round(result.rawWpm)}
           </div>
-          <div className="text-sub text-sm">raw wpm</div>
+          <div className="text-sub text-sm">ጥሬ ፍጥነት</div>
         </div>
-        
+
         <div>
           <div className="text-main text-lg font-medium">
             {result.totalCharacters}
           </div>
-          <div className="text-sub text-sm">characters</div>
+          <div className="text-sub text-sm">ፊደላት</div>
         </div>
-        
+
         <div>
           <div className="text-main text-lg font-medium">
-            {Math.round(result.timeElapsed / 1000)}s
+            {Math.round(result.timeElapsed / 1000)}ሰ
           </div>
-          <div className="text-sub text-sm">time</div>
+          <div className="text-sub text-sm">ጊዜ</div>
         </div>
       </div>
-      
+
       {/* Action Buttons */}
       <div className="flex justify-center gap-4 flex-wrap">
         <button
@@ -90,7 +91,7 @@ export function TestResults({ result, onRestart, onNextTest }: TestResultsProps)
           <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          restart test
+          ፈተናን እንደገና ጀምር
         </button>
 
         <button
@@ -100,7 +101,7 @@ export function TestResults({ result, onRestart, onNextTest }: TestResultsProps)
           <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
           </svg>
-          next test
+          ቀጣይ ፈተና
         </button>
 
         <button
@@ -113,10 +114,10 @@ export function TestResults({ result, onRestart, onNextTest }: TestResultsProps)
           <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
           </svg>
-          save result
+          ውጤት አስቀምጥ
         </button>
       </div>
-      
+
       {/* Performance Message */}
       <div className="text-center mt-6">
         <p className="text-sub text-sm">
@@ -129,16 +130,16 @@ export function TestResults({ result, onRestart, onNextTest }: TestResultsProps)
 
 function getPerformanceMessage(wpm: number, accuracy: number): string {
   if (accuracy < 80) {
-    return "Focus on accuracy first, then speed will follow naturally.";
+    return "በመጀመሪያ ትክክለኛነት ላይ ያተኩሩ፣ ፍጥነት በተፈጥሮ ይከተላል።";
   } else if (wpm < 20) {
-    return "Great start! Keep practicing to build muscle memory.";
+    return "ጥሩ ጅምር! የጡንቻ ማስታወሻ ለመገንባት መለማመድ ይቀጥሉ።";
   } else if (wpm < 40) {
-    return "Good progress! You're developing solid typing skills.";
+    return "ጥሩ እድገት! ጠንካራ የመተየብ ክህሎት እያዳበሩ ነው።";
   } else if (wpm < 60) {
-    return "Excellent typing speed! You're above average.";
+    return "እጅግ ጥሩ የመተየብ ፍጥነት! ከአማካይ በላይ ነዎት።";
   } else if (wpm < 80) {
-    return "Outstanding! You're in the top tier of typists.";
+    return "ድንቅ! በከፍተኛ ደረጃ መተየብ ባለሙያዎች ውስጥ ነዎት።";
   } else {
-    return "Incredible speed! You're a typing master!";
+    return "አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!";
   }
 }

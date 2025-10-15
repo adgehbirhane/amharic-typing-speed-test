@@ -3,11 +3,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TypingTestState, TypingResult, TestConfig } from '@/types/typing';
 import { generateTypingResult } from '@/utils/formatTime';
-import { getTestText } from '@/utils/textGenerator';
+import { generateText } from '@/utils/randomTextSelector';
 
 interface ExtendedTestConfig extends TestConfig {
   mode?: 'time' | 'words' | 'quote' | 'zen';
   wordCount?: number;
+  language?: 'amharic' | 'english';
 }
 
 export function useTypingLogic(config: ExtendedTestConfig) {
@@ -29,10 +30,11 @@ export function useTypingLogic(config: ExtendedTestConfig) {
   useEffect(() => {
     // Ensure we're in browser environment before selecting text
     if (typeof window !== 'undefined') {
-      const text = getTestText(
+      const text = generateText(
         config.mode || 'time',
         config.difficulty,
-        config.wordCount
+        config.wordCount,
+        config.language || 'amharic'
       );
       setState(prev => ({
         ...prev,
@@ -40,7 +42,7 @@ export function useTypingLogic(config: ExtendedTestConfig) {
         totalCharacters: text.length,
       }));
     }
-  }, [config.difficulty, config.mode, config.wordCount]);
+  }, [config.difficulty, config.mode, config.wordCount, config.language]);
 
   const startTest = useCallback(() => {
     setState(prev => ({
@@ -111,10 +113,11 @@ export function useTypingLogic(config: ExtendedTestConfig) {
   }, [state.isFinished, state.startTime, state.endTime, state.correctCharacters, state.userInput.length, state.errors, result]);
 
   const resetTest = useCallback(() => {
-    const text = getTestText(
+    const text = generateText(
       config.mode || 'time',
       config.difficulty,
-      config.wordCount
+      config.wordCount,
+      config.language || 'amharic'
     );
     setState({
       isStarted: false,
@@ -128,7 +131,7 @@ export function useTypingLogic(config: ExtendedTestConfig) {
       correctCharacters: 0,
     });
     setResult(null);
-  }, [config.difficulty, config.mode, config.wordCount]);
+  }, [config.difficulty, config.mode, config.wordCount, config.language]);
 
   return {
     state,

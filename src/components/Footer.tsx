@@ -12,13 +12,13 @@ export function Footer() {
           {/* Left side - Links */}
           <div className="flex items-center gap-6">
             <Link href="/contact" className="config-button text-sm">
-              contact
+              ግንኙነት
             </Link>
             <Link href="/support" className="config-button text-sm">
-              support
+              ድጋፍ
             </Link>
             <Link href="/github" className="config-button text-sm">
-              github
+              ጊትሀብ
             </Link>
           </div>
 
@@ -32,10 +32,10 @@ export function Footer() {
           {/* Right side - Additional links */}
           <div className="flex items-center gap-6">
             <Link href="/privacy" className="config-button text-sm">
-              privacy
+              ግላዊነት
             </Link>
             <Link href="/terms" className="config-button text-sm">
-              terms
+              ውሎች
             </Link>
           </div>
         </div>

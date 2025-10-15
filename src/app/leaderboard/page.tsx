@@ -16,7 +16,7 @@ export default function LeaderboardPage() {
   }, []);
 
   const handleClearData = () => {
-    if (confirm('Are you sure you want to clear all your test history? This action cannot be undone.')) {
+    if (confirm('ሁሉንም የፈተና ታሪክዎን መሰረዝ እርግጠኛ ነዎት? ይህ ተግባር መመለስ አይችልም።')) {
       clearAllData();
       setLeaderboard([]);
     }
@@ -28,7 +28,7 @@ export default function LeaderboardPage() {
         <div className="w-6xl mx-auto">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-main mx-auto"></div>
-            <p className="mt-4 text-sub">Loading leaderboard...</p>
+            <p className="mt-4 text-sub">ሰንጠረዥ እየተጫነ ነው...</p>
           </div>
         </div>
       </div>
@@ -43,17 +43,17 @@ export default function LeaderboardPage() {
             የውጤትዎ ሰንጠረዥ
           </h1>
           <p className="text-sub mb-6">
-            Your personal best scores and progress history
+            የእርስዎ ምርጥ ውጤቶች እና የእድገት ታሪክ
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/">
               <button className="config-button px-6 py-2 bg-main text-bg-color hover:opacity-80 transition-opacity rounded-lg">
-                take new test
+                አዲስ ፈተና ውሰድ
               </button>
             </Link>
             <Link href="/">
               <button className="config-button px-6 py-2 bg-sub-alt hover:bg-main hover:text-bg-color transition-colors rounded-lg">
-                back to home
+                ወደ ቤት ተመለስ
               </button>
             </Link>
           </div>
@@ -64,14 +64,14 @@ export default function LeaderboardPage() {
             <div className="space-y-4">
               <div className="text-6xl">📊</div>
               <h2 className="text-2xl font-semibold text-main">
-                No Test Results Yet
+                ገና የፈተና ውጤት የለም
               </h2>
               <p className="text-sub max-w-md mx-auto">
-                Complete your first typing test to see your results here. Your personal best scores will be tracked automatically.
+                ውጤትዎን እዚህ ለማየት የመጀመሪያ የመተየብ ፈተናዎን ያጠናቅቁ። የእርስዎ ምርጥ ውጤቶች በራስ-ሰር ይከታተላሉ።
               </p>
               <Link href="/">
                 <button className="config-button px-6 py-2 bg-main text-bg-color hover:opacity-80 transition-opacity rounded-lg">
-                  Start Your First Test
+                  የመጀመሪያ ፈተናዎን ይጀምሩ
                 </button>
               </Link>
             </div>
@@ -83,19 +83,19 @@ export default function LeaderboardPage() {
               <div className="text-center p-6 bg-sub-alt/20 rounded-lg">
                 <div className="result-item">
                   <div className="result-value">{leaderboard[0]?.wpm || 0}</div>
-                  <div className="result-label">best wpm</div>
+                  <div className="result-label">ምርጥ ፍጥነት</div>
                 </div>
               </div>
               <div className="text-center p-6 bg-sub-alt/20 rounded-lg">
                 <div className="result-item">
                   <div className="result-value">{leaderboard[0]?.accuracy || 0}%</div>
-                  <div className="result-label">best accuracy</div>
+                  <div className="result-label">ምርጥ ትክክለኛነት</div>
                 </div>
               </div>
               <div className="text-center p-6 bg-sub-alt/20 rounded-lg">
                 <div className="result-item">
                   <div className="result-value">{leaderboard.length}</div>
-                  <div className="result-label">tests completed</div>
+                  <div className="result-label">የተጠናቀቁ ፈተናዎች</div>
                 </div>
               </div>
             </div>
@@ -109,14 +109,14 @@ export default function LeaderboardPage() {
                       የፈተና ታሪክ
                     </h2>
                     <p className="text-sm text-sub">
-                      Test History
+                      የፈተና ታሪክ
                     </p>
                   </div>
                   <button
                     onClick={handleClearData}
                     className="config-button px-4 py-2 text-error hover:bg-error hover:text-bg-color transition-colors rounded-lg"
                   >
-                    clear history
+                    ታሪክ አጽዳ
                   </button>
                 </div>
 
@@ -125,16 +125,16 @@ export default function LeaderboardPage() {
                     <thead>
                       <tr className="border-b border-sub-alt">
                         <th className="text-left py-3 px-4 font-medium text-main">
-                          rank
+                          ደረጃ
                         </th>
                         <th className="text-left py-3 px-4 font-medium text-main">
-                          wpm
+                          ፍጥነት
                         </th>
                         <th className="text-left py-3 px-4 font-medium text-main">
-                          accuracy
+                          ትክክለኛነት
                         </th>
                         <th className="text-left py-3 px-4 font-medium text-main">
-                          date
+                          ቀን
                         </th>
                       </tr>
                     </thead>

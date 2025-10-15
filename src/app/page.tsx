@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTypingLogic } from '@/hooks/useTypingLogic';
 import { useTimer } from '@/hooks/useTimer';
 import { TypingTest } from '@/components/TypingTest';
-import { TestConfig, TestMode, TimeOption, WordOption, DifficultyOption } from '@/components/TestConfig';
+import { TestConfig, TestMode, TimeOption, WordOption, DifficultyOption, LanguageOption } from '@/components/TestConfig';
 import { TestResults } from '@/components/TestResults';
 
 export default function Home() {
@@ -14,6 +14,7 @@ export default function Home() {
   const [timeOption, setTimeOption] = useState<TimeOption>(30);
   const [wordOption, setWordOption] = useState<WordOption>(25);
   const [difficulty, setDifficulty] = useState<DifficultyOption>('medium');
+  const [language, setLanguage] = useState<LanguageOption>('amharic');
 
   // Create test config based on current settings
   const testConfig = {
@@ -21,6 +22,7 @@ export default function Home() {
     duration: mode === 'time' ? timeOption : 60, // Default duration for non-time modes
     wordCount: mode === 'words' ? wordOption : 25,
     difficulty,
+    language,
     textLength: 'medium' as const,
   };
 
@@ -87,7 +89,7 @@ export default function Home() {
   }, [state.isFinished, state.isStarted, handleRestart]);
 
   return (
-      <div className="content-center p-10">
+      <div className="content-center p-4 sm:p-6 md:p-10">
         <div className="mx-auto w-full content-center">
           <br/>
           {/* Test Configuration */}
@@ -104,13 +106,16 @@ export default function Home() {
                 timeOption={timeOption}
                 wordOption={wordOption}
                 difficulty={difficulty}
+                language={language}
                 onModeChange={setMode}
                 onTimeChange={setTimeOption}
                 onWordChange={setWordOption}
                 onDifficultyChange={setDifficulty}
+                onLanguageChange={setLanguage}
               />
             </motion.div>
           )}
+          <br/>
 
           {/* Timer Display (for time mode) */}
           {mode === 'time' && state.isStarted && !state.isFinished && (
@@ -126,6 +131,7 @@ export default function Home() {
               </div>
             </motion.div>
           )}
+          <br/>
 
           {/* Main Content Area */}
           <motion.div
