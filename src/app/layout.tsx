@@ -18,7 +18,7 @@ const notoSansEthiopic = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "አማርኛን በፍጥነት እንጻፍ",
+  title: "አማርኛን እንጻፍ",
   description: "Practice your Amharic typing skills and improve your speed and accuracy with authentic Amharic text samples.",
   keywords: "amharic, typing, test, speed, accuracy, ethiopian, language",
 };
