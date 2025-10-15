@@ -63,7 +63,7 @@ export function Footer() {
         {/* Bottom text */}
         <div className="text-center mt-6 pt-6 border-t border-sub-alt">
           <p className="text-sub text-sm flex items-center justify-center gap-1">
-            Inspired by<Link href="https://belaybirhanu.netlify.app/" className="config-button flex items-center">Belay Birhanu</Link>&copy; 2025
+            Inspired by<Link href="https://belaybirhanu.netlify.app/" target='_blank' className="config-button flex items-center">Belay Birhanu</Link>&copy; 2025
           </p>
         </div>
       </div>
