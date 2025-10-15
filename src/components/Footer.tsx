@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Github, GitPullRequest, Heart } from 'lucide-react';
+import { Github, GitPullRequest } from 'lucide-react';
 
 export function Footer() {
   return (
