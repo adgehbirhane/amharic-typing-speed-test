@@ -39,7 +39,7 @@ export default function LeaderboardPage() {
     <div className="py-8 px-6 flex flex-row justify-around align-center">
       <div className="w-6xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-4 text-main amharic-text">
+          <h1 className="text-xl font-bold mb-4 text-main amharic-text">
             የውጤትዎ ሰንጠረዥ
           </h1>
           <p className="text-sub mb-6">

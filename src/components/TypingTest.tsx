@@ -128,7 +128,7 @@ export function TypingTest({
         whileHover={{ scale: 1.01 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
       >
-        <div className="typing-text text-lg leading-relaxed h-full overflow-y-auto">
+        <div className="typing-text text-md leading-relaxed h-full overflow-y-auto">
           {renderText()}
         </div>
 

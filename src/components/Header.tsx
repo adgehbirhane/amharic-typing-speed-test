@@ -10,8 +10,8 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <header className="py-4 px-6 w-full relative">
-      <div className="w-full py-4 px-6">
+    <header className="py-4 px-6 w-full relative flex flex-row justify-center">
+      <div className="w-full py-4 max-w-6xl mx-auto px-6">
         <div className="flex justify-between items-center">
           <div className="flex justify-between items-center">
             {/* Logo */}

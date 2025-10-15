@@ -6,8 +6,8 @@ import { Github, GitPullRequest } from 'lucide-react';
 
 export function Footer() {
   return (
-    <footer className="py-8 px-6 w-full mt-auto">
-      <div className="max-w-8xl mx-auto">
+    <footer className="py-4 px-6 w-full relative flex flex-row justify-center">
+      <div className="w-full py-4 max-w-6xl mx-auto px-6">
         {/* Main footer content - matching header layout */}
         <div className="flex flex-col md:flex-row justify-around items-center gap-4">
           {/* Left side - Links with icons */}
@@ -19,7 +19,7 @@ export function Footer() {
               rel="noopener noreferrer"
             >
               <Github size={16} />
-              Issues
+              Github
             </Link>
             <Link
               href="https://github.com/adgehbirhane/amharic-typing-speed-test/issues"

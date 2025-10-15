@@ -89,7 +89,7 @@ export default function Home() {
   }, [state.isFinished, state.isStarted, handleRestart]);
 
   return (
-      <div className="content-center p-4 sm:p-6 md:p-10">
+      <div className="content-center p-14 sm:p-16 md:p-20">
         <div className="mx-auto w-full content-center">
           <br/>
           {/* Test Configuration */}

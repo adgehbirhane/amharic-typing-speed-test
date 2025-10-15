@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function AboutPage() {
   return (
-     <div className="py-8 px-6 flex flex-row justify-around align-center">
+     <div className="py-8 px-6 flex flex-row justify-around align-center ">
       <div className="max-w-4xl mx-auto text-center">
         <div className="text-center mb-8 p-8">
           <h3 className="text-lg font-medium text-main mb-2">የአማርኛ መተየብ ፍጥነት ፈተና</h3>
