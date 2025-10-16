@@ -39,7 +39,7 @@ export default function LeaderboardPage() {
     <div className="py-8 px-6 flex flex-row justify-around align-center">
       <div className="w-6xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-xl font-bold mb-4 text-main amharic-text">
+          <h1 className="text-xl font-bold mb-4 text-sub amharic-text">
             የውጤትዎ ሰንጠረዥ
           </h1>
           <p className="text-sub mb-6">
@@ -62,8 +62,7 @@ export default function LeaderboardPage() {
         {leaderboard.length === 0 ? (
           <div className="text-center py-12 bg-sub-alt/20 rounded-lg">
             <div className="space-y-4">
-              <div className="text-6xl">📊</div>
-              <h2 className="text-2xl font-semibold text-main">
+              <h2 className="text-2xl font-semibold text-sub">
                 ገና የፈተና ውጤት የለም
               </h2>
               <div className="text-sub text-center">
