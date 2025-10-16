@@ -66,9 +66,9 @@ export default function LeaderboardPage() {
               <h2 className="text-2xl font-semibold text-main">
                 ገና የፈተና ውጤት የለም
               </h2>
-              <p className="text-sub max-w-md mx-auto">
-                ውጤትዎን እዚህ ለማየት የመጀመሪያ የመተየብ ፈተናዎን ያጠናቅቁ። የእርስዎ ምርጥ ውጤቶች በራስ-ሰር ይከታተላሉ።
-              </p>
+              <div className="text-sub text-center">
+                ውጤትዎን እዚህ ለማየት የመጀመሪያ የመተየብ ፈተናዎን ያጠናቅቁ።
+              </div>
               <Link href="/">
                 <button className="config-button px-6 py-2 bg-main text-bg-color hover:opacity-80 transition-opacity rounded-lg">
                   የመጀመሪያ ፈተናዎን ይጀምሩ
