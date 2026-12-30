@@ -4,12 +4,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameShell, improvementTip, type GameSummary } from './GameShell';
 import { HudItem } from './WordGamePlayer';
 import { TypingArea, type TypingAreaHandle } from '@/components/typing/TypingArea';
-import { useTypingSession } from '@/hooks/useTypingSession';
+import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { gameById } from '@/lib/games/registry';
 import { getGameBests, getGameSettings, saveGameResult, saveGameSettings, type GameSettings } from '@/lib/storage';
 import { wordSpans } from '@/lib/typing/metrics';
 import { racePassage } from '@/lib/typing/text';
+import { recordPractice } from '@/lib/progress';
 import type { Difficulty, TypingResult } from '@/lib/typing/types';
 
 export interface Racer {
@@ -123,9 +124,12 @@ export function CarRace() {
 
   const racersRef = useRef(racers);
   racersRef.current = racers;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const handleFinish = useCallback(
-    (result: TypingResult, details: { text: string }) => {
+    (result: TypingResult, details: FinishDetails) => {
+      const notice = recordPractice(result.elapsedMs / 1000, { language: settingsRef.current.language, ...details });
       const words = wordSpans(details.text).length;
       const place = finishPlace(result.elapsedMs, racersRef.current, words);
       const wpm = Math.round(result.wpm);
@@ -142,6 +146,7 @@ export function CarRace() {
           { label: 'የታረሙ ስህተቶች', value: result.mistakes },
         ],
         tip: place === 1 ? '🏆 አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።' : improvementTip(result.accuracy, result.wpm),
+        notice,
       });
       setStatus('over');
     },

@@ -6,9 +6,25 @@ import { SpeedChart } from './SpeedChart';
 import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
 import type { TestSettings, TypingResult } from '@/lib/typing/types';
 
+export function settingsLabel(settings: TestSettings): string {
+  return [
+    MODE_LABELS[settings.mode],
+    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
+    settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
+    LANGUAGE_LABELS[settings.language],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 interface TestResultsProps {
   result: TypingResult;
-  settings: TestSettings;
+  /** What kind of test this was, e.g. "ጊዜ · 30ሰ · መካከለኛ · አማርኛ". */
+  kindLabel: string;
+  /** Extra good news to show, such as a streak that grew. */
+  notice?: string | null;
+  /** Extra buttons, such as Share. */
+  actions?: React.ReactNode;
   /** Best WPM for this kind of test before this one, if any. */
   previousBest: number | null;
   onRetry: () => void;
@@ -33,19 +49,12 @@ export function performanceMessage(wpm: number, accuracy: number): string {
   return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
 }
 
-export function TestResults({ result, settings, previousBest, onRetry, onNext }: TestResultsProps) {
+export function TestResults({ result, kindLabel, notice, actions, previousBest, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
   const isNewBest = previousBest !== null && wpm > previousBest;
   const isFirst = previousBest === null;
   const seconds = Math.round(result.elapsedMs / 1000);
-  const testKind = [
-    MODE_LABELS[settings.mode],
-    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
-    settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
-    LANGUAGE_LABELS[settings.language],
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const testKind = kindLabel;
 
   return (
     <motion.section
@@ -66,6 +75,9 @@ export function TestResults({ result, settings, previousBest, onRetry, onNext }:
           🎉 አዲስ የግል ክብረ ወሰን! ከ{previousBest} ወደ {wpm} ቃላት በደቂቃ
         </motion.p>
       )}
+
+      {notice && !isNewBest && <p className="mb-6 text-center text-lg font-medium text-main">{notice}</p>}
+      {notice && isNewBest && <p className="-mt-4 mb-6 text-center text-sm text-main">{notice}</p>}
 
       <div className="grid grid-cols-2 items-end gap-6 md:grid-cols-[auto_auto_1fr] md:gap-10">
         <Stat big label="ቃላት በደቂቃ (WPM)" value={wpm} hint={result.wpm.toFixed(2)} />
@@ -97,6 +109,7 @@ export function TestResults({ result, settings, previousBest, onRetry, onNext }:
         <button type="button" onClick={onRetry} className="btn-secondary">
           ይህንኑ እንደገና
         </button>
+        {actions}
       </div>
       <p className="mt-4 text-center text-xs text-sub">
         <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና

@@ -1,10 +1,12 @@
-import type { Difficulty, Language, TestMode } from './types';
+import type { Difficulty, ExtraMode, Language, TestMode } from './types';
 
-export const MODE_LABELS: Record<TestMode, string> = {
+export const MODE_LABELS: Record<TestMode | ExtraMode, string> = {
   time: 'ጊዜ',
   words: 'ቃላት',
   quote: 'ጥቅስ',
   zen: 'ዜን',
+  practice: 'የደካማ ፊደላት ልምምድ',
+  daily: 'ዕለታዊ ፈተና',
 };
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {

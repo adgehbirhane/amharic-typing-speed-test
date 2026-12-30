@@ -42,6 +42,9 @@ export interface TypingResult {
   samples: SpeedSample[];
 }
 
+/** Tests outside the four main modes. */
+export type ExtraMode = 'practice' | 'daily';
+
 export interface HistoryEntry {
   id: string;
   timestamp: number;
@@ -50,7 +53,7 @@ export interface HistoryEntry {
   cpm?: number;
   accuracy: number;
   consistency?: number;
-  mode?: TestMode;
+  mode?: TestMode | ExtraMode;
   language?: Language;
   difficulty?: Difficulty;
   /** Seconds for time mode, number of words for words mode. */
