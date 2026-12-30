@@ -1,4 +1,5 @@
 import type { Difficulty, HistoryEntry, Language, TestSettings } from '@/lib/typing/types';
+import { MAX_HUMAN_WPM } from '@/lib/typing/metrics';
 
 /**
  * Everything is kept in this browser's localStorage: there are no accounts and
@@ -58,7 +59,8 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
     typeof v.wpm === 'number' &&
     typeof v.accuracy === 'number' &&
     typeof v.timestamp === 'number' &&
-    Number.isFinite(v.wpm)
+    Number.isFinite(v.wpm) &&
+    v.wpm <= MAX_HUMAN_WPM
   );
 }
 

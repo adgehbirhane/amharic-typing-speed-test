@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/lib/storage';
+import { MAX_HUMAN_WPM } from '@/lib/typing/metrics';
 import type { DailyResult } from '@/lib/daily';
 
 /**
@@ -24,7 +25,13 @@ function readAll(): Record<string, DailyResult> {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.daily);
     const value = raw ? JSON.parse(raw) : {};
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    // Drop impossible scores saved before the human-speed check existed.
+    return Object.fromEntries(
+      Object.entries(value as Record<string, DailyResult>).filter(
+        ([, r]) => r && typeof r.wpm === 'number' && r.wpm <= MAX_HUMAN_WPM,
+      ),
+    );
   } catch {
     return {};
   }
