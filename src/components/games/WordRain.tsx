@@ -1,0 +1,116 @@
+'use client';
+
+import React, { useCallback } from 'react';
+import { HudItem, Hearts, TargetWord, WordGamePlayer, type FieldProps } from './WordGamePlayer';
+import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
+import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
+import type { GameSettings } from '@/lib/storage';
+
+const LIVES = 5;
+const LANES = 6;
+
+export function wordRainConfig({ difficulty, language }: GameSettings): WordGameConfig {
+  const pace = DIFFICULTY_SPEED[difficulty];
+  return {
+    lanes: LANES,
+    lives: LIVES,
+    levelEverySec: 20,
+    spawnIntervalMs: (level) => Math.max(650, 2300 - (level - 1) * 200) / pace,
+    // Seconds to fall: 10 at level 1, down to 3.5; long words fall a little slower.
+    speed: (level, word) => {
+      const seconds = Math.max(3.5, 10 - (level - 1) * 0.8) / pace;
+      return (1 / seconds) * (1 - Math.min(0.3, Math.max(0, word.length - 4) * 0.05));
+    },
+    maxActive: (level) => Math.min(10, 3 + level),
+    bonusChance: 0.08,
+    pickWord: makeWordPicker((level) => gameWordPool(language, difficulty, level)),
+  };
+}
+
+function Field({ state, effects, typed, focusId }: FieldProps) {
+  return (
+    <div
+      className="relative h-[52vh] min-h-[340px] max-h-[560px] overflow-hidden rounded-2xl border border-sub-alt bg-gradient-to-b from-sub-alt/60 to-bg"
+      data-testid="game-field"
+    >
+      {state.targets.map((t) => {
+        const active = t.id === focusId;
+        const danger = t.progress > 0.75;
+        return (
+          <div
+            key={t.id}
+            className="absolute -translate-x-1/2"
+            style={{ left: `${((t.lane + 0.5) / LANES) * 100}%`, top: `calc(${t.progress} * (100% - 2.75rem))` }}
+          >
+            <div
+              className={`rounded-full px-3 py-1 text-lg shadow-sm transition-colors sm:text-xl ${
+                t.bonus ? 'bg-main text-bg' : 'bg-bg text-text'
+              } ${active ? 'ring-2 ring-main' : ''} ${danger && !t.bonus ? 'text-error' : ''}`}
+            >
+              <span aria-hidden="true" className="mr-1 text-sm">{t.bonus ? '⭐' : '💧'}</span>
+              <TargetWord word={t.word} typed={typed} active={active} />
+            </div>
+          </div>
+        );
+      })}
+
+      {effects.map((e) => (
+        <div
+          key={e.id}
+          className="pointer-events-none absolute"
+          style={{
+            left: `${((e.target.lane + 0.5) / LANES) * 100}%`,
+            top: e.type === 'miss' ? 'calc(100% - 1.5rem)' : `calc(${e.target.progress} * (100% - 2.75rem) + 1rem)`,
+          }}
+        >
+          {e.type === 'hit' ? (
+            <span className="effect-points absolute font-bold text-success">+{e.points}</span>
+          ) : (
+            <span className="effect-pop absolute text-2xl">💥</span>
+          )}
+        </div>
+      ))}
+
+      <div className="absolute inset-x-0 bottom-0 h-2 bg-main/30" />
+    </div>
+  );
+}
+
+function Hud(state: WordGameState) {
+  const { wpm } = gameStats(state);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <HudItem label="ነጥብ" value={state.score} />
+      <HudItem label="ደረጃ" value={state.level} />
+      <HudItem label="ተከታታይ" value={`×${state.combo}`} />
+      <HudItem label="WPM" value={Math.round(wpm)} />
+      <Hearts lives={state.lives ?? 0} max={LIVES} />
+    </div>
+  );
+}
+
+export function WordRain() {
+  const details = useCallback(
+    (s: WordGameState) => [
+      { label: 'ደረጃ', value: s.level },
+      { label: 'የተያዙ ቃላት', value: s.hits },
+      { label: 'ረጅም ተከታታይ', value: s.bestCombo },
+    ],
+    [],
+  );
+  return (
+    <WordGamePlayer
+      gameId="word-rain"
+      buildConfig={wordRainConfig}
+      instructions={[
+        'የሚወድቀውን ቃል ይተይቡ፤ ሲጨርሱ ቃሉ ይጠፋል።',
+        'መሬት የነካ ቃል አንድ ልብ ያሳጣዎታል። 5 ልብ አለዎት።',
+        'በየ20 ሰከንዱ ደረጃው ከፍ ይላል፤ ዝናቡ ይፈጥናል።',
+        'ያለ ስህተት በተከታታይ መተየብ ነጥብዎን እስከ እጥፍ ያሳድጋል። ⭐ ቃላት ሦስት እጥፍ ናቸው።',
+      ]}
+      renderField={(props) => <Field {...props} />}
+      renderHud={Hud}
+      details={details}
+    />
+  );
+}
