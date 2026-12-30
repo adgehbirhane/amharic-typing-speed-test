@@ -4,6 +4,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayo
 import { charStatuses } from '@/lib/typing/metrics';
 import { useAmharicKeyboard } from '@/hooks/useAmharicKeyboard';
 import { useOptions } from '@/hooks/useOptions';
+import { useKeySounds } from '@/hooks/useKeySounds';
 import { KeyHint } from './KeyHint';
 import type { Language } from '@/lib/typing/types';
 
@@ -67,6 +68,16 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
   }, []);
 
   const statuses = useMemo(() => charStatuses(text, input), [text, input]);
+
+  // A sound for each new letter (nothing on backspace or a new passage).
+  const sound = useKeySounds();
+  const previousInputRef = useRef(input);
+  useEffect(() => {
+    const previous = previousInputRef.current;
+    previousInputRef.current = input;
+    if (disabled || input.length <= previous.length || !input.startsWith(previous.slice(0, -1))) return;
+    sound(statuses[input.length - 1] !== 'incorrect');
+  }, [input, statuses, disabled, sound]);
   // The letter being typed: the last one while it is still being built (ስ on the way to ሰ), else the next.
   const hintIndex = input.length > 0 && statuses[input.length - 1] === 'pending' ? input.length - 1 : input.length;
   const showHint = amharic && options.keyHints && !disabled && hintIndex < text.length;
