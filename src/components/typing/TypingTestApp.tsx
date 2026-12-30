@@ -8,7 +8,7 @@ import { TestResults } from './TestResults';
 import { TypingArea, type TypingAreaHandle } from './TypingArea';
 import { useTypingSession } from '@/hooks/useTypingSession';
 import { addHistory, getSavedSettings, personalBest, saveSettings } from '@/lib/storage';
-import { wordSpans } from '@/lib/typing/metrics';
+import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { continuationText, generateText } from '@/lib/typing/text';
 import {
   TIME_OPTIONS,
@@ -48,6 +48,7 @@ export function TypingTestApp() {
   const [settings, setSettings] = useState<TestSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
+  const [rejected, setRejected] = useState(false);
   const areaRef = useRef<TypingAreaHandle>(null);
 
   useEffect(() => {
@@ -77,8 +78,10 @@ export function TypingTestApp() {
         language: settings.language,
       };
       setPreviousBest(personalBest(kind));
-      // A test with nothing typed correctly is not worth keeping.
-      if (result.correctChars === 0) return;
+      const human = isHumanResult(result);
+      setRejected(!human);
+      // Keep only real tests: something typed correctly, at a speed a person can type.
+      if (result.correctChars === 0 || !human) return;
       addHistory({
         ...kind,
         wpm: Math.round(result.wpm),
@@ -228,6 +231,7 @@ export function TypingTestApp() {
               result={session.result}
               settings={settings}
               previousBest={previousBest}
+              rejected={rejected}
               onRetry={restartSame}
               onNext={restartNew}
             />
