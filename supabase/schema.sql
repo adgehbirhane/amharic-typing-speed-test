@@ -242,3 +242,34 @@ language sql stable security definer set search_path = public as $$
     and (p_period = 'alltime' or created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC');
 $$;
 grant execute on function public.speed_board_size(text, int, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Accounts: progress kept in sync across devices
+-- People sign in with an emailed link (and Google, if you turn it on). Each account has one
+-- row holding its progress; only that person can read or change it. Anonymous sessions
+-- (used for the leaderboards) cannot use this table.
+
+create table if not exists public.user_progress (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  data       jsonb not null,
+  updated_at timestamptz not null default now(),
+  constraint user_progress_size check (pg_column_size(data) < 2000000)
+);
+
+alter table public.user_progress enable row level security;
+
+drop policy if exists "own progress: read" on public.user_progress;
+drop policy if exists "own progress: add" on public.user_progress;
+drop policy if exists "own progress: change" on public.user_progress;
+drop policy if exists "own progress: delete" on public.user_progress;
+create policy "own progress: read" on public.user_progress for select to authenticated
+  using (user_id = auth.uid() and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false);
+create policy "own progress: add" on public.user_progress for insert to authenticated
+  with check (user_id = auth.uid() and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false);
+create policy "own progress: change" on public.user_progress for update to authenticated
+  using (user_id = auth.uid() and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false)
+  with check (user_id = auth.uid());
+create policy "own progress: delete" on public.user_progress for delete to authenticated
+  using (user_id = auth.uid());
+
+grant select, insert, update, delete on public.user_progress to authenticated;

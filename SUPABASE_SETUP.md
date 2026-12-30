@@ -10,6 +10,7 @@ the on-device version.
 | Shared daily challenge leaderboard | Supabase (steps 1, 2 and 4) |
 | Live races (quick races and private rooms) | Supabase (steps 1, 2 and 5) |
 | Speed test leaderboard (15 and 60 seconds, daily and all-time) | Supabase (steps 1, 2 and 4) |
+| Accounts with progress sync across devices | Supabase (steps 1, 2, 4 and 6) |
 | Daily reminder notifications | Supabase + VAPID keys + the `send-reminders` function (steps 1, 2 and 3) |
 
 Supabase's free plan is enough for this site.
@@ -87,8 +88,36 @@ Re-running `supabase/schema.sql` adds the new tables and functions without touch
 Races use Supabase Realtime and store nothing. In **Realtime → Settings**, leave **Allow public
 access** on (the default); if it is off, races cannot connect.
 
+## 6. Accounts and sync
+
+People can sign in with a link sent to their email; no password. Playing as a guest keeps
+working, and on first sign-in everything done on that device is added to the account.
+
+1. **Authentication → URL Configuration**: set **Site URL** to `https://typeamharic.netlify.app`
+   and add these **Redirect URLs**:
+   - `https://typeamharic.netlify.app/account`
+   - `https://*--typeamharic.netlify.app/account` (deploy previews)
+   - `http://localhost:3000/account` (local development)
+2. **Authentication → Sign In / Providers → Email**: leave **Enable email provider** on. Turn on
+   **Allow manual linking** under Authentication settings if you want guests who already played
+   anonymously to keep their leaderboard results when they add an email (recommended).
+3. Supabase's built-in email sender is limited to a few emails an hour and is meant for testing.
+   Before many people sign up, add your own SMTP under **Authentication → Emails → SMTP Settings**
+   (for example Resend, Brevo or Amazon SES).
+
+Optional: **Sign in with Google**
+
+1. In Google Cloud Console create an **OAuth client ID** (type *Web application*). Add the
+   authorised redirect URI that Supabase shows under **Authentication → Sign In / Providers →
+   Google** (it looks like `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`).
+2. Paste the client ID and secret into that Google provider page in Supabase and turn it on.
+3. On Netlify add `NEXT_PUBLIC_AUTH_GOOGLE` = `true` and redeploy. The Google button appears
+   only then.
+
 ## What people see before this is set up
 
 - **/race** shows that live races are not open yet and points to the car race against the computer.
 - **/daily** keeps the personal, on-device history only.
 - The **Daily reminder** card is hidden.
+- **/leaderboard** shows the best results on this device only.
+- **/account** says accounts are not open yet; everything keeps working without one.
