@@ -1,0 +1,140 @@
+'use client';
+
+import React, { useCallback } from 'react';
+import { HudItem, TargetWord, WordGamePlayer, type FieldProps } from './WordGamePlayer';
+import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
+import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
+import type { GameSettings } from '@/lib/storage';
+
+const LANES = 5;
+export const CASTLE_HP = 10;
+const CASTLE_WIDTH = 14; // percent of the field
+
+export function defenseConfig({ difficulty, language }: GameSettings): WordGameConfig {
+  const pace = DIFFICULTY_SPEED[difficulty];
+  return {
+    lanes: LANES,
+    lives: CASTLE_HP,
+    waveSize: (wave) => 4 + wave * 2,
+    waveBreakSec: 2.5,
+    spawnIntervalMs: (wave) => Math.max(800, 2600 - (wave - 1) * 250) / pace,
+    // Seconds to reach the castle: 15 in wave 1, down to 5.
+    speed: (wave) => 1 / (Math.max(5, 15 - (wave - 1) * 1.25) / pace),
+    maxActive: (wave) => Math.min(9, 2 + wave),
+    bonusChance: 0.1,
+    // Armoured words (marked with a shield) hit the castle twice as hard.
+    missCost: (t) => (t.bonus ? 2 : 1),
+    pickWord: makeWordPicker((wave) => gameWordPool(language, difficulty, wave)),
+  };
+}
+
+function Field({ state, effects, typed, focusId }: FieldProps) {
+  const hp = state.lives ?? CASTLE_HP;
+  return (
+    <div
+      className="relative h-[52vh] min-h-[340px] max-h-[520px] overflow-hidden rounded-2xl border border-sub-alt bg-gradient-to-r from-sub-alt/70 to-bg"
+      data-testid="game-field"
+    >
+      {/* Castle */}
+      <div
+        className="absolute inset-y-0 left-0 flex flex-col items-center justify-center gap-2 border-r-4 border-main/40 bg-sub-alt/80"
+        style={{ width: `${CASTLE_WIDTH}%` }}
+      >
+        <span className={`text-4xl sm:text-5xl ${hp <= 3 ? 'animate-pulse' : ''}`} aria-hidden="true">
+          🏰
+        </span>
+        <div className="h-2 w-3/4 overflow-hidden rounded-full bg-bg" aria-label={`Castle ${hp} of ${CASTLE_HP}`}>
+          <div
+            className={`h-full ${hp <= 3 ? 'bg-error' : 'bg-success'} transition-all`}
+            style={{ width: `${(hp / CASTLE_HP) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {state.targets.map((t) => {
+        const active = t.id === focusId;
+        const left = CASTLE_WIDTH + (1 - t.progress) * (100 - CASTLE_WIDTH - 6);
+        return (
+          <div
+            key={t.id}
+            className="absolute flex -translate-y-1/2 items-center gap-1"
+            style={{ left: `${left}%`, top: `${((t.lane + 0.5) / LANES) * 100}%` }}
+          >
+            <span aria-hidden="true" className="text-xl">{t.bonus ? '🛡️' : '⚔️'}</span>
+            <span
+              className={`rounded-md px-2 py-0.5 text-lg sm:text-xl ${t.bonus ? 'bg-error/20 text-error' : 'bg-bg text-text'} ${
+                active ? 'ring-2 ring-main' : ''
+              }`}
+            >
+              <TargetWord word={t.word} typed={typed} active={active} />
+            </span>
+          </div>
+        );
+      })}
+
+      {effects.map((e) => (
+        <div
+          key={e.id}
+          className="pointer-events-none absolute"
+          style={{
+            left: e.type === 'miss' ? `${CASTLE_WIDTH}%` : `${CASTLE_WIDTH + (1 - e.target.progress) * (100 - CASTLE_WIDTH - 6)}%`,
+            top: `${((e.target.lane + 0.5) / LANES) * 100}%`,
+          }}
+        >
+          {e.type === 'hit' ? (
+            <span className="effect-points absolute font-bold text-success">+{e.points}</span>
+          ) : (
+            <span className="effect-pop absolute text-3xl">💥</span>
+          )}
+        </div>
+      ))}
+
+      {state.waveBreak > 0 && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <p className="rounded-xl bg-bg/80 px-4 py-2 text-xl font-semibold text-main">
+            ማዕበል {state.level} ተመከተ! ቀጣዩ ማዕበል እየመጣ ነው…
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Hud(state: WordGameState) {
+  const { wpm } = gameStats(state);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <HudItem label="ማዕበል" value={state.level} />
+      <HudItem label="ነጥብ" value={state.score} />
+      <HudItem label="ምሽግ" value={`${state.lives ?? CASTLE_HP}/${CASTLE_HP}`} />
+      <HudItem label="ተከታታይ" value={`×${state.combo}`} />
+      <HudItem label="WPM" value={Math.round(wpm)} />
+    </div>
+  );
+}
+
+export function TypingDefense() {
+  const details = useCallback(
+    (s: WordGameState) => [
+      { label: 'የደረሱበት ማዕበል', value: s.level },
+      { label: 'የቆሙ ቃላት', value: s.hits },
+      { label: 'ረጅም ተከታታይ', value: s.bestCombo },
+    ],
+    [],
+  );
+  return (
+    <WordGamePlayer
+      gameId="typing-defense"
+      buildConfig={defenseConfig}
+      instructions={[
+        'ቃላት ከቀኝ ወደ ምሽግዎ ይጓዛሉ። ቃሉን በመተየብ ያስቁሙት።',
+        `ምሽጉ ${CASTLE_HP} ጥንካሬ አለው። ምሽጉ የደረሰ ቃል 1 ይቀንሳል፤ 🛡️ ጋሻ ያላቸው 2 ይቀንሳሉ።`,
+        'እያንዳንዱ ማዕበል ከበፊቱ የበለጠ እና ፈጣን ነው።',
+        'ጋሻ ያላቸው ቃላት ሦስት እጥፍ ነጥብ ይሰጣሉ።',
+      ]}
+      renderField={(props) => <Field {...props} />}
+      renderHud={Hud}
+      details={details}
+    />
+  );
+}
