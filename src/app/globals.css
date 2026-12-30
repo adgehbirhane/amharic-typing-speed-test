@@ -565,3 +565,33 @@
     100% { transform: scale(1.35); opacity: 0; }
   }
 }
+
+/* Small hover motion for the interface icons (Lucide components), matching the animated set. */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .lucide {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-rotate-ccw {
+      transform: rotate(-200deg);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-sun {
+      transform: rotate(90deg) scale(1.1);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-moon {
+      transform: rotate(-20deg) scale(1.1);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-share-2 {
+      transform: translateY(-2px) scale(1.08);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-arrow-left {
+      transform: translateX(-3px);
+    }
+    :is(button, a):is(:hover, :focus-visible) > :is(.lucide-github, .lucide-message-square-warning) {
+      transform: scale(1.15);
+    }
+    :is(button, a):is(:hover, :focus-visible) > :is(.lucide-pause, .lucide-play) {
+      transform: scale(1.15);
+    }
+  }
+}
