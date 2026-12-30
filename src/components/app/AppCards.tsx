@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Share } from 'lucide-react';
 import { Icon } from '@/components/icons/Icon';
 import { useInstallPrompt } from '@/hooks/useInstallPrompt';
+import { useOnline } from '@/hooks/useOnline';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { reminderProvider } from '@/lib/reminders/provider';
 import { DEFAULT_REMINDER, disableReminder, enableReminder, getReminderSetting, remindersSupported } from '@/lib/reminders/reminders';
@@ -47,11 +48,14 @@ export function ReminderCard() {
   const setting = useStoredValue(getReminderSetting, DEFAULT_REMINDER);
   const [available, setAvailable] = useState(false);
   const [hour, setHour] = useState(DEFAULT_REMINDER.hour);
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
+  const [busy, setBusy] = useState<'on' | 'off' | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const online = useOnline();
 
   useEffect(() => {
     setAvailable(reminderProvider().available && remindersSupported());
+    setBlocked(typeof Notification !== 'undefined' && Notification.permission === 'denied');
   }, []);
   useEffect(() => {
     setHour(setting.hour);
@@ -60,30 +64,43 @@ export function ReminderCard() {
   if (!available) return null;
 
   const turnOn = async () => {
-    setBusy(true);
+    setBusy('on');
+    setMessage(null);
     const result = await enableReminder(hour);
-    setBusy(false);
+    setBusy(null);
+    if (result === 'denied') setBlocked(true);
     setMessage(
       result === 'on'
-        ? `በየቀኑ ${hourLabel(hour)} ላይ እናስታውስዎታለን።`
+        ? { text: `በየቀኑ ${hourLabel(hour)} ላይ እናስታውስዎታለን።`, tone: 'ok' }
         : result === 'denied'
-          ? 'ማሳወቂያ አልተፈቀደም። በአሳሽዎ ቅንብር ውስጥ ሊፈቅዱት ይችላሉ።'
-          : 'ማስታወሻውን ማብራት አልተቻለም። ትንሽ ቆይተው ይሞክሩ።',
+          ? { text: 'ማሳወቂያ አልተፈቀደም። በአሳሽዎ የጣቢያ ቅንብር ውስጥ ማሳወቂያን ይፍቀዱ፣ ከዚያ እንደገና ይሞክሩ።', tone: 'error' }
+          : { text: 'ማስታወሻውን ማብራት አልተቻለም። ትንሽ ቆይተው ይሞክሩ።', tone: 'error' },
     );
   };
 
   const turnOff = async () => {
-    setBusy(true);
+    setBusy('off');
+    setMessage(null);
     await disableReminder();
-    setBusy(false);
-    setMessage('ማስታወሻው ጠፍቷል።');
+    setBusy(null);
+    setMessage({ text: 'ማስታወሻው ጠፍቷል።', tone: 'ok' });
   };
+
+  const disabled = busy !== null || !online;
 
   return (
     <section className="rounded-xl bg-sub-alt/40 p-4 sm:p-5" data-testid="reminder-card">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold text-main">
-        <Icon name="calendar" size={18} motion="enter" /> ዕለታዊ ማስታወሻ
-      </h2>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-semibold text-main">
+          <Icon name="calendar" size={18} motion="enter" /> ዕለታዊ ማስታወሻ
+        </h2>
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs ${setting.enabled ? 'bg-main/15 text-main' : 'bg-sub-alt text-sub'}`}
+          data-testid="reminder-state"
+        >
+          {setting.enabled ? `በርቷል · ${hourLabel(setting.hour)}` : 'ጠፍቷል'}
+        </span>
+      </div>
       <p className="text-sm text-sub">በመረጡት ሰዓት በቀን አንድ ጊዜ ብቻ ስለ ዕለታዊ ፈተናው እናስታውስዎታለን። በፈለጉ ጊዜ ማጥፋት ይችላሉ።</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-text">
@@ -91,8 +108,8 @@ export function ReminderCard() {
           <select
             value={hour}
             onChange={(e) => setHour(Number(e.target.value))}
-            className="rounded-lg bg-bg/60 px-2 py-1 text-text"
-            disabled={busy}
+            className="rounded-lg border border-sub-alt bg-bg px-2 py-1.5 text-text"
+            disabled={disabled}
           >
             {HOURS.map((h) => (
               <option key={h} value={h}>
@@ -103,24 +120,28 @@ export function ReminderCard() {
         </label>
         {setting.enabled ? (
           <>
-            <button type="button" onClick={turnOn} className="btn-secondary" disabled={busy}>
-              ሰዓቱን ቀይር
+            <button type="button" onClick={turnOn} className="btn-secondary" disabled={disabled || hour === setting.hour}>
+              {busy === 'on' ? 'እየተቀየረ…' : 'ሰዓቱን ቀይር'}
             </button>
-            <button type="button" onClick={turnOff} className="btn-secondary" disabled={busy}>
-              አጥፋ
+            <button type="button" onClick={turnOff} className="btn-secondary" disabled={disabled}>
+              {busy === 'off' ? 'እየጠፋ…' : 'አጥፋ'}
             </button>
           </>
         ) : (
-          <button type="button" onClick={turnOn} className="btn-primary" disabled={busy}>
-            አብራ
+          <button type="button" onClick={turnOn} className="btn-primary" disabled={disabled}>
+            {busy === 'on' ? 'እየበራ…' : 'አብራ'}
           </button>
         )}
       </div>
-      {message && (
-        <p className="mt-2 text-sm text-text" aria-live="polite">
-          {message}
-        </p>
-      )}
+      <p className={`mt-2 min-h-5 text-sm ${message?.tone === 'error' ? 'text-error' : 'text-text'}`} aria-live="polite" data-testid="reminder-message">
+        {!online
+          ? 'ከኢንተርኔት ጋር ሲገናኙ ማስታወሻውን መቀየር ይችላሉ።'
+          : message
+            ? message.text
+            : blocked && !setting.enabled
+              ? 'ለዚህ ጣቢያ ማሳወቂያ ታግዷል። በአሳሽዎ የጣቢያ ቅንብር ውስጥ ይፍቀዱት።'
+              : ''}
+      </p>
     </section>
   );
 }
