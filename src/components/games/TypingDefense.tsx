@@ -5,6 +5,7 @@ import { HudItem, TargetWord, WordGamePlayer, type FieldProps } from './WordGame
 import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
+import { Icon } from '@/components/icons/Icon';
 
 const LANES = 5;
 export const CASTLE_HP = 10;
@@ -40,8 +41,8 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
         className="absolute inset-y-0 left-0 flex flex-col items-center justify-center gap-2 border-r-4 border-main/40 bg-sub-alt/80"
         style={{ width: `${CASTLE_WIDTH}%` }}
       >
-        <span className={`text-4xl sm:text-5xl ${hp <= 3 ? 'animate-pulse' : ''}`} aria-hidden="true">
-          🏰
+        <span className={hp <= 3 ? 'animate-pulse text-error' : 'text-main'}>
+          <Icon name="castle" size={44} strokeWidth={1.6} motion="enter" />
         </span>
         <div className="h-2 w-3/4 overflow-hidden rounded-full bg-bg" aria-label={`Castle ${hp} of ${CASTLE_HP}`}>
           <div
@@ -60,7 +61,12 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
             className="absolute flex -translate-y-1/2 items-center gap-1"
             style={{ left: `${left}%`, top: `${((t.lane + 0.5) / LANES) * 100}%` }}
           >
-            <span aria-hidden="true" className="text-xl">{t.bonus ? '🛡️' : '⚔️'}</span>
+            <Icon
+              name={t.bonus ? 'shield' : 'swords'}
+              size={18}
+              motion="loop"
+              className={t.bonus ? 'text-error' : 'text-sub'}
+            />
             <span
               className={`rounded-md px-2 py-0.5 text-lg sm:text-xl ${t.bonus ? 'bg-error/20 text-error' : 'bg-bg text-text'} ${
                 active ? 'ring-2 ring-main' : ''
@@ -84,7 +90,9 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
           {e.type === 'hit' ? (
             <span className="effect-points absolute font-bold text-success">+{e.points}</span>
           ) : (
-            <span className="effect-pop absolute text-3xl">💥</span>
+            <span className="effect-pop absolute text-error">
+              <Icon name="burst" size={36} motion="none" />
+            </span>
           )}
         </div>
       ))}
@@ -128,7 +136,7 @@ export function TypingDefense() {
       buildConfig={defenseConfig}
       instructions={[
         'ቃላት ከቀኝ ወደ ምሽግዎ ይጓዛሉ። ቃሉን በመተየብ ያስቁሙት።',
-        `ምሽጉ ${CASTLE_HP} ጥንካሬ አለው። ምሽጉ የደረሰ ቃል 1 ይቀንሳል፤ 🛡️ ጋሻ ያላቸው 2 ይቀንሳሉ።`,
+        `ምሽጉ ${CASTLE_HP} ጥንካሬ አለው። ምሽጉ የደረሰ ቃል 1 ይቀንሳል፤ ጋሻ ያላቸው ቃላት 2 ይቀንሳሉ።`,
         'እያንዳንዱ ማዕበል ከበፊቱ የበለጠ እና ፈጣን ነው።',
         'ጋሻ ያላቸው ቃላት ሦስት እጥፍ ነጥብ ይሰጣሉ።',
       ]}
