@@ -78,19 +78,38 @@ create table if not exists public.daily_scores (
   created_at timestamptz not null default now(),
   primary key (day, user_id)
 );
+-- Added later: how long the attempt took and how many letters were right, so the speed can be checked.
+alter table public.daily_scores add column if not exists elapsed_ms integer;
+alter table public.daily_scores add column if not exists chars integer;
+alter table public.daily_scores drop constraint if exists daily_scores_plausible;
+alter table public.daily_scores add constraint daily_scores_plausible check (
+  elapsed_ms is null or (
+    elapsed_ms between 5000 and 3600000
+    and chars between 10 and 5000
+    -- No more than 1,250 correct letters a minute: the fastest human typists.
+    and chars * 60000.0 / elapsed_ms <= 1250
+    -- Every Amharic word is at least one letter and a space, so words a minute
+    -- cannot be more than half of letters a minute (a little slack for rounding).
+    and wpm <= chars * 60000.0 / elapsed_ms / 2 + 2
+  )
+) not valid;
 create index if not exists daily_scores_rank on public.daily_scores (day, wpm desc, created_at);
 
 alter table public.daily_scores enable row level security;
 
--- Anyone may read the board. Writing goes only through submit_daily_score below.
+-- Anyone may read the board. Writing goes only through submit_daily_score below:
+-- no insert, update or delete policy exists, so a score cannot be changed once sent.
 drop policy if exists "daily scores are public" on public.daily_scores;
 create policy "daily scores are public" on public.daily_scores for select to anon, authenticated using (true);
 
-create or replace function public.submit_daily_score(p_day date, p_wpm int, p_accuracy int, p_name text)
-returns void
+drop function if exists public.submit_daily_score(date, int, int, text);
+create or replace function public.submit_daily_score(
+  p_day date, p_wpm int, p_accuracy int, p_elapsed_ms int, p_chars int, p_name text
+) returns void
 language plpgsql security definer set search_path = public as $$
 declare
-  v_name text := left(btrim(regexp_replace(p_name, '\s+', ' ', 'g')), 20);
+  v_name text := left(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), 20);
+  v_cpm numeric;
 begin
   if auth.uid() is null then
     raise exception 'sign in first';
@@ -99,19 +118,26 @@ begin
   if p_day < (now() at time zone 'UTC')::date - 1 or p_day > (now() at time zone 'UTC')::date + 1 then
     raise exception 'not today''s challenge';
   end if;
-  if p_wpm < 1 or p_wpm > 250 or p_accuracy < 0 or p_accuracy > 100 then
+  if p_wpm is null or p_wpm < 1 or p_wpm > 250 or p_accuracy is null or p_accuracy < 0 or p_accuracy > 100 then
     raise exception 'impossible score';
   end if;
-  if char_length(v_name) < 2 or v_name ~* '(https?:|www\.)' then
+  if p_elapsed_ms is null or p_elapsed_ms < 5000 or p_elapsed_ms > 3600000 or p_chars is null or p_chars < 10 or p_chars > 5000 then
+    raise exception 'impossible attempt';
+  end if;
+  v_cpm := p_chars * 60000.0 / p_elapsed_ms;
+  if v_cpm > 1250 or p_wpm > v_cpm / 2 + 2 then
+    raise exception 'faster than a person can type';
+  end if;
+  if char_length(v_name) < 2 or v_name ~* '(https?:|www\.|\.(com|net|org|et)\M)' then
     raise exception 'invalid name';
   end if;
-  insert into public.daily_scores (day, user_id, name, wpm, accuracy)
-  values (p_day, auth.uid(), v_name, p_wpm, p_accuracy)
+  insert into public.daily_scores (day, user_id, name, wpm, accuracy, elapsed_ms, chars)
+  values (p_day, auth.uid(), v_name, p_wpm, p_accuracy, p_elapsed_ms, p_chars)
   on conflict (day, user_id) do nothing;
 end;
 $$;
-revoke all on function public.submit_daily_score(date, int, int, text) from public, anon;
-grant execute on function public.submit_daily_score(date, int, int, text) to authenticated;
+revoke all on function public.submit_daily_score(date, int, int, int, int, text) from public, anon;
+grant execute on function public.submit_daily_score(date, int, int, int, int, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Live races

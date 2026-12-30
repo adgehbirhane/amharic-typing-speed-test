@@ -8,7 +8,7 @@ the on-device version.
 | Feature | Needs |
 | --- | --- |
 | Shared daily challenge leaderboard | Supabase (steps 1, 2 and 4) |
-| Live races (quick races and private rooms) | Supabase (steps 1 and 2) |
+| Live races (quick races and private rooms) | Supabase (steps 1, 2 and 5) |
 | Daily reminder notifications | Supabase + VAPID keys + the `send-reminders` function (steps 1, 2 and 3) |
 
 Supabase's free plan is enough for this site.
@@ -17,7 +17,9 @@ Supabase's free plan is enough for this site.
 
 1. Sign up at https://supabase.com and create a new project (pick the region closest to your users).
 2. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and run it.
-3. Open **Project Settings → API** and copy the **Project URL** and the **anon public** key.
+3. Open **Project Settings → API Keys** and copy the **Project URL** and the **publishable** key
+   (`sb_publishable_…`; older projects call it the **anon public** key). Never put the
+   **secret** or **service_role** key on Netlify or in this repository.
 
 ## 2. Add the settings on Netlify
 
@@ -26,10 +28,14 @@ In Netlify: **Site configuration → Environment variables**, add:
 | Name | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | the Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon public key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable key (`NEXT_PUBLIC_SUPABASE_ANON_KEY` also works) |
 
-Then trigger a new deploy. The anon key is meant to be public: every table is protected by
-row-level security or reachable only through checked database functions.
+Give both the scope **All scopes** and every deploy context (Production, Deploy Previews,
+Branch deploys), then trigger a new deploy: Next.js puts these values into the site when it
+builds. The publishable key is meant to be public: every table is protected by row-level
+security or reachable only through checked database functions.
+
+For local development, put the same two lines in `.env.local` (already ignored by git).
 
 ## 3. Daily reminders
 
@@ -64,6 +70,15 @@ Each browser then gets a private anonymous account, so the server keeps one offi
 person per day (the first attempt). Scores above 250 WPM, names with links, and scores for any
 day other than today are refused by the database itself. Supabase limits how many anonymous
 sign-ins one address can make (**Authentication → Rate Limits**); lower it if you see spam.
+
+Every score is checked by the database before it is saved: today's challenge only, 1–250 WPM,
+0–100% accuracy, at least 5 seconds, no more than 1,250 correct letters a minute, and words a
+minute that fit the letters typed. A score that fails any of these is refused.
+
+## 5. Live races
+
+Races use Supabase Realtime and store nothing. In **Realtime → Settings**, leave **Allow public
+access** on (the default); if it is off, races cannot connect.
 
 ## What people see before this is set up
 

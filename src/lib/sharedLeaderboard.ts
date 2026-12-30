@@ -12,10 +12,18 @@ export interface BoardEntry {
  * Personal history stays on the device (see dailyLeaderboard.ts); this only adds
  * the public ranking, and only when a server is set up.
  */
+export interface SharedScore {
+  wpm: number;
+  accuracy: number;
+  elapsedMs: number;
+  /** Correctly typed characters. */
+  chars: number;
+}
+
 export interface SharedLeaderboard {
   readonly available: boolean;
   /** Sends the official (first) score of a day. The server keeps one per person per day. */
-  submit: (day: string, score: { wpm: number; accuracy: number }, name: string) => Promise<void>;
+  submit: (day: string, score: SharedScore, name: string) => Promise<void>;
   /** The best scores of a day, fastest first. */
   top: (day: string, limit?: number) => Promise<BoardEntry[]>;
 }
@@ -49,14 +57,18 @@ export const supabaseSharedLeaderboard: SharedLeaderboard = {
       p_day: day,
       p_wpm: score.wpm,
       p_accuracy: score.accuracy,
+      p_elapsed_ms: score.elapsedMs,
+      p_chars: score.chars,
       p_name: name,
     });
     if (error) throw error;
   },
   async top(day, limit = 10) {
-    const db = await signedIn();
+    // Reading the board needs no account.
+    const db = await getSupabase();
     if (!db) return [];
-    const { data: user } = await db.auth.getUser();
+    const { data: session } = await db.auth.getSession();
+    const myId = session.session?.user.id;
     const { data, error } = await db
       .from('daily_scores')
       .select('user_id, name, wpm, accuracy')
@@ -69,7 +81,7 @@ export const supabaseSharedLeaderboard: SharedLeaderboard = {
       name: row.name as string,
       wpm: row.wpm as number,
       accuracy: row.accuracy as number,
-      mine: row.user_id === user.user?.id,
+      mine: !!myId && row.user_id === myId,
     }));
   },
 };

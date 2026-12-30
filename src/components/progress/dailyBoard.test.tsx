@@ -4,14 +4,14 @@ import { DailyBoard } from './DailyBoard';
 import { noSharedLeaderboard, type SharedLeaderboard } from '@/lib/sharedLeaderboard';
 import { getProfile } from '@/lib/profile';
 
-const today = { day: '2026-12-30', wpm: 42, accuracy: 97, bestWpm: 42, attempts: 1, at: 0 };
+const today = { day: '2026-12-30', wpm: 42, accuracy: 97, bestWpm: 42, attempts: 1, at: 0, elapsedMs: 60_000, chars: 160 };
 
 function fakeBoard(): SharedLeaderboard & { submit: ReturnType<typeof vi.fn> } {
   const rows: { name: string; wpm: number; accuracy: number; mine: boolean }[] = [{ name: 'አበበ', wpm: 55, accuracy: 99, mine: false }];
   return {
     available: true,
     submit: vi.fn(async (_day: string, score: { wpm: number; accuracy: number }, name: string) => {
-      rows.push({ name, ...score, mine: true });
+      rows.push({ name, wpm: score.wpm, accuracy: score.accuracy, mine: true });
     }),
     top: async () => [...rows].sort((a, b) => b.wpm - a.wpm),
   };
@@ -39,7 +39,7 @@ describe('shared daily leaderboard', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'አስቀምጥ' }));
     });
-    expect(board.submit).toHaveBeenCalledWith('2026-12-30', { wpm: 42, accuracy: 97 }, 'ሰላም');
+    expect(board.submit).toHaveBeenCalledWith('2026-12-30', { wpm: 42, accuracy: 97, elapsedMs: 60_000, chars: 160 }, 'ሰላም');
     expect(getProfile().name).toBe('ሰላም');
     const rows = screen.getAllByRole('listitem');
     expect(rows[1].textContent).toContain('ሰላም (እርስዎ)');
