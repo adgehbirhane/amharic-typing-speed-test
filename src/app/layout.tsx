@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
+import { LookSettings } from '@/components/app/LookSettings';
+import { lookInitScript } from '@/lib/options';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AchievementToaster } from '@/components/achievements/AchievementToaster';
@@ -51,6 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="am" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: lookInitScript }} />
       </head>
       <body className={`${abyssinicaSIL.variable} ${notoSansEthiopic.variable} antialiased`}>
         <ThemeProvider>
@@ -61,6 +64,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
           <AchievementToaster />
           <ServiceWorker />
+          <LookSettings />
         </ThemeProvider>
       </body>
     </html>
