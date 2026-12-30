@@ -1,10 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AchievementToaster } from '@/components/achievements/AchievementToaster';
+import { ServiceWorker } from '@/components/app/ServiceWorker';
 
 const abyssinicaSIL = localFont({
   src: '../../public/fonts/AbyssinicaSIL-Regular.ttf',
@@ -18,7 +19,18 @@ const notoSansEthiopic = localFont({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f5' },
+    { media: '(prefers-color-scheme: dark)', color: '#323437' },
+  ],
+};
+
 export const metadata: Metadata = {
+  applicationName: 'አማርኛን እንጻፍ',
+  appleWebApp: { capable: true, title: 'አማርኛን እንጻፍ', statusBarStyle: 'black-translucent' },
   metadataBase: new URL('https://typeamharic.netlify.app'),
   title: {
     default: 'አማርኛን እንጻፍ · Amharic Typing Test',
@@ -48,6 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Footer />
           </div>
           <AchievementToaster />
+          <ServiceWorker />
         </ThemeProvider>
       </body>
     </html>
