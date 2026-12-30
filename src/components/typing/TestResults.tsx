@@ -14,6 +14,8 @@ export function settingsLabel(settings: TestSettings): string {
     MODE_LABELS[settings.mode],
     settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
     settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
+    settings.mode === 'words' && settings.punctuation ? 'ሥርዓተ ነጥብ' : null,
+    settings.mode === 'words' && settings.numbers ? 'ቁጥሮች' : null,
     LANGUAGE_LABELS[settings.language],
   ]
     .filter(Boolean)

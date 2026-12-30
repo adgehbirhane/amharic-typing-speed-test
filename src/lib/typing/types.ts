@@ -14,6 +14,10 @@ export interface TestSettings {
   wordCount: WordOption;
   difficulty: Difficulty;
   language: Language;
+  /** Words mode: add sentence marks. */
+  punctuation?: boolean;
+  /** Words mode: mix in numbers. */
+  numbers?: boolean;
 }
 
 /** One per-second sample, used for the results chart and consistency. */

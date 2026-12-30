@@ -66,3 +66,27 @@ describe('content', () => {
     expect(all).not.toContain('ቆንሮ');
   });
 });
+
+describe('punctuation and numbers', () => {
+  it('adds Amharic sentence marks and ends with one', async () => {
+    const { withExtras } = await import('./text');
+    const words = Array.from({ length: 40 }, () => 'ሰላም');
+    const out = withExtras(words, 'amharic', { punctuation: true }, () => 0.05);
+    expect(out.at(-1)).toMatch(/[።?]$/);
+    expect(out.join(' ')).not.toMatch(/[.,]/);
+    expect(out.some((w) => w.endsWith('፣') || w.endsWith('።'))).toBe(true);
+  });
+
+  it('capitalises English sentences and mixes in numbers', async () => {
+    const { withExtras } = await import('./text');
+    const words = Array.from({ length: 30 }, () => 'cat');
+    const out = withExtras(words, 'english', { punctuation: true, numbers: true }, () => 0.05);
+    expect(out[0].startsWith('C') || /^\d/.test(out[0])).toBe(true);
+    expect(out.some((w) => /^\d+[.,?]?$/.test(w))).toBe(true);
+  });
+
+  it('leaves words alone when both are off', async () => {
+    const { withExtras } = await import('./text');
+    expect(withExtras(['a', 'b'], 'english', {})).toEqual(['a', 'b']);
+  });
+});
