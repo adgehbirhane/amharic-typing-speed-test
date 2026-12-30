@@ -65,7 +65,7 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
               name={t.bonus ? 'shield' : 'swords'}
               size={18}
               motion="loop"
-              className={t.bonus ? 'text-error' : 'text-sub'}
+              className={t.bonus ? 'text-error' : 'text-text'}
             />
             <span
               className={`rounded-md px-2 py-0.5 text-lg sm:text-xl ${t.bonus ? 'bg-error/20 text-error' : 'bg-bg text-text'} ${
