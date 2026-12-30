@@ -21,7 +21,7 @@ export function OptionGroup<T extends string | number>({
   disabled = false,
 }: OptionGroupProps<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center justify-center gap-1">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center justify-center">
       {options.map((option) => (
         <button
           key={String(option)}
@@ -30,7 +30,7 @@ export function OptionGroup<T extends string | number>({
           aria-checked={option === value}
           disabled={disabled}
           onClick={() => onChange(option)}
-          className={`config-button ${option === value ? 'active' : ''}`}
+          className={`config-button px-2.5 py-1 sm:px-3 ${option === value ? 'active' : ''}`}
         >
           {format(option)}
         </button>

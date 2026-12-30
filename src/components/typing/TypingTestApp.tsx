@@ -196,6 +196,7 @@ export function TypingTestApp() {
               onInput={session.handleInput}
               onRestart={restartNew}
               focusHint="ለመጀመር እዚህ ይጫኑ ወይም መተየብ ይጀምሩ"
+              autoFocus
             />
 
             <div className="mt-8 flex flex-col items-center gap-4">
