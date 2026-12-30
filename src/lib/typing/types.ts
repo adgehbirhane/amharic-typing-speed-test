@@ -43,7 +43,7 @@ export interface TypingResult {
 }
 
 /** Tests outside the four main modes. */
-export type ExtraMode = 'practice' | 'daily';
+export type ExtraMode = 'practice' | 'daily' | 'lesson';
 
 export interface HistoryEntry {
   id: string;

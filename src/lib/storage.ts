@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   goal: 'amharic-typing-daily-goal',
   daily: 'amharic-typing-daily-challenge',
   options: 'amharic-typing-options',
+  lessons: 'amharic-typing-lessons',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
@@ -285,6 +286,7 @@ export function clearAllData(): void {
       STORAGE_KEYS.charStats,
       STORAGE_KEYS.activity,
       STORAGE_KEYS.daily,
+      STORAGE_KEYS.lessons,
       ...STORAGE_KEYS.legacy,
     ];
     for (const key of keys) window.localStorage.removeItem(key);
