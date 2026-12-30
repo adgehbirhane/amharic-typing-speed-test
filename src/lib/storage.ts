@@ -20,6 +20,10 @@ export const STORAGE_KEYS = {
   achievementsSeen: 'amharic-typing-achievements-seen',
   reminder: 'amharic-typing-reminder',
   profile: 'amharic-typing-profile',
+  /** Account sync: the other devices' counts last brought in, when the preferences changed, last sync. */
+  syncOthers: 'amharic-typing-sync-others',
+  syncPrefsAt: 'amharic-typing-sync-prefs-at',
+  syncAt: 'amharic-typing-sync-at',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
@@ -45,9 +49,31 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+/** Keys whose newest value wins when devices sync; writing one notes the time. */
+const PREF_KEYS: ReadonlySet<string> = new Set([
+  'amharic-typing-settings',
+  'amharic-typing-options',
+  'amharic-typing-daily-goal',
+  'amharic-typing-onboarding',
+  'amharic-typing-profile',
+  'amharic-typing-lessons',
+]);
+let stampPrefs = true;
+
+/** Runs `fn` without marking preferences as changed here (used when sync writes them). */
+export function withoutPrefStamp(fn: () => void): void {
+  stampPrefs = false;
+  try {
+    fn();
+  } finally {
+    stampPrefs = true;
+  }
+}
+
 function write(key: string, value: unknown): void {
   if (typeof window === 'undefined') return;
   try {
+    if (stampPrefs && PREF_KEYS.has(key)) window.localStorage.setItem('amharic-typing-sync-prefs-at', String(Date.now()));
     window.localStorage.setItem(key, JSON.stringify(value));
     window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: key }));
   } catch {
