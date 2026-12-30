@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Runs requestAnimationFrame callbacks, which the games use.
+    environmentOptions: { jsdom: { pretendToBeVisual: true } },
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
