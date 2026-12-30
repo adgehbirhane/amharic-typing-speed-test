@@ -84,6 +84,49 @@ function passageFor(
   return normalizeText(pick(candidates, random).text);
 }
 
+export interface WordExtras {
+  /** Sentence marks between words: ፣ and ። in Amharic, commas and full stops in English. */
+  punctuation?: boolean;
+  /** Numbers mixed in with the words. */
+  numbers?: boolean;
+}
+
+function randomNumber(random: RandomFn): string {
+  const kind = random();
+  if (kind < 0.4) return String(1 + Math.floor(random() * 99));
+  if (kind < 0.7) return String(1900 + Math.floor(random() * 130));
+  return String(100 + Math.floor(random() * 9900));
+}
+
+/**
+ * Adds numbers and sentence marks to a list of words, the way Monkeytype's
+ * punctuation and numbers options do, using the marks each language really uses.
+ */
+export function withExtras(words: string[], language: Language, extras: WordExtras, random: RandomFn = Math.random): string[] {
+  let out = extras.numbers ? words.map((w) => (random() < 0.12 ? randomNumber(random) : w)) : [...words];
+  if (!extras.punctuation) return out;
+  const comma = language === 'amharic' ? '፣' : ',';
+  const stop = language === 'amharic' ? '።' : '.';
+  let sentenceStart = true;
+  let sinceStop = 0;
+  out = out.map((word, i) => {
+    let w = word;
+    if (language === 'english' && sentenceStart) w = w.charAt(0).toUpperCase() + w.slice(1);
+    sentenceStart = false;
+    sinceStop++;
+    const last = i === out.length - 1;
+    if (last || (sinceStop >= 4 && random() < 0.3)) {
+      w += random() < 0.12 ? '?' : stop;
+      sentenceStart = true;
+      sinceStop = 0;
+    } else if (sinceStop >= 2 && random() < 0.12) {
+      w += comma;
+    }
+    return w;
+  });
+  return out;
+}
+
 /** Text for a new test. */
 export function generateText(
   mode: TestMode,
@@ -91,8 +134,9 @@ export function generateText(
   difficulty: Difficulty,
   wordCount: number,
   random: RandomFn = Math.random,
+  extras: WordExtras = {},
 ): string {
-  if (mode === 'words') return randomWords(wordCount, language, difficulty, random).join(' ');
+  if (mode === 'words') return withExtras(randomWords(wordCount, language, difficulty, random), language, extras, random).join(' ');
   return passageFor(mode, language, difficulty, random);
 }
 

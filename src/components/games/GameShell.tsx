@@ -87,18 +87,22 @@ export function GameShell({
   const idle = status === 'ready' || status === 'over';
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-4 sm:px-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Link href="/games" className="config-button flex items-center gap-1 px-2" aria-label="All games">
+    <div className="page page-gutter">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/games" className="config-button flex items-center p-2" aria-label="All games" title="ሁሉም ጨዋታዎች">
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="icon-trigger flex items-center gap-2 text-xl font-semibold text-main">
-            <Icon name={game.icon} size={24} motion="enter hover" /> {game.title}
-          </h1>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-main/12 text-main" aria-hidden="true">
+            <Icon name={game.icon} size={22} motion="enter" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold leading-tight text-text sm:text-2xl">{game.title}</h1>
+            <p className="text-xs text-sub">{game.englishTitle}</p>
+          </div>
         </div>
         {idle ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-sub-alt/40 px-2 py-1 text-sm">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-sub-alt/55 px-2 py-1.5 text-sm">
             <OptionGroup
               label="Difficulty"
               options={DIFFICULTIES}
@@ -106,7 +110,7 @@ export function GameShell({
               onChange={(difficulty) => onSettingsChange({ ...settings, difficulty })}
               format={(d) => DIFFICULTY_LABELS[d]}
             />
-            <span className="text-sub-alt" aria-hidden="true">|</span>
+            <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
             <OptionGroup
               label="Language"
               options={LANGUAGES}

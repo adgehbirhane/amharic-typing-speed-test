@@ -2,12 +2,12 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Icon } from '@/components/icons/Icon';
 import { Switch } from '@/components/ui/Switch';
 import { useAmharicKeyboard } from '@/hooks/useAmharicKeyboard';
 import { useOptions } from '@/hooks/useOptions';
 import { GUIDE_ROWS, keysFor } from '@/lib/input/amharicKeyboard';
 import { setOptions } from '@/lib/options';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 const FORMS: { offset: number; key: string; name: string }[] = [
   { offset: 0, key: 'e', name: 'ግዕዝ' },
@@ -45,18 +45,17 @@ function TryBox({ enabled }: { enabled: boolean }) {
 export function KeyboardGuide() {
   const options = useOptions();
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-8">
-      <div className="text-center">
-        <h1 className="icon-trigger inline-flex items-center gap-2 text-2xl font-semibold text-main">
-          <Icon name="keyboard" size={28} motion="enter hover" /> አማርኛን በማንኛውም ኪቦርድ ይጻፉ
-        </h1>
-        <p className="mx-auto mt-2 max-w-2xl text-sm text-sub">
-          የአማርኛ ኪቦርድ መጫን አያስፈልግም። የላቲን ፊደላትን ይጫኑ፤ ድረ-ገጹ ወደ ፊደል ይቀይራቸዋል። መጀመሪያ ተነባቢውን፣ ከዚያ አናባቢውን ይጫኑ።
-        </p>
+    <div className="page page-gutter space-y-6">
+      <div>
+        <PageHeader
+          icon="keyboard"
+          title="አማርኛን በማንኛውም ኪቦርድ ይጻፉ"
+          subtitle="የአማርኛ ኪቦርድ መጫን አያስፈልግም። የላቲን ፊደላትን ይጫኑ፤ ድረ-ገጹ ወደ ፊደል ይቀይራቸዋል። መጀመሪያ ተነባቢውን፣ ከዚያ አናባቢውን ይጫኑ።"
+        />
       </div>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl bg-sub-alt/40 p-5">
+        <div className="panel">
           <h2 className="mb-2 font-semibold text-main">ይሞክሩት</h2>
           <TryBox enabled={options.builtInKeyboard} />
           <p className="mt-3 text-sm text-sub">
@@ -64,7 +63,7 @@ export function KeyboardGuide() {
             <kbd className="kbd">s</kbd> <kbd className="kbd">a</kbd> → ሳ። ሁለት ፊደላት እንዳይጣመሩ <kbd className="kbd">&apos;</kbd> ይጠቀሙ (s&apos;h → ስህ)።
           </p>
         </div>
-        <div className="rounded-xl bg-sub-alt/40 p-5">
+        <div className="panel">
           <h2 className="mb-1 font-semibold text-main">ቅንብሮች</h2>
           <Switch
             label="የተሰራ የአማርኛ ኪቦርድ"
@@ -82,7 +81,7 @@ export function KeyboardGuide() {
         </div>
       </section>
 
-      <section className="rounded-xl bg-sub-alt/40 p-5">
+      <section className="panel">
         <h2 className="mb-1 font-semibold text-main">አናባቢዎች</h2>
         <p className="mb-3 text-sm text-sub">ከተነባቢው በኋላ የሚጫነው ቁልፍ የፊደሉን ዘር ይወስናል። ለብቻቸው ሲጻፉ: a → አ፣ u → ኡ፣ i → ኢ፣ ie → ኤ፣ e → እ፣ o → ኦ።</p>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
@@ -104,7 +103,7 @@ export function KeyboardGuide() {
         </div>
       </section>
 
-      <section className="rounded-xl bg-sub-alt/40 p-5">
+      <section className="panel">
         <h2 className="mb-3 font-semibold text-main">ሙሉ የፊደል ገበታ</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center" data-testid="keyboard-table">

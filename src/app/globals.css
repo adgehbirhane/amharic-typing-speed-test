@@ -5,18 +5,24 @@
 /* MonkeyType-inspired Color Scheme */
 :root {
   /* Light theme (MonkeyType inspired) */
-  --bg-color: #f5f5f5;
-  --main-color: #646669;
-  --caret-color: #646669;
-  --sub-color: #9ca3af;
-  --sub-alt-color: #e5e7eb;
-  --text-color: #1f2937;
-  --error-color: #ef4444;
-  --error-extra-color: #dc2626;
-  --colorful-error-color: #ef4444;
-  --colorful-error-extra-color: #dc2626;
-  --success-color: #16a34a;
-  --typing-line-height: calc(2.6rem * var(--typing-scale, 1));
+  /* Every text colour meets WCAG AA (4.5:1) on the page; the untyped passage is
+     large text and meets 3:1, so typed letters still stand out from it. */
+  --bg-color: #f4f4f5;
+  --main-color: #8a5d00;
+  --caret-color: #8a5d00;
+  --sub-color: #5f6570;
+  --untyped-color: #7c828c;
+  --sub-alt-color: #e4e4e7;
+  --text-color: #1f2328;
+  --error-color: #b4243a;
+  --error-extra-color: #8f1d2e;
+  --colorful-error-color: #b4243a;
+  --colorful-error-extra-color: #8f1d2e;
+  --success-color: #15803d;
+  --typing-font-size: calc(1.875rem * var(--typing-scale, 1));
+  --typing-line-height: calc(2.9rem * var(--typing-scale, 1));
+  /* Latin text uses the system font; every Ethiopic letter falls through to Abyssinica SIL. */
+  --font-ui: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, var(--font-amharic), sans-serif;
   color-scheme: light;
 }
 
@@ -25,12 +31,13 @@
   --bg-color: #323437;
   --main-color: #e2b714;
   --caret-color: #e2b714;
-  --sub-color: #646669;
+  --sub-color: #9a9da2;
+  --untyped-color: #7a7d82;
   --sub-alt-color: #2c2e31;
   --text-color: #d1d0c5;
-  --error-color: #ca4754;
+  --error-color: #e8707a;
   --error-extra-color: #7e2a33;
-  --colorful-error-color: #ca4754;
+  --colorful-error-color: #e8707a;
   --colorful-error-extra-color: #7e2a33;
   --success-color: #4ade80;
   color-scheme: dark;
@@ -46,7 +53,7 @@
   --color-text: var(--text-color);
   --color-error: var(--error-color);
   --color-success: var(--success-color);
-  --font-sans: var(--font-ethiopic);
+  --font-sans: var(--font-ui);
   --font-mono: var(--font-amharic);
 }
 
@@ -60,9 +67,10 @@
   body {
     background: var(--bg-color);
     color: var(--text-color);
-    font-family: var(--font-ethiopic), var(--font-amharic), sans-serif;
+    font-family: var(--font-ui);
     font-weight: 400;
-    line-height: 1.6;
+    line-height: 1.65;
+    -webkit-text-size-adjust: 100%;
     transition: background-color 0.15s ease, color 0.15s ease;
     overflow-x: hidden;
   }
@@ -80,10 +88,10 @@
   /* Typing passage */
   .typing-text {
     font-family: var(--font-amharic), var(--font-ethiopic), monospace;
-    font-size: calc(1.75rem * var(--typing-scale, 1));
+    font-size: var(--typing-font-size);
     line-height: var(--typing-line-height);
     letter-spacing: 0.02em;
-    color: var(--sub-color);
+    color: var(--untyped-color);
     user-select: none;
     overflow-wrap: normal;
     text-align: left;
@@ -139,13 +147,13 @@
   /* Caret styles and text size from the settings page (see lookAttributes). */
   [data-caret='block'] .caret {
     width: 0.62em;
-    font-size: calc(1.75rem * var(--typing-scale, 1));
+    font-size: var(--typing-font-size);
     background-color: color-mix(in srgb, var(--caret-color) 40%, transparent);
   }
 
   [data-caret='underline'] .caret {
     width: 0.62em;
-    font-size: calc(1.75rem * var(--typing-scale, 1));
+    font-size: var(--typing-font-size);
     clip-path: inset(calc(100% - 3px) 0 0 0);
   }
 
@@ -206,15 +214,22 @@
     color: var(--sub-color);
     cursor: pointer;
     font-family: inherit;
-    font-size: 1rem;
-    padding: 0.5rem 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    padding: 0.45rem 0.8rem;
     border-radius: 0.5rem;
-    transition: all 0.125s ease;
+    transition: color 0.125s ease, background-color 0.125s ease;
     position: relative;
   }
 
   .config-button:hover {
     color: var(--text-color);
+    background-color: color-mix(in srgb, var(--sub-alt-color) 70%, transparent);
+  }
+
+  .config-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .config-button.active {
@@ -231,6 +246,26 @@
     height: 2px;
     background-color: var(--main-color);
     border-radius: 1px;
+  }
+
+  /* Header navigation */
+  .nav-link {
+    position: relative;
+    border-radius: 0.6rem;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.95rem;
+    color: var(--sub-color);
+    transition: color 0.125s ease, background-color 0.125s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--text-color);
+    background-color: color-mix(in srgb, var(--sub-alt-color) 70%, transparent);
+  }
+
+  .nav-link.active {
+    color: var(--main-color);
+    background-color: color-mix(in srgb, var(--main-color) 12%, transparent);
   }
 
   /* Custom Scrollbar */
@@ -264,20 +299,73 @@
   /* Responsive Design */
   @media (max-width: 768px) {
     :root {
-      --typing-line-height: calc(2.1rem * var(--typing-scale, 1));
-    }
-
-    .typing-text {
-      font-size: calc(1.35rem * var(--typing-scale, 1));
+      --typing-font-size: calc(1.4rem * var(--typing-scale, 1));
+      --typing-line-height: calc(2.25rem * var(--typing-scale, 1));
     }
 
 
     .config-button {
       font-size: 0.875rem;
-      padding: 0.375rem 0.75rem;
+      padding: 0.4rem 0.65rem;
     }
   }
 
+
+  /* Page layout: one width and one set of side margins for every page, header and footer. */
+  .page-gutter {
+    width: 100%;
+    max-width: 68rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .page-gutter {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-gutter {
+      padding-inline: 2rem;
+    }
+  }
+
+  .page {
+    padding-top: 1.5rem;
+    padding-bottom: 4rem;
+  }
+
+  @media (min-width: 640px) {
+    .page {
+      padding-top: 2.5rem;
+    }
+  }
+
+  .page-narrow {
+    max-width: 48rem;
+  }
+
+  /* A panel: the one card style used across pages. */
+  .panel {
+    border-radius: 1rem;
+    background-color: color-mix(in srgb, var(--sub-alt-color) 55%, transparent);
+    padding: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .panel {
+      padding: 1.25rem 1.5rem;
+    }
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sub-color);
+  }
 
   /* Buttons */
   .btn-primary,

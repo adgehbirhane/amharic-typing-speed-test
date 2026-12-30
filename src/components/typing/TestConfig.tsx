@@ -1,13 +1,10 @@
-"use client";
+'use client';
 
-import React from "react";
-import { OptionGroup } from "@/components/ui/OptionGroup";
-import {
-  DIFFICULTY_LABELS,
-  LANGUAGE_LABELS,
-  MODE_LABELS,
-} from "@/lib/typing/labels";
-import { TOPICS, topicApplies, type TopicId } from "@/lib/topics/texts";
+import React, { useEffect, useRef, useState } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { OptionGroup } from '@/components/ui/OptionGroup';
+import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
+import { TOPICS, topicApplies, type TopicId } from '@/lib/topics/texts';
 import {
   TIME_OPTIONS,
   WORD_OPTIONS,
@@ -15,114 +12,234 @@ import {
   type Language,
   type TestMode,
   type TestSettings,
-} from "@/lib/typing/types";
+} from '@/lib/typing/types';
 
 interface TestConfigProps {
   settings: TestSettings;
   onChange: (settings: TestSettings) => void;
 }
 
-const MODES: TestMode[] = ["time", "words", "quote", "zen"];
-const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
-const LANGUAGES: Language[] = ["amharic", "english"];
+const MODES: TestMode[] = ['time', 'words', 'quote', 'zen'];
+const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
+const LANGUAGES: Language[] = ['amharic', 'english'];
 
 function Divider() {
+  return <span className="mx-1 hidden h-5 w-px shrink-0 bg-sub/25 sm:block" aria-hidden="true" />;
+}
+
+/** An on/off option shown as a pressed or unpressed button, like Monkeytype's punctuation toggle. */
+function Toggle({ pressed, onChange, symbol, label }: { pressed: boolean; onChange: (v: boolean) => void; symbol: string; label: string }) {
   return (
-    <span className="hidden text-sub-alt sm:inline" aria-hidden="true">
-      |
-    </span>
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={() => onChange(!pressed)}
+      className={`config-button flex items-center gap-1.5 px-2.5 py-1 sm:px-3 ${pressed ? 'active' : ''}`}
+    >
+      <span className="font-mono text-xs opacity-80" aria-hidden="true">
+        {symbol}
+      </span>
+      {label}
+    </button>
   );
 }
 
-export function TestConfig({ settings, onChange }: TestConfigProps) {
-  const update = (patch: Partial<TestSettings>) =>
-    onChange({ ...settings, ...patch });
+/** Every group of options, used by both the bar and the phone sheet. */
+function Groups({ settings, update, stacked = false }: { settings: TestSettings; update: (patch: Partial<TestSettings>) => void; stacked?: boolean }) {
+  const amharic = settings.language === 'amharic';
+  const groups: { key: string; label: string; node: React.ReactNode }[] = [];
+
+  if (settings.mode === 'words') {
+    groups.push({
+      key: 'extras',
+      label: 'ተጨማሪ',
+      node: (
+        <div className="flex flex-wrap items-center">
+          <Toggle pressed={!!settings.punctuation} onChange={(punctuation) => update({ punctuation })} symbol={amharic ? '፣' : ','} label="ሥርዓተ ነጥብ" />
+          <Toggle pressed={!!settings.numbers} onChange={(numbers) => update({ numbers })} symbol="#" label="ቁጥሮች" />
+        </div>
+      ),
+    });
+  }
+  groups.push({
+    key: 'mode',
+    label: 'ዓይነት',
+    node: <OptionGroup label="Mode" options={MODES} value={settings.mode} onChange={(mode) => update({ mode })} format={(m) => MODE_LABELS[m]} />,
+  });
+  if (settings.mode === 'time') {
+    groups.push({
+      key: 'length',
+      label: 'ሰከንድ',
+      node: <OptionGroup label="Seconds" options={TIME_OPTIONS} value={settings.duration} onChange={(duration) => update({ duration })} />,
+    });
+  }
+  if (settings.mode === 'words') {
+    groups.push({
+      key: 'length',
+      label: 'የቃላት ብዛት',
+      node: <OptionGroup label="Words" options={WORD_OPTIONS} value={settings.wordCount} onChange={(wordCount) => update({ wordCount })} />,
+    });
+  }
   const showTopics = topicApplies(settings.language, settings.mode);
-  const topic: TopicId = showTopics ? (settings.topic ?? "general") : "general";
+  const topic: TopicId = showTopics ? (settings.topic ?? 'general') : 'general';
+  if (showTopics && stacked) {
+    groups.push({
+      key: 'topic',
+      label: 'ርዕስ',
+      node: <OptionGroup label="Topic" options={TOPICS.map((t) => t.id)} value={topic} onChange={(t) => update({ topic: t })} format={(t) => TOPICS.find((x) => x.id === t)?.label} />,
+    });
+  }
+  // A topic's passages come at one level, so difficulty only applies to the general texts.
+  if (settings.mode !== 'zen' && topic === 'general') {
+    groups.push({
+      key: 'difficulty',
+      label: 'ክብደት',
+      node: (
+        <OptionGroup
+          label="Difficulty"
+          options={DIFFICULTIES}
+          value={settings.difficulty}
+          onChange={(difficulty) => update({ difficulty })}
+          format={(d) => DIFFICULTY_LABELS[d]}
+        />
+      ),
+    });
+  }
+  groups.push({
+    key: 'language',
+    label: 'ቋንቋ',
+    node: (
+      <OptionGroup label="Language" options={LANGUAGES} value={settings.language} onChange={(language) => update({ language })} format={(l) => LANGUAGE_LABELS[l]} />
+    ),
+  });
+
+  if (stacked) {
+    return (
+      <div className="space-y-4">
+        {groups.map((g) => (
+          <div key={g.key}>
+            <p className="eyebrow mb-1.5">{g.label}</p>
+            <div className="-ml-1 flex [&_[role=radiogroup]]:justify-start">{g.node}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <>
+      {groups.map((g, i) => (
+        <React.Fragment key={g.key}>
+          {i > 0 && <Divider />}
+          {g.node}
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
+
+function topicLabel(settings: TestSettings): string | null {
+  if (!topicApplies(settings.language, settings.mode) || !settings.topic || settings.topic === 'general') return null;
+  return TOPICS.find((t) => t.id === settings.topic)?.label ?? null;
+}
+
+function summary(settings: TestSettings): string {
+  const topic = topicLabel(settings);
+  return [
+    MODE_LABELS[settings.mode],
+    topic,
+    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount} ቃላት` : null,
+    settings.mode !== 'zen' && !topic ? DIFFICULTY_LABELS[settings.difficulty] : null,
+    LANGUAGE_LABELS[settings.language],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** The topic row under the bar: a scrolling row of chips, Amharic passage tests only. */
+function TopicRow({ settings, update }: { settings: TestSettings; update: (patch: Partial<TestSettings>) => void }) {
+  if (!topicApplies(settings.language, settings.mode)) return null;
+  const topic = settings.topic ?? 'general';
+  return (
+    <div className="mx-auto mt-2 hidden max-w-full items-center gap-2 text-sm sm:flex sm:w-fit" data-testid="topic-picker">
+      <span className="eyebrow shrink-0">ርዕስ</span>
+      <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+        <div role="radiogroup" aria-label="Topic" className="flex w-max items-center gap-0.5">
+          {TOPICS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={topic === t.id}
+              title={t.english}
+              onClick={() => update({ topic: t.id })}
+              className={`config-button whitespace-nowrap px-2.5 py-1 ${topic === t.id ? 'active' : ''}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The test options. On wider screens it is one bar, like Monkeytype's; on phones
+ * a single button shows the current choice and opens a sheet with every option.
+ */
+export function TestConfig({ settings, onChange }: TestConfigProps) {
+  const update = (patch: Partial<TestSettings>) => onChange({ ...settings, ...patch });
+  const [sheet, setSheet] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!sheet) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl bg-sub-alt/40 px-3 py-2 text-sm">
-        <OptionGroup
-          label="Mode"
-          options={MODES}
-          value={settings.mode}
-          onChange={(mode) => update({ mode })}
-          format={(m) => MODE_LABELS[m]}
-        />
-
-        {settings.mode === "time" && (
-          <>
-            <Divider />
-            <OptionGroup
-              label="Seconds"
-              options={TIME_OPTIONS}
-              value={settings.duration}
-              onChange={(duration) => update({ duration })}
-            />
-          </>
-        )}
-        {settings.mode === "words" && (
-          <>
-            <Divider />
-            <OptionGroup
-              label="Words"
-              options={WORD_OPTIONS}
-              value={settings.wordCount}
-              onChange={(wordCount) => update({ wordCount })}
-            />
-          </>
-        )}
-
-        {topic === "general" && <Divider />}
-        {topic === "general" && (
-          <OptionGroup
-            label="Difficulty"
-            options={DIFFICULTIES}
-            value={settings.difficulty}
-            onChange={(difficulty) => update({ difficulty })}
-            format={(d) => DIFFICULTY_LABELS[d]}
-          />
-        )}
-
-        <Divider />
-        <OptionGroup
-          label="Language"
-          options={LANGUAGES}
-          value={settings.language}
-          onChange={(language) => update({ language })}
-          format={(l) => LANGUAGE_LABELS[l]}
-        />
+    <>
+      <div
+        className="mx-auto hidden w-fit max-w-full flex-wrap items-center justify-center gap-y-1 rounded-xl bg-sub-alt/55 px-2 py-1.5 text-sm sm:flex"
+        data-testid="test-config"
+      >
+        <Groups settings={settings} update={update} />
       </div>
-      {showTopics && (
-        <div
-          className="flex max-w-full items-center gap-2 text-sm"
-          data-testid="topic-picker"
+      <TopicRow settings={settings} update={update} />
+
+      <div className="flex justify-center sm:hidden">
+        <button
+          type="button"
+          onClick={() => setSheet(true)}
+          className="flex max-w-full items-center gap-2 rounded-xl bg-sub-alt/55 px-4 py-2.5 text-sm text-text"
+          aria-haspopup="dialog"
+          aria-label="Test settings"
         >
-          <span className="shrink-0 text-xs text-sub">ርዕስ</span>
-          <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
-            <div
-              role="radiogroup"
-              aria-label="Topic"
-              className="flex w-max items-center gap-1"
-            >
-              {TOPICS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={topic === t.id}
-                  title={t.english}
-                  onClick={() => update({ topic: t.id })}
-                  className={`config-button whitespace-nowrap px-2.5 py-1 ${topic === t.id ? "active" : ""}`}
-                >
-                  {t.label}
-                </button>
-              ))}
+          <SlidersHorizontal size={16} className="shrink-0 text-main" />
+          <span className="truncate">{summary(settings)}</span>
+        </button>
+      </div>
+
+      {sheet && (
+        <div className="fixed inset-0 z-50 flex items-end sm:hidden" role="dialog" aria-modal="true" aria-label="Test settings">
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" tabIndex={-1} onClick={() => setSheet(false)} />
+          <div className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-bg px-5 pb-8 pt-4 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-semibold text-text">የፈተና ምርጫዎች</h2>
+              <button ref={closeRef} type="button" className="config-button p-2" onClick={() => setSheet(false)} aria-label="Done">
+                <X size={18} />
+              </button>
             </div>
+            <Groups settings={settings} update={update} stacked />
+            <button type="button" className="btn-primary mt-6 w-full" onClick={() => setSheet(false)}>
+              ጨርስ
+            </button>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
