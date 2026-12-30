@@ -15,6 +15,9 @@ export function Footer() {
           <a href={`${REPO_URL}/issues`} className="config-button flex items-center gap-1" target="_blank" rel="noopener noreferrer">
             <MessageSquareWarning size={16} /> ችግር ሪፖርት
           </a>
+          <Link href="/keyboard" className="config-button">
+            ኪቦርድ
+          </Link>
           <Link href="/about#privacy" className="config-button">
             ግላዊነት
           </Link>
