@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   onboarding: 'amharic-typing-onboarding',
   achievementsSeen: 'amharic-typing-achievements-seen',
   reminder: 'amharic-typing-reminder',
+  customText: 'amharic-typing-custom-text',
   profile: 'amharic-typing-profile',
   /** Account sync: the other devices' counts last brought in, when the preferences changed, last sync. */
   syncOthers: 'amharic-typing-sync-others',
