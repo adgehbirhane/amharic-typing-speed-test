@@ -95,6 +95,7 @@ export function TypingTestApp() {
               text: details.text,
               input: details.input,
               mistakePositions: details.mistakePositions,
+              charTimes: details.charTimes,
             })
           : null,
       );
