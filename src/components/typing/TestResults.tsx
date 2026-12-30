@@ -1,0 +1,106 @@
+'use client';
+
+import React from 'react';
+import { motion } from 'framer-motion';
+import { SpeedChart } from './SpeedChart';
+import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
+import type { TestSettings, TypingResult } from '@/lib/typing/types';
+
+interface TestResultsProps {
+  result: TypingResult;
+  settings: TestSettings;
+  /** Best WPM for this kind of test before this one, if any. */
+  previousBest: number | null;
+  onRetry: () => void;
+  onNext: () => void;
+}
+
+function Stat({ label, value, hint, big = false }: { label: string; value: React.ReactNode; hint?: string; big?: boolean }) {
+  return (
+    <div className="flex flex-col items-center gap-1 text-center" title={hint}>
+      <div className={`${big ? 'text-5xl sm:text-6xl' : 'text-2xl'} font-semibold leading-none text-main tabular-nums`}>{value}</div>
+      <div className="text-xs text-sub sm:text-sm">{label}</div>
+    </div>
+  );
+}
+
+export function performanceMessage(wpm: number, accuracy: number): string {
+  if (accuracy < 80) return 'በመጀመሪያ ትክክለኛነት ላይ ያተኩሩ፣ ፍጥነት በተፈጥሮ ይከተላል።';
+  if (wpm < 20) return 'ጥሩ ጅምር! የጣቶችዎን ትውስታ ለመገንባት መለማመድ ይቀጥሉ።';
+  if (wpm < 40) return 'ጥሩ እድገት! ጠንካራ የመተየብ ክህሎት እያዳበሩ ነው።';
+  if (wpm < 60) return 'እጅግ ጥሩ የመተየብ ፍጥነት! ከአማካይ በላይ ነዎት።';
+  if (wpm < 80) return 'ድንቅ! በከፍተኛ ደረጃ ከሚተይቡ ሰዎች መካከል ነዎት።';
+  return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
+}
+
+export function TestResults({ result, settings, previousBest, onRetry, onNext }: TestResultsProps) {
+  const wpm = Math.round(result.wpm);
+  const isNewBest = previousBest !== null && wpm > previousBest;
+  const isFirst = previousBest === null;
+  const seconds = Math.round(result.elapsedMs / 1000);
+  const testKind = [
+    MODE_LABELS[settings.mode],
+    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
+    settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
+    LANGUAGE_LABELS[settings.language],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <motion.section
+      className="mx-auto w-full max-w-4xl"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      aria-live="polite"
+      data-testid="test-results"
+    >
+      {isNewBest && (
+        <motion.p
+          className="mb-6 text-center text-lg font-medium text-main"
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.15 }}
+        >
+          🎉 አዲስ የግል ክብረ ወሰን! ከ{previousBest} ወደ {wpm} ቃላት በደቂቃ
+        </motion.p>
+      )}
+
+      <div className="grid grid-cols-2 items-end gap-6 md:grid-cols-[auto_auto_1fr] md:gap-10">
+        <Stat big label="ቃላት በደቂቃ (WPM)" value={wpm} hint={result.wpm.toFixed(2)} />
+        <Stat big label="ትክክለኛነት" value={`${Math.round(result.accuracy)}%`} hint={`${result.accuracy.toFixed(2)}%`} />
+        <div className="col-span-2 md:col-span-1">
+          <SpeedChart samples={result.samples} label={`Speed over ${seconds} seconds`} />
+        </div>
+      </div>
+
+      <div className="mt-8 grid grid-cols-3 gap-4 sm:grid-cols-6">
+        <Stat label="ጥሬ ፍጥነት" value={Math.round(result.rawWpm)} hint="Raw WPM: everything typed, mistakes included" />
+        <Stat label="ፊደል በደቂቃ" value={Math.round(result.cpm)} hint="Correct characters per minute" />
+        <Stat label="ወጥነት" value={`${Math.round(result.consistency)}%`} hint="Consistency: how steady your speed was" />
+        <Stat label="ትክክል / ስህተት" value={`${result.correctChars}/${result.incorrectChars}`} hint="Correct and incorrect characters left at the end" />
+        <Stat label="የታረሙ ስህተቶች" value={Math.max(0, result.mistakes - result.incorrectChars)} hint="Mistakes you went back and fixed" />
+        <Stat label="ጊዜ" value={`${seconds}ሰ`} />
+      </div>
+
+      <p className="mt-6 text-center text-sm text-sub">
+        {testKind}
+        {!isFirst && !isNewBest && previousBest !== null && <> · ምርጥ: {previousBest}</>}
+      </p>
+      <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>
+
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={onNext} className="btn-primary" autoFocus>
+          ቀጣይ ፈተና
+        </button>
+        <button type="button" onClick={onRetry} className="btn-secondary">
+          ይህንኑ እንደገና
+        </button>
+      </div>
+      <p className="mt-4 text-center text-xs text-sub">
+        <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+      </p>
+    </motion.section>
+  );
+}
