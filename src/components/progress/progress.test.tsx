@@ -73,8 +73,8 @@ describe('daily challenge', () => {
     expect(await dailyLeaderboard.history()).toHaveLength(0);
     expect(getHistory()).toHaveLength(0);
 
-    const typeAtHumanSpeed = async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'ይህንኑ እንደገና' }));
+    const typeAtHumanSpeed = async (fromResults = true) => {
+      if (fromResults) fireEvent.click(screen.getByRole('button', { name: 'ይህንኑ እንደገና' }));
       await waitFor(() => expect(passage()).toBe(text));
       fireEvent.change(input(), { target: { value: text[0] } });
       const now = Date.now();
@@ -90,7 +90,12 @@ describe('daily challenge', () => {
     await waitFor(async () => expect((await dailyLeaderboard.history()).length).toBe(1));
     expect(getHistory()[0].mode).toBe('daily');
 
-    await typeAtHumanSpeed();
+    // There is one passage a day, so the results offer no "next test", and Escape repeats it.
+    expect(screen.queryByRole('button', { name: 'ቀጣይ ፈተና' })).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('test-results')).not.toBeInTheDocument());
+
+    await typeAtHumanSpeed(false);
     expect(await screen.findByText(/ልምምድ ነበር/)).toBeInTheDocument();
   });
 });

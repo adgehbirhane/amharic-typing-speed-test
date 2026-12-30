@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { TestResults } from './TestResults';
 import { TypingArea, type TypingAreaHandle } from './TypingArea';
@@ -42,16 +42,32 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
   const session = useTypingSession({ createText, language, configKey, onFinish: handleFinish });
   const { retry, next } = session;
 
-  const focus = () => requestAnimationFrame(() => areaRef.current?.focus());
-  const again = () => {
+  const again = useCallback(() => {
     retry();
-    focus();
-  };
-  const fresh = () => {
-    if (allowNext) next();
-    else retry();
-    focus();
-  };
+    requestAnimationFrame(() => areaRef.current?.focus());
+  }, [retry]);
+  const fresh = useCallback(() => {
+    next();
+    requestAnimationFrame(() => areaRef.current?.focus());
+  }, [next]);
+
+  // On the results screen, Tab moves on (or repeats when there is only one text) and Escape repeats.
+  const finished = session.status === 'finished';
+  useEffect(() => {
+    if (!finished) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && !e.shiftKey) {
+        e.preventDefault();
+        if (allowNext) fresh();
+        else again();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        again();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [finished, allowNext, fresh, again]);
 
   if (session.status === 'finished' && session.result) {
     return (
@@ -63,7 +79,7 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
         actions={outcome.actions}
         rejected={outcome.rejected}
         onRetry={again}
-        onNext={fresh}
+        onNext={allowNext ? fresh : undefined}
       />
     );
   }

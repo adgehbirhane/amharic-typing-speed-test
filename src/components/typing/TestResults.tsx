@@ -30,7 +30,8 @@ interface TestResultsProps {
   /** True when the text came in faster than a person can type, so nothing was saved. */
   rejected?: boolean;
   onRetry: () => void;
-  onNext: () => void;
+  /** Leave out when there is no other text to move on to (the daily challenge). */
+  onNext?: () => void;
 }
 
 function Stat({ label, value, hint, big = false }: { label: string; value: React.ReactNode; hint?: string; big?: boolean }) {
@@ -110,16 +111,32 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
       <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={onNext} className="btn-primary" autoFocus>
-          ቀጣይ ፈተና
-        </button>
-        <button type="button" onClick={onRetry} className="btn-secondary">
-          ይህንኑ እንደገና
-        </button>
+        {onNext ? (
+          <>
+            <button type="button" onClick={onNext} className="btn-primary" autoFocus>
+              ቀጣይ ፈተና
+            </button>
+            <button type="button" onClick={onRetry} className="btn-secondary">
+              ይህንኑ እንደገና
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={onRetry} className="btn-primary" autoFocus>
+            ይህንኑ እንደገና
+          </button>
+        )}
         {actions}
       </div>
       <p className="mt-4 text-center text-xs text-sub">
-        <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+        {onNext ? (
+          <>
+            <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+          </>
+        ) : (
+          <>
+            <kbd className="kbd">Tab</kbd> ወይም <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+          </>
+        )}
       </p>
     </motion.section>
   );
