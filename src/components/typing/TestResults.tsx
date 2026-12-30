@@ -108,7 +108,7 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
         {testKind}
         {!isFirst && !isNewBest && previousBest !== null && <> · ምርጥ: {previousBest}</>}
       </p>
-      <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>
+      {!rejected && <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {onNext ? (
