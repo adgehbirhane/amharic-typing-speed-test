@@ -18,6 +18,20 @@ export function GamesHub() {
           እየተጫወቱ ፍጥነትዎን እና ትክክለኛነትዎን ያሳድጉ። እያንዳንዱ ጨዋታ የተለየ ክህሎት ያለማምዳል።
         </p>
       </div>
+      <Link
+        href="/race"
+        className="icon-trigger group mb-4 flex items-center gap-4 rounded-2xl border border-main/40 bg-main/5 p-5 transition-colors hover:border-main hover:bg-main/10"
+        data-testid="live-race-link"
+      >
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-main/10 text-main">
+          <Icon name="swords" size={30} motion="enter hover" strokeWidth={1.75} />
+        </span>
+        <span className="flex-1">
+          <span className="block text-lg font-semibold text-main">የቀጥታ ውድድር</span>
+          <span className="block text-sm text-text">ከሌሎች ሰዎች ወይም ከጓደኞችዎ ጋር በቀጥታ ይወዳደሩ።</span>
+        </span>
+        <span className="font-medium text-main">ተወዳደር →</span>
+      </Link>
       <div className="grid gap-4 sm:grid-cols-2">
         {GAMES.map((game) => {
           const best = bests[game.id];

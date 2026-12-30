@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
@@ -68,6 +68,14 @@ export function Header() {
                 <span className="tabular-nums">{streak}</span>
               </Link>
             )}
+            <Link
+              href="/settings"
+              className={`config-button flex items-center p-2 ${isActive(pathname, '/settings') ? 'active' : ''}`}
+              aria-label="Settings"
+              title="ቅንብሮች"
+            >
+              <Settings size={16} />
+            </Link>
             <button type="button" onClick={toggleTheme} className="config-button flex items-center gap-2" aria-label="Toggle theme">
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
               <span className="hidden sm:inline">{theme === 'light' ? 'ጨለማ' : 'ብሩህ'}</span>

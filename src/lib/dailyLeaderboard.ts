@@ -11,9 +11,17 @@ import type { DailyResult } from '@/lib/daily';
  * a serverless function that stores scores per day) and export it from
  * `dailyLeaderboard` below. Nothing else in the app needs to change.
  */
+export interface DailyScore {
+  wpm: number;
+  accuracy: number;
+  elapsedMs?: number;
+  /** Correctly typed characters. */
+  chars?: number;
+}
+
 export interface DailyLeaderboard {
   /** Saves an attempt. The first attempt of a day is the official score. */
-  submit(day: string, score: { wpm: number; accuracy: number }, at?: number): Promise<DailyResult>;
+  submit(day: string, score: DailyScore, at?: number): Promise<DailyResult>;
   /** This person's result for a day, if any. */
   get(day: string): Promise<DailyResult | null>;
   /** This person's results, newest first. */
@@ -51,7 +59,7 @@ export const localDailyLeaderboard: DailyLeaderboard = {
     const previous = all[day];
     const result: DailyResult = previous
       ? { ...previous, bestWpm: Math.max(previous.bestWpm, score.wpm), attempts: previous.attempts + 1 }
-      : { day, wpm: score.wpm, accuracy: score.accuracy, bestWpm: score.wpm, attempts: 1, at };
+      : { day, wpm: score.wpm, accuracy: score.accuracy, bestWpm: score.wpm, attempts: 1, at, elapsedMs: score.elapsedMs, chars: score.chars };
     all[day] = result;
     writeAll(all);
     return result;

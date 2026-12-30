@@ -67,6 +67,9 @@ export interface DailyResult {
   bestWpm: number;
   attempts: number;
   at: number;
+  /** Length and correct characters of the official attempt, for the shared board's checks. */
+  elapsedMs?: number;
+  chars?: number;
 }
 
 /** Text to share a result, like the daily word games do. */

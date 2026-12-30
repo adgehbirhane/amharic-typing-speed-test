@@ -5,6 +5,7 @@ import type { InputOutcome } from '@/lib/games/wordGame';
 import type { Language } from '@/lib/typing/types';
 import { useAmharicKeyboard } from '@/hooks/useAmharicKeyboard';
 import { useOptions } from '@/hooks/useOptions';
+import { useKeySounds } from '@/hooks/useKeySounds';
 
 export interface GameInputHandle {
   focus: () => void;
@@ -33,7 +34,9 @@ export const GameInput = forwardRef<GameInputHandle, GameInputProps>(function Ga
   const [value, setValue] = useState('');
   const [shake, setShake] = useState(0);
 
+  const sound = useKeySounds();
   const apply = (outcome: InputOutcome) => {
+    if (outcome.mistake || outcome.value.length > value.length) sound(!outcome.mistake);
     setValue(outcome.value);
     onTypedChange?.(outcome.value);
     if (outcome.mistake) setShake((n) => n + 1);

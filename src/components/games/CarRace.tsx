@@ -67,7 +67,7 @@ export function finishPlace(playerMs: number, racers: Racer[], words: number): n
   return 1 + racers.filter((r) => (words / r.wpm) * 60000 < playerMs).length;
 }
 
-function Car({ color, highlight }: { color: string; highlight?: boolean }) {
+export function Car({ color, highlight }: { color: string; highlight?: boolean }) {
   return (
     <svg viewBox="0 0 64 28" className={`h-7 w-14 drop-shadow ${highlight ? 'scale-110' : ''}`} aria-hidden="true">
       <path d="M6 18 L12 9 Q14 6 18 6 L38 6 Q42 6 45 9 L52 14 L58 15 Q62 16 62 20 L62 22 L2 22 L2 19 Q2 18 6 18 Z" fill={color} />
@@ -80,7 +80,7 @@ function Car({ color, highlight }: { color: string; highlight?: boolean }) {
   );
 }
 
-function Lane({ name, progress, color, you, ghost, wpm }: { name: string; progress: number; color: string; you?: boolean; ghost?: boolean; wpm?: number }) {
+export function Lane({ name, progress, color, you, ghost, wpm }: { name: string; progress: number; color: string; you?: boolean; ghost?: boolean; wpm?: number }) {
   return (
     <div className="flex items-center gap-2">
       <div className={`w-20 shrink-0 truncate text-sm sm:w-28 ${you ? 'font-semibold text-main' : 'text-sub'}`}>

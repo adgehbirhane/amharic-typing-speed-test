@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TypingTestApp } from './TypingTestApp';
 import { getHistory, saveSettings } from '@/lib/storage';
@@ -157,5 +157,21 @@ describe('TypingTestApp', () => {
     await act(async () => {});
     expect(screen.getByRole('radio', { name: 'ጊዜ' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: '30' })).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('practice topics', () => {
+  it('types proverbs when that topic is picked, and hides the topic row for word tests', async () => {
+    await setup({ mode: 'quote' });
+    const picker = screen.getByTestId('topic-picker');
+    fireEvent.click(within(picker).getByRole('radio', { name: 'ተረትና ምሳሌ' }));
+    await act(async () => {});
+    const { TOPIC_PASSAGES } = await import('@/lib/topics/texts');
+    expect(TOPIC_PASSAGES.proverbs).toContain(passage());
+    expect(screen.queryByRole('radiogroup', { name: 'Difficulty' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'ቃላት' }));
+    await act(async () => {});
+    expect(screen.queryByTestId('topic-picker')).toBeNull();
+    expect(screen.getByRole('radiogroup', { name: 'Difficulty' })).toBeInTheDocument();
   });
 });

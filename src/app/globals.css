@@ -16,7 +16,7 @@
   --colorful-error-color: #ef4444;
   --colorful-error-extra-color: #dc2626;
   --success-color: #16a34a;
-  --typing-line-height: 2.6rem;
+  --typing-line-height: calc(2.6rem * var(--typing-scale, 1));
   color-scheme: light;
 }
 
@@ -80,7 +80,7 @@
   /* Typing passage */
   .typing-text {
     font-family: var(--font-amharic), var(--font-ethiopic), monospace;
-    font-size: 1.75rem;
+    font-size: calc(1.75rem * var(--typing-scale, 1));
     line-height: var(--typing-line-height);
     letter-spacing: 0.02em;
     color: var(--sub-color);
@@ -134,6 +134,43 @@
 
   .caret.caret-idle {
     animation: blink 1s steps(2, start) infinite;
+  }
+
+  /* Caret styles and text size from the settings page (see lookAttributes). */
+  [data-caret='block'] .caret {
+    width: 0.62em;
+    font-size: calc(1.75rem * var(--typing-scale, 1));
+    background-color: color-mix(in srgb, var(--caret-color) 40%, transparent);
+  }
+
+  [data-caret='underline'] .caret {
+    width: 0.62em;
+    font-size: calc(1.75rem * var(--typing-scale, 1));
+    clip-path: inset(calc(100% - 3px) 0 0 0);
+  }
+
+  [data-caret='off'] .caret {
+    display: none;
+  }
+
+  [data-smooth-caret='off'] .caret {
+    transition: none;
+  }
+
+  [data-text-size='small'] {
+    --typing-scale: 0.85;
+  }
+
+  [data-text-size='large'] {
+    --typing-scale: 1.2;
+  }
+
+  [data-text-size='xlarge'] {
+    --typing-scale: 1.45;
+  }
+
+  [data-typing-font='noto'] .typing-text {
+    font-family: var(--font-ethiopic), var(--font-amharic), sans-serif;
   }
 
   .typing-input {
@@ -227,11 +264,11 @@
   /* Responsive Design */
   @media (max-width: 768px) {
     :root {
-      --typing-line-height: 2.1rem;
+      --typing-line-height: calc(2.1rem * var(--typing-scale, 1));
     }
 
     .typing-text {
-      font-size: 1.35rem;
+      font-size: calc(1.35rem * var(--typing-scale, 1));
     }
 
 

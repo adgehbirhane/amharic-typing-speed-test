@@ -7,7 +7,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * See SUPABASE_SETUP.md.
  */
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
+/** Supabase's publishable key (sb_publishable_…), or the older anon key. Both are meant to be public. */
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 export const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? '';
 
 export function supabaseConfigured(): boolean {

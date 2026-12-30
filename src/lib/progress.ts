@@ -17,10 +17,10 @@ import type { Notice } from '@/components/ui/NoticeText';
  */
 export function recordPractice(
   seconds: number,
-  typed?: { language: Language; text: string; input: string; mistakePositions: ReadonlySet<number> },
+  typed?: { language: Language; text: string; input: string; mistakePositions: ReadonlySet<number>; charTimes?: ReadonlyMap<number, number> },
   now = new Date(),
 ): Notice | null {
-  if (typed) recordCharStats(typed.language, typed.text, typed.input, typed.mistakePositions);
+  if (typed) recordCharStats(typed.language, typed.text, typed.input, typed.mistakePositions, typed.charTimes);
 
   const before = getActivity();
   const today = dayKey(now);

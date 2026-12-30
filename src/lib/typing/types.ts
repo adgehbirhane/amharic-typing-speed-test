@@ -14,6 +14,8 @@ export interface TestSettings {
   wordCount: WordOption;
   difficulty: Difficulty;
   language: Language;
+  /** Topic of the passage for Amharic timed and quote tests. */
+  topic?: import('@/lib/topics/texts').TopicId;
 }
 
 /** One per-second sample, used for the results chart and consistency. */

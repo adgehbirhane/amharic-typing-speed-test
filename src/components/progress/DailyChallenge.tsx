@@ -5,6 +5,8 @@ import { Share2 } from 'lucide-react';
 import { FixedTextTest, type FinishOutcome } from '@/components/typing/FixedTextTest';
 import { challengeNumber, dailyPassage, shareText, type DailyResult } from '@/lib/daily';
 import { dailyLeaderboard, personalRank } from '@/lib/dailyLeaderboard';
+import { sharedLeaderboard } from '@/lib/sharedLeaderboard';
+import { DailyBoard } from './DailyBoard';
 import { recordPractice } from '@/lib/progress';
 import { addHistory, dayKey } from '@/lib/storage';
 import type { FinishDetails } from '@/hooks/useTypingSession';
@@ -61,7 +63,9 @@ export function DailyChallenge() {
       const official = !today;
       const notice = recordPractice(result.elapsedMs / 1000, { language: 'amharic', ...details });
       addHistory({ mode: 'daily', language: 'amharic', wpm, accuracy, rawWpm: Math.round(result.rawWpm), elapsedMs: result.elapsedMs });
-      void dailyLeaderboard.submit(day, { wpm, accuracy }).then(() => refresh(day));
+      const elapsedMs = Math.round(result.elapsedMs);
+      const chars = Math.round((result.cpm * result.elapsedMs) / 60000);
+      void dailyLeaderboard.submit(day, { wpm, accuracy, elapsedMs, chars }).then(() => refresh(day));
       const shared = official ? { day, wpm, accuracy } : { day, wpm: today.wpm, accuracy: today.accuracy };
       return {
         previousBest: today ? today.bestWpm : null,
@@ -101,6 +105,8 @@ export function DailyChallenge() {
         allowNext={false}
       />
 
+      <DailyBoard day={day} today={today} />
+
       {history.length > 0 && (
         <section className="mx-auto mt-12 max-w-xl rounded-xl bg-sub-alt/40 p-4">
           <h2 className="mb-3 font-semibold text-main">የእርስዎ ዕለታዊ ውጤቶች</h2>
@@ -117,7 +123,9 @@ export function DailyChallenge() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-sub">ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ። የጋራ ሰንጠረዥ ወደፊት ሊጨመር ይችላል።</p>
+          {!sharedLeaderboard().available && (
+            <p className="mt-3 text-xs text-sub">ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ።</p>
+          )}
         </section>
       )}
     </div>

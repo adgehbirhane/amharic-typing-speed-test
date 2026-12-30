@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   onboarding: 'amharic-typing-onboarding',
   achievementsSeen: 'amharic-typing-achievements-seen',
   reminder: 'amharic-typing-reminder',
+  profile: 'amharic-typing-profile',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
@@ -98,7 +99,13 @@ export function addHistory(entry: Omit<HistoryEntry, 'id' | 'timestamp'>, at = D
 export interface CharStat {
   attempts: number;
   mistakes: number;
+  /** Letters timed, and their total milliseconds (pauses over 3 seconds left out). */
+  timed?: number;
+  totalMs?: number;
 }
+
+/** A pause longer than this is the typist stopping, not a slow letter. */
+export const MAX_LETTER_MS = 3000;
 
 export type CharStats = Record<string, CharStat>;
 
@@ -116,6 +123,7 @@ export function recordCharStats(
   target: string,
   input: string,
   mistakePositions: ReadonlySet<number>,
+  charTimes?: ReadonlyMap<number, number>,
 ): void {
   const all = read<Partial<Record<Language, CharStats>>>(STORAGE_KEYS.charStats, {});
   const stats: CharStats = { ...(all[language] ?? {}) };
@@ -125,9 +133,13 @@ export function recordCharStats(
     if (!/[\p{L}\p{M}]/u.test(char)) continue;
     const key = language === 'english' ? char.toLowerCase() : char;
     const stat = stats[key] ?? { attempts: 0, mistakes: 0 };
+    const ms = charTimes?.get(i);
+    const timed = ms !== undefined && ms > 0 && ms <= MAX_LETTER_MS;
     stats[key] = {
       attempts: stat.attempts + 1,
       mistakes: stat.mistakes + (mistakePositions.has(i) || input[i] !== target[i] ? 1 : 0),
+      timed: (stat.timed ?? 0) + (timed ? 1 : 0),
+      totalMs: (stat.totalMs ?? 0) + (timed ? ms : 0),
     };
   }
   write(STORAGE_KEYS.charStats, { ...all, [language]: stats });
