@@ -16,7 +16,7 @@ export function AchievementsSection() {
   const have = new Set(earned);
   const pct = Math.round((level.into / level.span) * 100);
   return (
-    <section id="achievements" className="scroll-mt-8 rounded-xl bg-sub-alt/40 p-4 sm:p-5" data-testid="achievements">
+    <section id="achievements" className="scroll-mt-8 panel" data-testid="achievements">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-main text-bg">
           <span className="text-[10px] leading-none">ደረጃ</span>

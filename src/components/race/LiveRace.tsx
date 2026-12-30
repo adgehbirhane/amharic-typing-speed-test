@@ -58,7 +58,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
 
   if (!provider.available) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-sub-alt p-6 text-center" data-testid="race-unavailable">
+      <div className="mx-auto max-w-xl panel text-center" data-testid="race-unavailable">
         <Icon name="car" motion="enter" size={36} className="mx-auto text-main" />
         <h2 className="mt-3 text-lg font-semibold text-text">የቀጥታ ውድድር ገና አልተከፈተም</h2>
         <p className="mt-2 text-sm text-sub">ከሌሎች ሰዎች ጋር በቀጥታ መወዳደር በቅርቡ ይመጣል። እስከዚያው ከኮምፒውተር ተወዳዳሪዎች ጋር ይወዳደሩ።</p>
@@ -71,7 +71,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
 
   if (!profile.name) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-sub-alt p-6">
+      <div className="mx-auto max-w-md panel">
         <h2 className="mb-1 text-lg font-semibold text-text">ሌሎች የሚያዩት ስምዎ</h2>
         <p className="mb-4 text-sm text-sub">ስምዎ በውድድሩ እና በዕለታዊ ሰንጠረዡ ላይ ይታያል።</p>
         <NameField onSaved={(name) => setProfile({ ...profile, name })} />
@@ -106,7 +106,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
   return (
     <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2" data-testid="race-lobby">
       {!online && <OfflineNotice className="sm:col-span-2" />}
-      <section className="rounded-2xl border border-sub-alt p-5">
+      <section className="panel">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
           <Icon name="zap" motion="enter" size={20} className="text-main" /> ፈጣን ውድድር
         </h2>
@@ -115,7 +115,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
           ተወዳደር
         </button>
       </section>
-      <section className="rounded-2xl border border-sub-alt p-5">
+      <section className="panel">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
           <Icon name="swords" motion="enter" size={20} className="text-main" /> ከጓደኞች ጋር
         </h2>
@@ -345,7 +345,7 @@ function RaceRoom({
 
   if (error) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-sub-alt p-6 text-center">
+      <div className="mx-auto max-w-xl panel text-center">
         <p className="text-sm text-text" role="alert">
           {error}
         </p>

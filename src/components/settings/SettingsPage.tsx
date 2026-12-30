@@ -17,6 +17,7 @@ import {
   type TypingFont,
 } from '@/lib/options';
 import { playError, playKey } from '@/lib/sound';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 const SOUND_LABELS: Record<KeySound, string> = { off: 'ጠፍቷል', click: 'ጠቅታ', typewriter: 'የታይፕራይተር', soft: 'ለስላሳ' };
 const CARET_LABELS: Record<CaretStyle, string> = { line: 'መስመር', block: 'ሳጥን', underline: 'ከስር መስመር', off: 'የለም' };
@@ -68,7 +69,7 @@ function Choice<T extends string>({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-sub-alt p-4 sm:p-5">
+    <section className="panel">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-sub">{title}</h2>
       <div className="divide-y divide-sub-alt">{children}</div>
     </section>
@@ -105,11 +106,8 @@ export function SettingsPage() {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
-      <div className="mb-4 text-center">
-        <h1 className="text-2xl font-semibold text-main">ቅንብሮች</h1>
-        <p className="mt-2 text-sm text-sub">ለውጦቹ ወዲያው ይሠራሉ፤ በዚህ መሣሪያ ላይ ይቀመጣሉ።</p>
-      </div>
+    <div className="page page-gutter page-narrow space-y-4">
+      <PageHeader icon="target" title="ቅንብሮች" subtitle="ለውጦቹ ወዲያው ይሠራሉ፤ በዚህ መሣሪያ ላይ ይቀመጣሉ።" />
 
       <Section title="ድምፅ">
         <Choice
