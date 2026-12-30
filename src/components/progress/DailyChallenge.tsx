@@ -66,7 +66,7 @@ export function DailyChallenge() {
       return {
         previousBest: today ? today.bestWpm : null,
         notice: official
-          ? notice ?? 'ይህ የዛሬው ይፋዊ ውጤትዎ ነው። ነገ አዲስ ፈተና ይጠብቅዎታል።'
+          ? notice ?? { icon: 'calendar', text: 'ይህ የዛሬው ይፋዊ ውጤትዎ ነው። ነገ አዲስ ፈተና ይጠብቅዎታል።' }
           : `ልምምድ ነበር፤ የዛሬው ይፋዊ ውጤትዎ ${today.wpm} ቃላት በደቂቃ ነው።`,
         actions: <ShareButton result={shared} />,
       };

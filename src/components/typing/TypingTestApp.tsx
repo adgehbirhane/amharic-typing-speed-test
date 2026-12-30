@@ -19,6 +19,7 @@ import {
   type TestSettings,
   type TypingResult,
 } from '@/lib/typing/types';
+import type { Notice } from '@/components/ui/NoticeText';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -50,7 +51,7 @@ export function TypingTestApp() {
   const [settings, setSettings] = useState<TestSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [rejected, setRejected] = useState(false);
   const areaRef = useRef<TypingAreaHandle>(null);
 

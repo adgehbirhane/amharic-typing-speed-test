@@ -10,6 +10,7 @@ import type { GameSettings } from '@/lib/storage';
 import type { Difficulty, Language } from '@/lib/typing/types';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { Icon } from '@/components/icons/Icon';
+import { NoticeText, type Notice } from '@/components/ui/NoticeText';
 
 export interface GameSummary {
   score: number;
@@ -20,9 +21,9 @@ export interface GameSummary {
   /** Extra lines such as "Best combo: 12". */
   details: { label: string; value: React.ReactNode }[];
   /** One sentence on what to work on next. */
-  tip?: string;
+  tip?: Notice | string;
   /** Streak or daily goal news. */
-  notice?: string | null;
+  notice?: Notice | string | null;
 }
 
 interface GameShellProps {
@@ -176,7 +177,10 @@ function GameOver({ summary, onStart }: { summary: GameSummary; onStart: () => v
     <div className="w-full max-w-lg text-center" data-testid="game-over" aria-live="polite">
       {summary.isNewBest ? (
         <p className="text-lg font-semibold text-main">
-          🎉 አዲስ ምርጥ ውጤት!{summary.previousBest !== null && ` (የበፊቱ ${summary.previousBest})`}
+          <span className="inline-flex items-center gap-2">
+            <Icon name="party" size={24} motion="enter" />
+            አዲስ ምርጥ ውጤት!{summary.previousBest !== null && ` (የበፊቱ ${summary.previousBest})`}
+          </span>
         </p>
       ) : (
         <p className="text-lg font-semibold text-main">ጨዋታው አልቋል</p>
@@ -209,8 +213,16 @@ function GameOver({ summary, onStart }: { summary: GameSummary; onStart: () => v
           </div>
         )}
       </dl>
-      {summary.notice && <p className="mt-3 font-medium text-main">{summary.notice}</p>}
-      {summary.tip && <p className="mt-3 text-sm text-text">{summary.tip}</p>}
+      {summary.notice && (
+        <p className="mt-3 font-medium text-main">
+          <NoticeText notice={summary.notice} />
+        </p>
+      )}
+      {summary.tip && (
+        <p className="mt-3 text-sm text-text">
+          <NoticeText notice={summary.tip} iconSize={18} />
+        </p>
+      )}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button type="button" onClick={onStart} className="btn-primary">
           እንደገና ተጫወት <kbd className="kbd">Enter</kbd>
