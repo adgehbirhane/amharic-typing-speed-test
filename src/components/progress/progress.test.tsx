@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgressDashboard, movingAverage } from './ProgressDashboard';
 import { DailyChallenge } from './DailyChallenge';
@@ -128,5 +128,23 @@ describe('weak-letter practice', () => {
     expect(screen.getByLabelText('Letters in this practice').textContent).toContain('ጨ');
     const words = passage().split(' ');
     expect(words.filter((w) => w.includes('ጨ') || /[ጨ-ጯ]/.test(w)).length).toBeGreaterThan(3);
+  });
+});
+
+describe('letter map', () => {
+  it('shows which letters are slow, and switches to the keyboard view', async () => {
+    for (let i = 0; i < 6; i++) {
+      recordCharStats('amharic', 'ሰላምጨ', 'ሰላምጨ', new Set(), new Map([[0, 300], [1, 300], [2, 300], [3, 900]]));
+    }
+    render(<ProgressDashboard />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('tab', { name: 'የፊደል ካርታ' }));
+    const map = screen.getByTestId('key-heatmap');
+    expect(within(map).getByRole('gridcell', { name: /ጨ: በአማካይ 0.90 ሰከንድ/ })).toBeInTheDocument();
+    expect(within(map).getByText('ጨ', { selector: 'span' })).toBeInTheDocument();
+    fireEvent.click(within(map).getByRole('radio', { name: 'ኪቦርድ' }));
+    expect(within(map).getByRole('grid', { name: 'Keyboard map' })).toBeInTheDocument();
+    fireEvent.click(within(map).getByRole('radio', { name: 'ትክክለኛነት' }));
+    expect(within(map).getByRole('gridcell', { name: /^s: 0% ስህተት/ })).toBeInTheDocument();
   });
 });

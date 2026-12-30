@@ -29,10 +29,12 @@ import { AchievementsSection } from '@/components/achievements/AchievementsSecti
 import { InstallAppCard, ReminderCard } from '@/components/app/AppCards';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
+import { KeyHeatmap } from './KeyHeatmap';
 
-type ProgressTab = 'overview' | 'records' | 'badges';
+type ProgressTab = 'overview' | 'letters' | 'records' | 'badges';
 const PROGRESS_TABS: { id: ProgressTab; label: string }[] = [
   { id: 'overview', label: 'አጠቃላይ' },
+  { id: 'letters', label: 'የፊደል ካርታ' },
   { id: 'records', label: 'ክብረ ወሰኖችና ታሪክ' },
   { id: 'badges', label: 'ደረጃና ባጆች' },
 ];
@@ -213,6 +215,7 @@ export function ProgressDashboard() {
       const hash = window.location.hash.slice(1);
       if (hash === 'achievements' || hash === 'badges') setTab('badges');
       else if (hash === 'records') setTab('records');
+      else if (hash === 'letters') setTab('letters');
     };
     fromHash();
     window.addEventListener('hashchange', fromHash);
@@ -346,6 +349,12 @@ export function ProgressDashboard() {
 
             </>
           )}
+        </div>
+      )}
+
+      {tab === 'letters' && (
+        <div role="tabpanel">
+          <KeyHeatmap amharic={amharicStats} english={englishStats} />
         </div>
       )}
 
