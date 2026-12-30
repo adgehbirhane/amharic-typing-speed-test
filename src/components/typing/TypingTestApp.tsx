@@ -23,6 +23,8 @@ import {
 } from '@/lib/typing/types';
 import type { Notice } from '@/components/ui/NoticeText';
 import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
+import { RankLine } from '@/components/leaderboard/RankLine';
+import { rankedScore } from '@/lib/speedLeaderboard';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -275,6 +277,7 @@ export function TypingTestApp() {
               rejected={rejected}
               onRetry={restartSame}
               onNext={restartNew}
+              footer={<RankLine score={rejected ? null : rankedScore(settings, session.result)} />}
             />
           </motion.div>
         ) : null}

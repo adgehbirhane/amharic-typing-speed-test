@@ -21,6 +21,7 @@ export const NAV_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: '/lessons', label: 'ትምህርት', icon: 'trend' },
   { href: '/daily', label: 'ዕለታዊ', icon: 'calendar' },
   { href: '/race', label: 'ውድድር', icon: 'swords' },
+  { href: '/leaderboard', label: 'ሰንጠረዥ', icon: 'trophy' },
   { href: '/games', label: 'ጨዋታዎች', icon: 'car' },
   { href: '/progress', label: 'እድገት', icon: 'target' },
 ];

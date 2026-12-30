@@ -35,6 +35,8 @@ interface TestResultsProps {
   notice?: Notice | string | null;
   /** Extra buttons, such as Share. */
   actions?: React.ReactNode;
+  /** A line under the test type, such as today's rank on the shared board. */
+  footer?: React.ReactNode;
   /** Best WPM for this kind of test before this one, if any. */
   previousBest: number | null;
   /** True when the text came in faster than a person can type, so nothing was saved. */
@@ -70,7 +72,7 @@ export function performanceMessage(wpm: number, accuracy: number): string {
   return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
 }
 
-export function TestResults({ result, kindLabel, notice, actions, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
+export function TestResults({ result, kindLabel, notice, actions, footer, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
   const isNewBest = !rejected && previousBest !== null && wpm > previousBest;
   const accuracyText = `${Math.round(result.accuracy)}%`;
@@ -150,6 +152,7 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
         {!isFirst && !isNewBest && previousBest !== null && <span>ምርጥ: {previousBest}</span>}
       </p>
       {!rejected && <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>}
+      {!rejected && footer}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {onNext ? (
