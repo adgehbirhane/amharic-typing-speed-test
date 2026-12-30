@@ -13,6 +13,7 @@ import { WelcomeCard } from '@/components/onboarding/WelcomeCard';
 import { addHistory, getSavedSettings, personalBest, saveSettings } from '@/lib/storage';
 import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { continuationText, generateText } from '@/lib/typing/text';
+import { isTopicId, topicApplies, topicText } from '@/lib/topics/texts';
 import {
   TIME_OPTIONS,
   WORD_OPTIONS,
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS: TestSettings = {
   wordCount: 25,
   difficulty: 'medium',
   language: 'amharic',
+  topic: 'general',
 };
 
 /** Accept saved settings only when every value is still a valid option. */
@@ -40,6 +42,7 @@ function sanitizeSettings(saved: Partial<TestSettings>): TestSettings {
     wordCount: (WORD_OPTIONS as readonly number[]).includes(s.wordCount) ? s.wordCount : DEFAULT_SETTINGS.wordCount,
     difficulty: ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : DEFAULT_SETTINGS.difficulty,
     language: ['amharic', 'english'].includes(s.language) ? s.language : DEFAULT_SETTINGS.language,
+    topic: isTopicId(s.topic) ? s.topic : 'general',
   };
 }
 
@@ -67,13 +70,17 @@ export function TypingTestApp() {
     saveSettings(next);
   }, []);
 
+  const topic = settings.topic && settings.topic !== 'general' && topicApplies(settings.language, settings.mode) ? settings.topic : null;
   const createText = useCallback(
-    () => generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount),
-    [settings.mode, settings.language, settings.difficulty, settings.wordCount],
+    () =>
+      topic
+        ? topicText(topic, settings.mode === 'time' ? 3 : 1)
+        : generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount),
+    [topic, settings.mode, settings.language, settings.difficulty, settings.wordCount],
   );
   const extendText = useCallback(
-    (last: string) => continuationText(settings.language, settings.difficulty, last),
-    [settings.language, settings.difficulty],
+    (last: string) => (topic ? topicText(topic, 2, Math.random, last) : continuationText(settings.language, settings.difficulty, last)),
+    [topic, settings.language, settings.difficulty],
   );
 
   const handleFinish = useCallback(
