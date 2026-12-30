@@ -190,7 +190,7 @@ export function Onboarding() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-6 sm:px-8">
+    <div className="page page-gutter page-narrow">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-semibold text-main">እንኳን ደህና መጡ!</h1>
         <p className="mt-1 text-sm text-sub">በአንድ ደቂቃ እናዘጋጅልዎ።</p>

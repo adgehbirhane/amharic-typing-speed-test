@@ -87,7 +87,7 @@ export function GameShell({
   const idle = status === 'ready' || status === 'over';
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-4 sm:px-8">
+    <div className="page page-gutter">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Link href="/games" className="config-button flex items-center gap-1 px-2" aria-label="All games">

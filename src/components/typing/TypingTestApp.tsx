@@ -186,7 +186,7 @@ export function TypingTestApp() {
   const running = status === 'running';
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
+    <div className="page page-gutter flex flex-col">
       <div className={`transition-opacity duration-200 ${running ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
         {status !== 'finished' && (
           <>

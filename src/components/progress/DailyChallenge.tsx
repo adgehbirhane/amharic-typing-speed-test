@@ -11,6 +11,7 @@ import { recordPractice } from '@/lib/progress';
 import { addHistory, dayKey } from '@/lib/storage';
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { TypingResult } from '@/lib/typing/types';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 const SITE_URL = 'https://typeamharic.netlify.app/daily';
 
@@ -82,14 +83,15 @@ export function DailyChallenge() {
   const rank = personalRank(day, history);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
-      <div className="mb-8 text-center">
-        <h1 className="text-2xl font-semibold text-main">ዕለታዊ ፈተና #{challengeNumber(day)}</h1>
-        <p className="mt-2 text-sm text-sub">
-          ዛሬ ሁሉም ሰው ይህንኑ አንቀጽ ይተይባል። የመጀመሪያ ሙከራዎ ይፋዊ ውጤትዎ ነው፤ ውጤትዎን ለጓደኞችዎ ያጋሩ።
-        </p>
+    <div className="page page-gutter">
+      <PageHeader
+        icon="calendar"
+        title={<>ዕለታዊ ፈተና #{challengeNumber(day)}</>}
+        subtitle="ዛሬ ሁሉም ሰው ይህንኑ አንቀጽ ይተይባል። የመጀመሪያ ሙከራዎ ይፋዊ ውጤትዎ ነው፤ ውጤትዎን ለጓደኞችዎ ያጋሩ።"
+      />
+      <div className="mb-6">
         {today && (
-          <p className="mt-3 text-sm text-text">
+          <p className="inline-flex flex-wrap items-center gap-x-2 rounded-full bg-sub-alt/60 px-4 py-1.5 text-sm text-text">
             የዛሬው ውጤትዎ: <span className="font-semibold text-main">{today.wpm} WPM</span> · {today.accuracy}%
             {rank !== null && history.length > 1 && <> · ከ{history.length} ቀናትዎ {rank}ኛ</>}
           </p>

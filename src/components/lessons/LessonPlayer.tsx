@@ -25,6 +25,7 @@ import {
 } from '@/lib/lessons';
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { TypingResult } from '@/lib/typing/types';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 function Ladder({ state, focus, stats }: { state: LessonState; focus: number; stats: Map<number, FamilyStat> }) {
   return (
@@ -142,17 +143,16 @@ export function LessonPlayer() {
   if (!state) return null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
-      <div className="text-center">
-        <h1 className="icon-trigger inline-flex items-center gap-2 text-2xl font-semibold text-main">
-          <Icon name="trend" size={26} motion="enter hover" /> የፊደል ትምህርት
-        </h1>
-        <p className="mx-auto mt-2 max-w-2xl text-sm text-sub">
-          በጥቂት ፊደላት ይጀምሩ። በ{UNLOCK_ACCURACY}% ትክክለኛነት እና በመረጡት ፍጥነት ሲተይቡ ቀጣዩ የፊደል ቤተሰብ ይከፈታል። እያንዳንዱ ዙር አዲሱን ወይም ደካማውን ቤተሰብ ያለማምዳል።
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
-          <span className="text-sub">የፍጥነት ግብ (ፊደል በደቂቃ):</span>
-          <OptionGroup label="Target letters per minute" options={TARGET_CPM_OPTIONS} value={state.targetCpm} onChange={setTarget} />
+    <div className="page page-gutter space-y-5">
+      <div>
+        <PageHeader
+          icon="trend"
+          title="የፊደል ትምህርት"
+          subtitle={<>በጥቂት ፊደላት ይጀምሩ። በ{UNLOCK_ACCURACY}% ትክክለኛነት እና በመረጡት ፍጥነት ሲተይቡ ቀጣዩ የፊደል ቤተሰብ ይከፈታል። እያንዳንዱ ዙር አዲሱን ወይም ደካማውን ቤተሰብ ያለማምዳል።</>}
+        />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-sub">የፍጥነት ግብ (ፊደል በደቂቃ)</span>
+          <div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Target letters per minute" options={TARGET_CPM_OPTIONS} value={state.targetCpm} onChange={setTarget} /></div>
         </div>
       </div>
 

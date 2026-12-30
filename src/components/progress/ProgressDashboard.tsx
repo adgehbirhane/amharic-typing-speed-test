@@ -27,6 +27,7 @@ import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icon } from '@/components/icons/Icon';
 import { AchievementsSection } from '@/components/achievements/AchievementsSection';
 import { InstallAppCard, ReminderCard } from '@/components/app/AppCards';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 export function describeTest(entry: HistoryEntry): string {
   const parts: string[] = [];
@@ -221,11 +222,8 @@ export function ProgressDashboard() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-8">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold text-main">የእርስዎ እድገት</h1>
-        <p className="mt-2 text-sm text-sub">ሁሉም ውጤቶች የሚቀመጡት በዚህ መሣሪያ ላይ ብቻ ነው።</p>
-      </div>
+    <div className="page page-gutter space-y-6">
+      <PageHeader icon="trend" title="የእርስዎ እድገት" subtitle="ሁሉም ውጤቶች የሚቀመጡት በዚህ መሣሪያ ላይ ብቻ ነው።" />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Big
