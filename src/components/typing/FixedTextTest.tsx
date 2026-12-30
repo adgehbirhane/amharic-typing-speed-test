@@ -5,13 +5,15 @@ import { RotateCcw } from 'lucide-react';
 import { TestResults } from './TestResults';
 import { TypingArea, type TypingAreaHandle } from './TypingArea';
 import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
-import { wordSpans } from '@/lib/typing/metrics';
+import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import type { Language, TypingResult } from '@/lib/typing/types';
 
 export interface FinishOutcome {
   previousBest: number | null;
   notice?: string | null;
   actions?: React.ReactNode;
+  /** The text came in faster than a person can type, so nothing was saved. */
+  rejected?: boolean;
 }
 
 interface FixedTextTestProps {
@@ -31,7 +33,9 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
   const [outcome, setOutcome] = useState<FinishOutcome>({ previousBest: null });
 
   const handleFinish = useCallback(
-    (result: TypingResult, details: FinishDetails) => setOutcome(onFinish(result, details)),
+    (result: TypingResult, details: FinishDetails) =>
+      // Bulk text (autocomplete, a script) is never saved, and never becomes the official daily result.
+      setOutcome(isHumanResult(result) ? onFinish(result, details) : { previousBest: null, rejected: true }),
     [onFinish],
   );
 
@@ -57,6 +61,7 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
         previousBest={outcome.previousBest}
         notice={outcome.notice}
         actions={outcome.actions}
+        rejected={outcome.rejected}
         onRetry={again}
         onNext={fresh}
       />

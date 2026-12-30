@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProgressDashboard, movingAverage } from './ProgressDashboard';
 import { DailyChallenge } from './DailyChallenge';
 import { WeakLetterPractice } from './WeakLetterPractice';
@@ -60,21 +60,37 @@ describe('habit strip', () => {
 });
 
 describe('daily challenge', () => {
-  it('records the first attempt as official, then later ones as practice', async () => {
+  it('records the first real attempt as official, then later ones as practice', async () => {
     render(<DailyChallenge />);
     await act(async () => {});
     const text = passage();
     expect(text.length).toBeGreaterThan(40);
-    fireEvent.change(screen.getByTestId('typing-input'), { target: { value: text } });
-    expect(await screen.findByTestId('test-results')).toBeInTheDocument();
+    const input = () => screen.getByTestId('typing-input');
+
+    // The whole passage at once is bulk text: refused, and it does not use up the official try.
+    fireEvent.change(input(), { target: { value: text } });
+    expect(await screen.findByText(/አልተቀመጠም/)).toBeInTheDocument();
+    expect(await dailyLeaderboard.history()).toHaveLength(0);
+    expect(getHistory()).toHaveLength(0);
+
+    const typeAtHumanSpeed = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'ይህንኑ እንደገና' }));
+      await waitFor(() => expect(passage()).toBe(text));
+      fireEvent.change(input(), { target: { value: text[0] } });
+      const now = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+      fireEvent.change(input(), { target: { value: text } });
+      await screen.findByTestId('test-results');
+      vi.restoreAllMocks();
+    };
+
+    await typeAtHumanSpeed();
     expect(screen.getByText(/ይህ የዛሬው ይፋዊ ውጤትዎ ነው/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /አጋራ/ })).toBeInTheDocument();
     await waitFor(async () => expect((await dailyLeaderboard.history()).length).toBe(1));
     expect(getHistory()[0].mode).toBe('daily');
 
-    fireEvent.click(screen.getByRole('button', { name: 'ይህንኑ እንደገና' }));
-    await waitFor(() => expect(passage()).toBe(text));
-    fireEvent.change(screen.getByTestId('typing-input'), { target: { value: text } });
+    await typeAtHumanSpeed();
     expect(await screen.findByText(/ልምምድ ነበር/)).toBeInTheDocument();
   });
 });
