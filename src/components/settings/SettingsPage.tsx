@@ -69,7 +69,7 @@ function Choice<T extends string>({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-sub-alt p-4 sm:p-5">
+    <section className="panel">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-sub">{title}</h2>
       <div className="divide-y divide-sub-alt">{children}</div>
     </section>

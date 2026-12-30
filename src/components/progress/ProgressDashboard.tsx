@@ -60,7 +60,7 @@ function formatDuration(seconds: number): string {
 
 function Card({ title, children, className = '' }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl bg-sub-alt/40 p-4 sm:p-5 ${className}`}>
+    <section className={`panel ${className}`}>
       {title && <h2 className="mb-3 font-semibold text-main">{title}</h2>}
       {children}
     </section>
@@ -69,7 +69,7 @@ function Card({ title, children, className = '' }: { title?: string; children: R
 
 function Big({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-sub-alt/40 p-4 text-center">
+    <div className="panel text-center">
       <div className="text-3xl font-semibold tabular-nums text-main">{value}</div>
       <div className="mt-1 text-xs text-sub sm:text-sm">{label}</div>
       {sub && <div className="mt-1 text-xs text-sub">{sub}</div>}

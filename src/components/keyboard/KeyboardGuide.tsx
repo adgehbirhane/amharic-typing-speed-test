@@ -55,7 +55,7 @@ export function KeyboardGuide() {
       </div>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl bg-sub-alt/40 p-5">
+        <div className="panel">
           <h2 className="mb-2 font-semibold text-main">ይሞክሩት</h2>
           <TryBox enabled={options.builtInKeyboard} />
           <p className="mt-3 text-sm text-sub">
@@ -63,7 +63,7 @@ export function KeyboardGuide() {
             <kbd className="kbd">s</kbd> <kbd className="kbd">a</kbd> → ሳ። ሁለት ፊደላት እንዳይጣመሩ <kbd className="kbd">&apos;</kbd> ይጠቀሙ (s&apos;h → ስህ)።
           </p>
         </div>
-        <div className="rounded-xl bg-sub-alt/40 p-5">
+        <div className="panel">
           <h2 className="mb-1 font-semibold text-main">ቅንብሮች</h2>
           <Switch
             label="የተሰራ የአማርኛ ኪቦርድ"
@@ -81,7 +81,7 @@ export function KeyboardGuide() {
         </div>
       </section>
 
-      <section className="rounded-xl bg-sub-alt/40 p-5">
+      <section className="panel">
         <h2 className="mb-1 font-semibold text-main">አናባቢዎች</h2>
         <p className="mb-3 text-sm text-sub">ከተነባቢው በኋላ የሚጫነው ቁልፍ የፊደሉን ዘር ይወስናል። ለብቻቸው ሲጻፉ: a → አ፣ u → ኡ፣ i → ኢ፣ ie → ኤ፣ e → እ፣ o → ኦ።</p>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
@@ -103,7 +103,7 @@ export function KeyboardGuide() {
         </div>
       </section>
 
-      <section className="rounded-xl bg-sub-alt/40 p-5">
+      <section className="panel">
         <h2 className="mb-3 font-semibold text-main">ሙሉ የፊደል ገበታ</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center" data-testid="keyboard-table">

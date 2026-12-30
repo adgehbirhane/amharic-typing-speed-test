@@ -29,7 +29,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 
 function Ladder({ state, focus, stats }: { state: LessonState; focus: number; stats: Map<number, FamilyStat> }) {
   return (
-    <div className="rounded-xl bg-sub-alt/40 p-4">
+    <div className="panel">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="font-semibold text-main">የፊደል ቤተሰቦች</h2>
         <span className="text-sm text-sub tabular-nums">
@@ -70,7 +70,7 @@ function Ladder({ state, focus, stats }: { state: LessonState; focus: number; st
 
 function FocusCard({ family }: { family: number }) {
   return (
-    <div className="rounded-xl bg-sub-alt/40 p-4">
+    <div className="panel">
       <h2 className="mb-2 flex items-center gap-2 font-semibold text-main">
         <Icon name="target" size={18} motion="enter loop" /> በዚህ ዙር የሚለማመዱት: {familyLetter(family)}
       </h2>

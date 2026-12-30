@@ -73,7 +73,7 @@ function KeyboardStep({ onNext }: { onNext: () => void }) {
         </button>
       </div>
 
-      <div className="rounded-xl bg-sub-alt/40 p-4">
+      <div className="panel">
         <label className="block text-sm text-sub" htmlFor="try-word">
           ለመሞከር &ldquo;{TRY_WORD}&rdquo; ብለው ይጻፉ {options.keyHints && <span>(s e l a m)</span>}
         </label>
@@ -158,7 +158,7 @@ function GoalStep({ wpm, onFinish }: { wpm: number | undefined; onFinish: (href:
       <div className="flex justify-center text-lg">
         <OptionGroup label="Daily goal in minutes" options={GOAL_OPTIONS} value={goal} onChange={setGoal} format={(m) => `${m} ደቂቃ`} />
       </div>
-      <div className="rounded-xl bg-sub-alt/40 p-4 text-left">
+      <div className="panel text-left">
         <p className="flex items-center gap-2 font-semibold text-text">
           <Icon name="target" size={18} motion="enter loop" className="text-main" /> የሚመከርዎ
         </p>

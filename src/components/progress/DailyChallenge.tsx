@@ -110,7 +110,7 @@ export function DailyChallenge() {
       <DailyBoard day={day} today={today} />
 
       {history.length > 0 && (
-        <section className="mx-auto mt-12 max-w-xl rounded-xl bg-sub-alt/40 p-4">
+        <section className="mx-auto mt-12 max-w-xl panel">
           <h2 className="mb-3 font-semibold text-main">የእርስዎ ዕለታዊ ውጤቶች</h2>
           <ul className="divide-y divide-sub-alt text-sm">
             {history.slice(0, 14).map((h) => (

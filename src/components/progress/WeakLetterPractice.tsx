@@ -58,7 +58,7 @@ export function WeakLetterPractice() {
       </div>
 
       {weak.length === 0 ? (
-        <div className="mx-auto max-w-lg rounded-xl bg-sub-alt/40 p-6 text-center">
+        <div className="mx-auto max-w-lg panel text-center">
           <p className="text-text">ደካማ ፊደላትዎን ለማወቅ ገና በቂ መረጃ የለም። ጥቂት ፈተናዎችን ይውሰዱ፤ ከዚያ እዚህ ይመለሱ።</p>
           <p className="mt-2 text-sm text-sub">እስከዚያው ድረስ የተለመዱ ቃላትን መለማመድ ይችላሉ።</p>
           <Link href="/" className="btn-primary mt-4">

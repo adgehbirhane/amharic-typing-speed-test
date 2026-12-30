@@ -20,7 +20,7 @@ export function InstallAppCard() {
   const { state, install } = useInstallPrompt();
   if (state === 'unsupported' || state === 'installed') return null;
   return (
-    <section className="flex flex-col gap-3 rounded-xl bg-sub-alt/40 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="install-card">
+    <section className="flex flex-col gap-3 panel sm:flex-row sm:items-center sm:p-5" data-testid="install-card">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-main/15 text-main">
         <Icon name="keyboard" size={26} motion="enter" />
       </span>
@@ -89,7 +89,7 @@ export function ReminderCard() {
   const disabled = busy !== null || !online;
 
   return (
-    <section className="rounded-xl bg-sub-alt/40 p-4 sm:p-5" data-testid="reminder-card">
+    <section className="panel" data-testid="reminder-card">
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold text-main">
           <Icon name="calendar" size={18} motion="enter" /> ዕለታዊ ማስታወሻ
