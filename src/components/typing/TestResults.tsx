@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { SpeedChart } from './SpeedChart';
 import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
 import type { TestSettings, TypingResult } from '@/lib/typing/types';
 import { Icon } from '@/components/icons/Icon';
 import { NoticeText, type Notice } from '@/components/ui/NoticeText';
+import { cardChips, ShareImageButton, SITE_HOST } from '@/components/share/ShareImageButton';
 
 export function settingsLabel(settings: TestSettings): string {
   return [
@@ -57,6 +58,18 @@ export function performanceMessage(wpm: number, accuracy: number): string {
 export function TestResults({ result, kindLabel, notice, actions, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
   const isNewBest = !rejected && previousBest !== null && wpm > previousBest;
+  const accuracyText = `${Math.round(result.accuracy)}%`;
+  const getCardData = useCallback(
+    () => ({
+      headline: kindLabel,
+      highlight: isNewBest ? 'አዲስ የግል ክብረ ወሰን' : undefined,
+      main: { value: String(wpm), label: 'ቃላት በደቂቃ' },
+      second: { value: accuracyText, label: 'ትክክለኛነት' },
+      chips: cardChips(),
+      url: SITE_HOST,
+    }),
+    [kindLabel, isNewBest, wpm, accuracyText],
+  );
   const isFirst = previousBest === null;
   const seconds = Math.round(result.elapsedMs / 1000);
   const testKind = kindLabel;
@@ -139,6 +152,7 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
           </button>
         )}
         {actions}
+        {!rejected && <ShareImageButton getData={getCardData} />}
       </div>
       <p className="mt-4 text-center text-xs text-sub">
         {onNext ? (

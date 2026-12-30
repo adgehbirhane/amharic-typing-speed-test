@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Pause, Play } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
@@ -11,6 +11,7 @@ import type { Difficulty, Language } from '@/lib/typing/types';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { Icon } from '@/components/icons/Icon';
 import { NoticeText, type Notice } from '@/components/ui/NoticeText';
+import { cardChips, ShareImageButton, SITE_HOST } from '@/components/share/ShareImageButton';
 
 export interface GameSummary {
   score: number;
@@ -67,6 +68,8 @@ export function GameShell({
   // Escape pauses and resumes; Enter starts from the start and end screens.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // An open dialog (such as the share preview) has the keyboard to itself.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === 'Escape') {
         if (status === 'playing' || status === 'countdown') onPause();
         else if (status === 'paused') onResume();
@@ -162,7 +165,7 @@ export function GameShell({
                 </button>
               </div>
             )}
-            {status === 'over' && summary && <GameOver summary={summary} onStart={onStart} />}
+            {status === 'over' && summary && <GameOver summary={summary} onStart={onStart} title={game.title} />}
           </div>
         )}
       </div>
@@ -172,7 +175,19 @@ export function GameShell({
   );
 }
 
-function GameOver({ summary, onStart }: { summary: GameSummary; onStart: () => void }) {
+function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: () => void; title: string }) {
+  const { score, wpm, isNewBest } = summary;
+  const getCardData = useCallback(
+    () => ({
+      headline: title,
+      highlight: isNewBest ? 'አዲስ ምርጥ ውጤት' : undefined,
+      main: { value: String(score), label: 'ነጥብ' },
+      second: { value: String(Math.round(wpm)), label: 'ቃላት በደቂቃ' },
+      chips: cardChips(),
+      url: SITE_HOST,
+    }),
+    [title, score, wpm, isNewBest],
+  );
   return (
     <div className="w-full max-w-lg text-center" data-testid="game-over" aria-live="polite">
       {summary.isNewBest ? (
@@ -230,6 +245,7 @@ function GameOver({ summary, onStart }: { summary: GameSummary; onStart: () => v
         <Link href="/games" className="btn-secondary">
           ሌላ ጨዋታ
         </Link>
+        {summary.score > 0 && <ShareImageButton getData={getCardData} fileName="typeamharic-game.png" />}
       </div>
     </div>
   );
