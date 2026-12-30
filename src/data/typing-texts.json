@@ -4,7 +4,7 @@
       "easy": [
         {
           "id": "am_time_easy_1",
-          "text": "ሰላም ነው። ዛሬ ቆንሮ ቀን ነው። ወደ ቤት እሄዳለሁ። ከዚያ ምግብ እበላለሁ። ከዚያም እተኛለሁ። ጥሩ ቀን ነበር። ነገ ደግሞ ወደ ስራ እሄዳለሁ። ጓደኞቼን እወዳለሁ። ቤተሰቤንም እወዳለሁ። ኢትዮጵያ ቆንሮ ሀገር ናት።",
+          "text": "ሰላም ነው። ዛሬ ቆንጆ ቀን ነው። ወደ ቤት እሄዳለሁ። ከዚያ ምግብ እበላለሁ። ከዚያም እተኛለሁ። ጥሩ ቀን ነበር። ነገ ደግሞ ወደ ስራ እሄዳለሁ። ጓደኞቼን እወዳለሁ። ቤተሰቤንም እወዳለሁ። ኢትዮጵያ ቆንጆ ሀገር ናት።",
           "difficulty": "easy",
           "category": "daily_life",
           "language": "amharic"
@@ -22,6 +22,20 @@
           "difficulty": "easy",
           "category": "geography",
           "language": "amharic"
+        },
+        {
+          "id": "am_time_easy_4",
+          "text": "ልጆች በትምህርት ቤት ይማራሉ። መምህሩ መጽሐፍ ያነባል። ተማሪዎቹ በጥሞና ያዳምጣሉ። ከትምህርት በኋላ ኳስ ይጫወታሉ። ማታ ወደ ቤታቸው ይመለሳሉ። እናታቸው እራት ታዘጋጃለች።",
+          "difficulty": "easy",
+          "category": "school",
+          "language": "amharic"
+        },
+        {
+          "id": "am_time_easy_5",
+          "text": "ቡና የኢትዮጵያ ባህል ነው። ቤተሰብ እና ጎረቤቶች አብረው ቡና ይጠጣሉ። ቡናው ሦስት ጊዜ ይፈላል። የመጀመሪያው አቦል ይባላል። ሁለተኛው ቶና ሦስተኛው በረካ ይባላል።",
+          "difficulty": "easy",
+          "category": "culture",
+          "language": "amharic"
         }
       ],
       "medium": [
@@ -38,6 +52,20 @@
           "difficulty": "medium",
           "category": "technology",
           "language": "amharic"
+        },
+        {
+          "id": "am_time_medium_3",
+          "text": "ዓባይ ወንዝ ከጣና ሐይቅ ይነሳል። ወንዙ ረጅም ጉዞ አድርጎ ወደ ሱዳን እና ግብፅ ይፈሳል። በመንገዱ ላይ የጢስ ዓባይ ፏፏቴ ይገኛል። ይህ ፏፏቴ ብዙ ጎብኚዎችን ይስባል።",
+          "difficulty": "medium",
+          "category": "geography",
+          "language": "amharic"
+        },
+        {
+          "id": "am_time_medium_4",
+          "text": "ጤናማ ለመሆን በየቀኑ የአካል እንቅስቃሴ ማድረግ ያስፈልጋል። በቂ ውሃ መጠጣት እና በቂ እንቅልፍ መተኛትም ጠቃሚ ነው። አትክልት እና ፍራፍሬ መመገብ ሰውነትን ያጠነክራል።",
+          "difficulty": "medium",
+          "category": "health",
+          "language": "amharic"
         }
       ],
       "hard": [
@@ -46,6 +74,13 @@
           "text": "የኢትዮጵያ ፌዴራላዊ ዲሞክራሲያዊ ሪፐብሊክ፣ በአፍሪካ ቀንድ የምትገኝ ሀገር ናት። በዚህ ሀገር ውስጥ ከ80 በላይ የሚሆኑ ብሔሮች እና ብሔረሰቦች ይኖራሉ። እያንዳንዳቸው የራሳቸው ቋንቋ፣ ባህል፣ እና ወግ አላቸው። ይህ ልዩነት የሀገሪቱን ሀብት ይመሰርታል። ሆኖም ግን፣ ይህንን ልዩነት በአንድነት ማሰባሰብ ትልቅ ፈተና ነው።",
           "difficulty": "hard",
           "category": "politics",
+          "language": "amharic"
+        },
+        {
+          "id": "am_time_hard_2",
+          "text": "የላሊበላ ውቅር አብያተ ክርስቲያናት ከአንድ ወጥ አለት ተፈልፍለው የተሠሩ ናቸው። እነዚህ ድንቅ ሥራዎች በዓለም ቅርስነት ተመዝግበዋል። በየዓመቱ በርካታ ምዕመናን እና ጎብኚዎች ወደ ስፍራው ይጓዛሉ።",
+          "difficulty": "hard",
+          "category": "history",
           "language": "amharic"
         }
       ]
@@ -72,7 +107,7 @@
       "hard": [
         {
           "id": "am_words_hard_1",
-          "text": "ዲሞክራሲ ሕገ መንግሥት ፓርላማ ሚኒስቴር አምባሳደር ኮንሱል ዲፕሎማሲ ኢኮኖሚ ኢንቨስትመንት ኢንዱስትሪ አግሪካልቸር ቴክኖሎጂ ሳይንስ ፊዚክስ ኬሚስትሪ ባዮሎጂ ማቴማቲክስ ጂኦግራፊ ሂስቶሪ ፍልስፍና ሳይኮሎጂ ሶሲዮሎጂ አንትሮፖሎጂ",
+          "text": "ዲሞክራሲ ሕገ መንግሥት ፓርላማ ሚኒስቴር አምባሳደር ኮንሱል ዲፕሎማሲ ኢኮኖሚ ኢንቨስትመንት ኢንዱስትሪ ግብርና ቴክኖሎጂ ሳይንስ ፊዚክስ ኬሚስትሪ ባዮሎጂ ሂሳብ ጂኦግራፊ ታሪክ ፍልስፍና ሳይኮሎጂ ሶሲዮሎጂ አንትሮፖሎጂ",
           "difficulty": "hard",
           "category": "academic",
           "language": "amharic"
@@ -146,6 +181,13 @@
           "difficulty": "medium",
           "category": "technology",
           "language": "english"
+        },
+        {
+          "id": "en_time_medium_2",
+          "text": "Practice is the fastest way to improve. Type a little every day, keep your eyes on the screen, and let your fingers find the keys on their own. Accuracy comes first, because speed grows naturally once your hands stop making mistakes.",
+          "difficulty": "medium",
+          "category": "practice",
+          "language": "english"
         }
       ],
       "hard": [
@@ -154,6 +196,13 @@
           "text": "The philosophical implications of artificial intelligence extend far beyond mere technological advancement; they challenge our fundamental understanding of consciousness, creativity, and what it means to be human in an increasingly automated world.",
           "difficulty": "hard",
           "category": "philosophy",
+          "language": "english"
+        },
+        {
+          "id": "en_time_hard_2",
+          "text": "Ethiopia's highlands, rising above two thousand meters, shaped a distinct civilization: Aksum minted coins, carved towering stelae, and traded across the Red Sea. Centuries later, Lalibela's rock-hewn churches revealed equally remarkable craftsmanship.",
+          "difficulty": "hard",
+          "category": "history",
           "language": "english"
         }
       ]

@@ -1,45 +1,49 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
+import type { Metadata } from 'next';
+import localFont from 'next/font/local';
+import './globals.css';
+import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
 
 const abyssinicaSIL = localFont({
-  src: "../../public/fonts/AbyssinicaSIL-Regular.ttf",
-  variable: "--font-amharic",
-  display: "swap",
+  src: '../../public/fonts/AbyssinicaSIL-Regular.ttf',
+  variable: '--font-amharic',
+  display: 'swap',
 });
 
 const notoSansEthiopic = localFont({
-  src: "../../public/fonts/NotoSansEthiopic-VariableFont.ttf",
-  variable: "--font-ethiopic",
-  display: "swap",
+  src: '../../public/fonts/NotoSansEthiopic-VariableFont.ttf',
+  variable: '--font-ethiopic',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: "አማርኛን እንጻፍ",
-  description: "Practice your Amharic typing skills and improve your speed and accuracy with authentic Amharic text samples.",
-  keywords: "amharic, typing, test, speed, accuracy, ethiopian, language",
+  metadataBase: new URL('https://typeamharic.netlify.app'),
+  title: {
+    default: 'አማርኛን እንጻፍ · Amharic Typing Test',
+    template: '%s · አማርኛን እንጻፍ',
+  },
+  description:
+    'Free Amharic typing speed test. Measure your words per minute and accuracy in Amharic or English, and practise with typing games.',
+  keywords: ['amharic typing test', 'amharic typing', 'የአማርኛ መተየብ', 'typing speed', 'wpm', 'ethiopia', 'fidel'],
+  openGraph: {
+    title: 'አማርኛን እንጻፍ · Amharic Typing Test',
+    description: 'Measure and improve your Amharic typing speed.',
+    type: 'website',
+  },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${abyssinicaSIL.variable} ${notoSansEthiopic.variable} antialiased`}
-        suppressHydrationWarning
-      >
+    <html lang="am" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className={`${abyssinicaSIL.variable} ${notoSansEthiopic.variable} antialiased`}>
         <ThemeProvider>
-          <div className="min-h-screen flex flex-col">
+          <div className="flex min-h-screen flex-col">
             <Header />
-            <main className="flex-1">
-              {children}
-            </main>
+            <main className="flex-1">{children}</main>
             <Footer />
           </div>
         </ThemeProvider>

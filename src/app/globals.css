@@ -15,6 +15,9 @@
   --error-extra-color: #dc2626;
   --colorful-error-color: #ef4444;
   --colorful-error-extra-color: #dc2626;
+  --success-color: #16a34a;
+  --typing-line-height: 2.6rem;
+  color-scheme: light;
 }
 
 [data-theme="dark"] {
@@ -29,264 +32,268 @@
   --error-extra-color: #7e2a33;
   --colorful-error-color: #ca4754;
   --colorful-error-extra-color: #7e2a33;
-}
-
-[data-theme="light"] {
-  /* Light theme (MonkeyType inspired) */
-  --bg-color: #f5f5f5;
-  --main-color: #646669;
-  --caret-color: #646669;
-  --sub-color: #9ca3af;
-  --sub-alt-color: #e5e7eb;
-  --text-color: #1f2937;
-  --error-color: #ef4444;
-  --error-extra-color: #dc2626;
-  --colorful-error-color: #ef4444;
-  --colorful-error-extra-color: #dc2626;
+  --success-color: #4ade80;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--bg-color);
   --color-foreground: var(--text-color);
+  --color-bg: var(--bg-color);
+  --color-main: var(--main-color);
+  --color-sub: var(--sub-color);
+  --color-sub-alt: var(--sub-alt-color);
+  --color-text: var(--text-color);
+  --color-error: var(--error-color);
+  --color-success: var(--success-color);
   --font-sans: var(--font-ethiopic);
   --font-mono: var(--font-amharic);
 }
 
-/* Global Styles */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  font-size: 16px;
-  scroll-behavior: smooth;
-}
-
-body {
-  background: var(--bg-color);
-  color: var(--text-color);
-  font-family: var(--font-ethiopic), var(--font-amharic), monospace;
-  font-weight: 400;
-  line-height: 1.6;
-  transition: all 0.125s ease;
-  overflow-x: hidden;
-}
-
-/* Amharic text styling */
-.amharic-text {
-  font-family: var(--font-amharic), var(--font-ethiopic), monospace;
-  font-feature-settings: "liga" 1, "calt" 1;
-  text-rendering: optimizeLegibility;
-}
-
-/* MonkeyType-inspired Typography */
-.typing-text {
-  font-family: var(--font-amharic), var(--font-ethiopic), monospace;
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: 0.05em;
-  font-weight: 400;
-  color: var(--sub-color);
-  transition: all 0.125s ease;
-  user-select: none;
-  position: relative;
-  max-width: 100%;
-  overflow-wrap: break-word;
-  text-align: left;
-}
-
-/* Character States - MonkeyType Style */
-.char {
-  display: inline-block;
-  position: relative;
-  transition: all 0.125s ease;
-}
-
-.char.correct {
-  color: var(--text-color);
-}
-
-.char.incorrect {
-  color: var(--error-color);
-  background-color: transparent;
-}
-
-.char.extra {
-  color: var(--error-extra-color);
-  background-color: var(--error-color);
-  border-radius: 2px;
-}
-
-.char.missing {
-  background-color: var(--error-color);
-  border-radius: 2px;
-  opacity: 0.8;
-}
-
-.char.current {
-  animation: blink 1s infinite;
-}
-
-/* Caret Animation */
-.caret {
-  display: inline-block;
-  width: 2px;
-  height: 1.8rem;
-  background-color: var(--caret-color);
-  animation: blink 1s infinite;
-  margin-left: 1px;
-  border-radius: 1px;
-  vertical-align: bottom;
-  animation: blink 1s steps(2, start) infinite;
-}
-
-/* Animations */
-@keyframes blink {
-
-  0%,
-  50% {
-    opacity: 1;
+@layer base {
+  /* Global Styles */
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
   }
 
-  51%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out;
-}
-
-/* MonkeyType-inspired UI Components */
-.config-button {
-  background: transparent;
-  border: none;
-  color: var(--sub-color);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 1rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  transition: all 0.125s ease;
-  position: relative;
-}
-
-.config-button:hover {
-  color: var(--text-color);
-}
-
-.config-button.active {
-  color: var(--main-color);
-}
-
-.config-button.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  height: 2px;
-  background-color: var(--main-color);
-  border-radius: 1px;
-}
-
-/* Test Results */
-.result-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  text-align: center;
-}
-
-.result-value {
-  font-size: 3rem;
-  font-weight: 600;
-  color: var(--main-color);
-  line-height: 1;
-}
-
-.result-label {
-  font-size: 0.875rem;
-  color: var(--sub-color);
-  text-transform: lowercase;
-  letter-spacing: 0.05em;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--sub-alt-color);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--sub-color);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--main-color);
-}
-
-/* Focus Styles */
-button:focus,
-input:focus,
-textarea:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--main-color);
-  border-radius: 0.25rem;
-}
-
-/* Utility Classes */
-.text-main {
-  color: var(--main-color);
-}
-
-.text-sub {
-  color: var(--sub-color);
-}
-
-.text-error {
-  color: var(--error-color);
-}
-
-.bg-sub-alt {
-  background-color: var(--sub-alt-color);
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
-  .typing-text {
-    font-size: 1.25rem;
+  body {
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-family: var(--font-ethiopic), var(--font-amharic), sans-serif;
+    font-weight: 400;
     line-height: 1.6;
-  }
-
-  .result-value {
-    font-size: 1.5rem;
-  }
-
-  .config-button {
-    font-size: 0.875rem;
-    padding: 0.375rem 0.75rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    overflow-x: hidden;
   }
 }
 
+/* Component classes live in a layer so Tailwind utilities can override them. */
+@layer components {
+  /* Amharic text styling */
+  .amharic-text {
+    font-family: var(--font-amharic), var(--font-ethiopic), monospace;
+    font-feature-settings: "liga" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Typing passage */
+  .typing-text {
+    font-family: var(--font-amharic), var(--font-ethiopic), monospace;
+    font-size: 1.75rem;
+    line-height: var(--typing-line-height);
+    letter-spacing: 0.02em;
+    color: var(--sub-color);
+    user-select: none;
+    overflow-wrap: normal;
+    text-align: left;
+  }
+
+  .typing-text .word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+
+  .char {
+    transition: color 0.08s ease;
+  }
+
+  .char.correct {
+    color: var(--text-color);
+  }
+
+  .char.incorrect {
+    color: var(--error-color);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .char.space.incorrect {
+    background-color: color-mix(in srgb, var(--error-color) 35%, transparent);
+    text-decoration: none;
+    border-radius: 2px;
+  }
+
+  .char.pending {
+    color: var(--main-color);
+  }
+
+  /* Smooth caret, positioned by TypingArea */
+  .caret {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2px;
+    border-radius: 1px;
+    background-color: var(--caret-color);
+    transition: transform 0.09s ease-out;
+    pointer-events: none;
+  }
+
+  .caret.caret-idle {
+    animation: blink 1s steps(2, start) infinite;
+  }
+
+  .typing-input {
+    font-size: 16px; /* stops iOS from zooming in on focus */
+    caret-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .caret {
+      transition: none;
+    }
+  }
+
+  /* Animations */
+  @keyframes blink {
+
+    0%,
+    50% {
+      opacity: 1;
+    }
+
+    51%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+
+  /* MonkeyType-inspired UI Components */
+  .config-button {
+    background: transparent;
+    border: none;
+    color: var(--sub-color);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    transition: all 0.125s ease;
+    position: relative;
+  }
+
+  .config-button:hover {
+    color: var(--text-color);
+  }
+
+  .config-button.active {
+    color: var(--main-color);
+  }
+
+  .config-button.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 2px;
+    background-color: var(--main-color);
+    border-radius: 1px;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--sub-alt-color);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--sub-color);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--main-color);
+  }
+
+  /* Focus styles: only for keyboard users */
+  a:focus-visible,
+  button:focus-visible,
+  input:not(.typing-input):focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--main-color);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+
+  /* Responsive Design */
+  @media (max-width: 768px) {
+    :root {
+      --typing-line-height: 2.1rem;
+    }
+
+    .typing-text {
+      font-size: 1.35rem;
+    }
+
+
+    .config-button {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+    }
+  }
+
+
+  /* Buttons */
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.6rem;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-primary {
+    background-color: var(--main-color);
+    color: var(--bg-color);
+  }
+
+  .btn-primary:hover {
+    opacity: 0.85;
+  }
+
+  .btn-secondary {
+    background-color: var(--sub-alt-color);
+    color: var(--text-color);
+  }
+
+  .btn-secondary:hover {
+    background-color: color-mix(in srgb, var(--sub-alt-color) 70%, var(--main-color));
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 0 0.35rem;
+    border-radius: 0.25rem;
+    background-color: var(--sub-alt-color);
+    color: var(--text-color);
+    font-family: ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+}

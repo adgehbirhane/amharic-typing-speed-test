@@ -1,8 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark';
+export type Theme = 'light' | 'dark';
+
+export const THEME_STORAGE_KEY = 'amharic-typing-theme';
 
 interface ThemeContextType {
   theme: Theme;
@@ -19,44 +21,33 @@ export function useTheme() {
   return context;
 }
 
-interface ThemeProviderProps {
-  children: React.ReactNode;
-}
+/**
+ * Runs before the page paints (see layout.tsx) so the saved or system theme is
+ * applied immediately, without a flash of the wrong colours.
+ */
+export const themeInitScript = `(function(){try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
 
-export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>('dark'); // Default to dark like MonkeyType
-  const [mounted, setMounted] = useState(false);
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setTheme] = useState<Theme>('dark');
 
+  // Pick up whatever the init script applied.
   useEffect(() => {
-    setMounted(true);
-    
-    // Check for saved theme preference or default to dark
-    const savedTheme = localStorage.getItem('amharic-typing-theme') as Theme;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    } else {
-      // Check system preference
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setTheme(prefersDark ? 'dark' : 'light');
-    }
+    const current = document.documentElement.getAttribute('data-theme');
+    if (current === 'light' || current === 'dark') setTheme(current);
   }, []);
 
-  useEffect(() => {
-    if (mounted) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('amharic-typing-theme', theme);
-    }
-  }, [theme, mounted]);
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: Theme = prev === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore: storage blocked
+      }
+      return next;
+    });
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      <div data-theme={mounted ? theme : 'dark'}>
-        {children}
-      </div>
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
 }
