@@ -7,7 +7,9 @@ the on-device version.
 
 | Feature | Needs |
 | --- | --- |
-| Daily reminder notifications | Supabase + VAPID keys + the `send-reminders` function |
+| Shared daily challenge leaderboard | Supabase (steps 1, 2 and 4) |
+| Live races (quick races and private rooms) | Supabase (steps 1 and 2) |
+| Daily reminder notifications | Supabase + VAPID keys + the `send-reminders` function (steps 1, 2 and 3) |
 
 Supabase's free plan is enough for this site.
 
@@ -54,3 +56,17 @@ row-level security or reachable only through checked database functions.
 People then see a **Daily reminder** card on the Progress page, pick an hour, and get one
 notification a day at that hour in their own time zone. Turning it off removes their
 subscription from the database.
+
+## 4. Shared leaderboard
+
+In Supabase: **Authentication → Sign In / Providers**, turn on **Allow anonymous sign-ins**.
+Each browser then gets a private anonymous account, so the server keeps one official score per
+person per day (the first attempt). Scores above 250 WPM, names with links, and scores for any
+day other than today are refused by the database itself. Supabase limits how many anonymous
+sign-ins one address can make (**Authentication → Rate Limits**); lower it if you see spam.
+
+## What people see before this is set up
+
+- **/race** shows that live races are not open yet and points to the car race against the computer.
+- **/daily** keeps the personal, on-device history only.
+- The **Daily reminder** card is hidden.
