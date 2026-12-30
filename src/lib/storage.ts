@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   onboarding: 'amharic-typing-onboarding',
   achievementsSeen: 'amharic-typing-achievements-seen',
   reminder: 'amharic-typing-reminder',
+  profile: 'amharic-typing-profile',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;

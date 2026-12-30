@@ -5,6 +5,8 @@ import { Share2 } from 'lucide-react';
 import { FixedTextTest, type FinishOutcome } from '@/components/typing/FixedTextTest';
 import { challengeNumber, dailyPassage, shareText, type DailyResult } from '@/lib/daily';
 import { dailyLeaderboard, personalRank } from '@/lib/dailyLeaderboard';
+import { sharedLeaderboard } from '@/lib/sharedLeaderboard';
+import { DailyBoard } from './DailyBoard';
 import { recordPractice } from '@/lib/progress';
 import { addHistory, dayKey } from '@/lib/storage';
 import type { FinishDetails } from '@/hooks/useTypingSession';
@@ -101,6 +103,8 @@ export function DailyChallenge() {
         allowNext={false}
       />
 
+      <DailyBoard day={day} today={today} />
+
       {history.length > 0 && (
         <section className="mx-auto mt-12 max-w-xl rounded-xl bg-sub-alt/40 p-4">
           <h2 className="mb-3 font-semibold text-main">የእርስዎ ዕለታዊ ውጤቶች</h2>
@@ -117,7 +121,9 @@ export function DailyChallenge() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-sub">ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ። የጋራ ሰንጠረዥ ወደፊት ሊጨመር ይችላል።</p>
+          {!sharedLeaderboard().available && (
+            <p className="mt-3 text-xs text-sub">ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ።</p>
+          )}
         </section>
       )}
     </div>
