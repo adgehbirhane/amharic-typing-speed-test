@@ -8,7 +8,7 @@ import { useTypingSession } from '@/hooks/useTypingSession';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { gameById } from '@/lib/games/registry';
 import { getGameBests, getGameSettings, saveGameResult, saveGameSettings, type GameSettings } from '@/lib/storage';
-import { wordSpans } from '@/lib/typing/metrics';
+import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { racePassage } from '@/lib/typing/text';
 import type { Difficulty, TypingResult } from '@/lib/typing/types';
 
@@ -129,7 +129,10 @@ export function CarRace() {
       const words = wordSpans(details.text).length;
       const place = finishPlace(result.elapsedMs, racersRef.current, words);
       const wpm = Math.round(result.wpm);
-      const saved = saveGameResult('car-race', { score: wpm, wpm, accuracy: Math.round(result.accuracy) });
+      const human = isHumanResult(result);
+      const saved = human
+        ? saveGameResult('car-race', { score: wpm, wpm, accuracy: Math.round(result.accuracy) })
+        : { previousBest: getGameBests()['car-race']?.score ?? null, isNewBest: false };
       setSummary({
         score: wpm,
         wpm: result.wpm,
@@ -141,7 +144,11 @@ export function CarRace() {
           { label: 'ጊዜ', value: `${Math.round(result.elapsedMs / 1000)}ሰ` },
           { label: 'የታረሙ ስህተቶች', value: result.mistakes },
         ],
-        tip: place === 1 ? '🏆 አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።' : improvementTip(result.accuracy, result.wpm),
+        tip: !human
+          ? 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ካለ ያጥፉት።'
+          : place === 1
+            ? '🏆 አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።'
+            : improvementTip(result.accuracy, result.wpm),
       });
       setStatus('over');
     },
