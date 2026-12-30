@@ -46,3 +46,26 @@ describe('shared daily leaderboard', () => {
     expect(screen.queryByLabelText(/ስምዎ/)).toBeNull();
   });
 });
+
+describe('shared daily leaderboard states', () => {
+  it('shows a loading list, then lets the person retry after a failure', async () => {
+    let fail = true;
+    const board: SharedLeaderboard = {
+      available: true,
+      submit: async () => {},
+      top: async () => {
+        if (fail) throw new Error('down');
+        return [{ name: 'አበበ', wpm: 50, accuracy: 98, mine: false }];
+      },
+    };
+    render(<DailyBoard day="2026-12-30" today={null} board={board} />);
+    expect(screen.getByTestId('daily-board-loading')).toBeInTheDocument();
+    await act(async () => {});
+    expect(screen.getByRole('alert').textContent).toContain('መጫን አልተቻለም');
+    fail = false;
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'እንደገና ሞክር' }));
+    });
+    expect(screen.getByText('አበበ')).toBeInTheDocument();
+  });
+});
