@@ -175,3 +175,27 @@ describe('practice topics', () => {
     expect(screen.getByRole('radiogroup', { name: 'Difficulty' })).toBeInTheDocument();
   });
 });
+
+describe('mistake review', () => {
+  it('lists the words typed wrong and practises just those words', async () => {
+    const { text, input } = await setup({ mode: 'words', wordCount: 10 });
+    const words = text.split(' ');
+    // Type the first letter of the second word wrong, fix it, then finish at a human speed.
+    const firstWord = `${words[0]} `;
+    vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    type(input, firstWord);
+    type(input, `${firstWord}xy`);
+    type(input, firstWord);
+    vi.spyOn(Date, 'now').mockReturnValue(1_000_000 + 30_000);
+    type(input, text);
+    const review = await screen.findByTestId('mistake-review');
+    expect(review.textContent).toContain('1 ቃላት ስህተት ነበረባቸው');
+    fireEvent.click(within(review).getByRole('button', { name: /እነዚህን ቃላት ተለማመድ/ }));
+    const drill = await screen.findByTestId('missed-words-drill');
+    const practised = within(drill).getByText((_, el) => el?.classList.contains('typing-text') ?? false);
+    const drillWords = (practised.textContent ?? '').replace(/\u00A0/g, ' ').trim().split(' ');
+    expect(new Set(drillWords)).toEqual(new Set([words[1].replace(/[።፣]/g, '')]));
+    fireEvent.click(within(drill).getByRole('button', { name: 'ወደ ውጤቱ ተመለስ' }));
+    expect(screen.getByTestId('test-results')).toBeInTheDocument();
+  });
+});

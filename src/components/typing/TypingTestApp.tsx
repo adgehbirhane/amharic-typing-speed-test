@@ -25,6 +25,9 @@ import type { Notice } from '@/components/ui/NoticeText';
 import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
 import { RankLine } from '@/components/leaderboard/RankLine';
 import { rankedScore } from '@/lib/speedLeaderboard';
+import { MistakeReview } from './MistakeReview';
+import { FixedTextTest, type FinishOutcome } from './FixedTextTest';
+import { drillText } from '@/lib/typing/review';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -64,6 +67,9 @@ export function TypingTestApp() {
   const [previousBest, setPreviousBest] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [rejected, setRejected] = useState(false);
+  const [review, setReview] = useState<FinishDetails | null>(null);
+  /** The text of a practice round made from this test's missed words. */
+  const [drill, setDrill] = useState<string | null>(null);
   const areaRef = useRef<TypingAreaHandle>(null);
 
   useEffect(() => {
@@ -96,6 +102,7 @@ export function TypingTestApp() {
     (result: TypingResult, details: FinishDetails) => {
       const human = isHumanResult(result);
       setRejected(!human);
+      setReview(details);
       // Text that arrived in bulk is not practice: it leaves streaks and letter stats alone.
       setNotice(
         human
@@ -148,14 +155,29 @@ export function TypingTestApp() {
   }, []);
 
   const restartSame = useCallback(() => {
+    setDrill(null);
     retry();
     focusArea();
   }, [retry, focusArea]);
 
   const restartNew = useCallback(() => {
+    setDrill(null);
     next();
     focusArea();
   }, [next, focusArea]);
+
+  const onDrillFinish = useCallback(
+    (result: TypingResult, details: FinishDetails): FinishOutcome => ({
+      previousBest: null,
+      notice: recordPractice(result.elapsedMs / 1000, { language: settings.language, ...details }),
+      actions: (
+        <button type="button" className="btn-secondary" onClick={restartNew}>
+          ወደ አዲስ ፈተና
+        </button>
+      ),
+    }),
+    [settings.language, restartNew],
+  );
 
   // Focus the passage when the page opens and whenever settings change.
   useEffect(() => {
@@ -168,6 +190,8 @@ export function TypingTestApp() {
     const onKeyDown = (e: KeyboardEvent) => {
       // An open dialog (such as the share preview) has the keyboard to itself.
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      // The missed-words practice has its own keys.
+      if (drill !== null) return;
       const target = e.target as HTMLElement | null;
       const inField = target?.closest('input, textarea, select, [contenteditable="true"]');
       if (status === 'finished') {
@@ -187,7 +211,7 @@ export function TypingTestApp() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [status, restartNew, restartSame]);
+  }, [status, restartNew, restartSame, drill]);
 
   const counter = useMemo(() => {
     if (settings.mode === 'time') {
@@ -267,6 +291,26 @@ export function TypingTestApp() {
               </p>
             </div>
           </motion.div>
+        ) : session.result && drill !== null ? (
+          <motion.div key="drill" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-6" data-testid="missed-words-drill">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-text">የስህተት ቃላት ልምምድ</h2>
+                <p className="text-sm text-sub">ባለፈው ፈተና የተሳሳቷቸው ቃላት፣ እያንዳንዳቸው ሦስት ጊዜ።</p>
+              </div>
+              <button type="button" className="btn-secondary" onClick={() => setDrill(null)}>
+                ወደ ውጤቱ ተመለስ
+              </button>
+            </div>
+            <FixedTextTest
+              createText={() => drill}
+              configKey={`drill-${drill}`}
+              language={settings.language}
+              kindLabel="የስህተት ቃላት ልምምድ"
+              onFinish={onDrillFinish}
+              allowNext={false}
+            />
+          </motion.div>
         ) : session.result ? (
           <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-8">
             <TestResults
@@ -279,6 +323,14 @@ export function TypingTestApp() {
               onNext={restartNew}
               footer={<RankLine score={rejected ? null : rankedScore(settings, session.result)} />}
             />
+            {review && !rejected && (
+              <MistakeReview
+                text={review.text}
+                input={review.input}
+                mistakes={review.mistakePositions}
+                onPractice={(words) => setDrill(drillText(words))}
+              />
+            )}
           </motion.div>
         ) : null}
       </AnimatePresence>
