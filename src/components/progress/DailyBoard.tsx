@@ -26,7 +26,10 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
     let cancelled = false;
     (async () => {
       try {
-        if (today && name) await board.submit(day, { wpm: today.wpm, accuracy: today.accuracy }, name);
+        // Results saved before the board existed have no time to check, so they stay on this device.
+        if (today && name && today.elapsedMs && today.chars) {
+          await board.submit(day, { wpm: today.wpm, accuracy: today.accuracy, elapsedMs: today.elapsedMs, chars: today.chars }, name);
+        }
         const top = await board.top(day, 10);
         if (!cancelled) {
           setEntries(top);

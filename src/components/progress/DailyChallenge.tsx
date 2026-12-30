@@ -63,7 +63,9 @@ export function DailyChallenge() {
       const official = !today;
       const notice = recordPractice(result.elapsedMs / 1000, { language: 'amharic', ...details });
       addHistory({ mode: 'daily', language: 'amharic', wpm, accuracy, rawWpm: Math.round(result.rawWpm), elapsedMs: result.elapsedMs });
-      void dailyLeaderboard.submit(day, { wpm, accuracy }).then(() => refresh(day));
+      const elapsedMs = Math.round(result.elapsedMs);
+      const chars = Math.round((result.cpm * result.elapsedMs) / 60000);
+      void dailyLeaderboard.submit(day, { wpm, accuracy, elapsedMs, chars }).then(() => refresh(day));
       const shared = official ? { day, wpm, accuracy } : { day, wpm: today.wpm, accuracy: today.accuracy };
       return {
         previousBest: today ? today.bestWpm : null,
