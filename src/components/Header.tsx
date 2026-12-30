@@ -9,6 +9,7 @@ import { useTheme } from '@/components/ThemeProvider';
 
 export const NAV_LINKS = [
   { href: '/', label: 'ፈተና' },
+  { href: '/games', label: 'ጨዋታዎች' },
   { href: '/leaderboard', label: 'ውጤቶች' },
   { href: '/about', label: 'ስለ ፈተናው' },
 ];

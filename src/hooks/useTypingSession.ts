@@ -29,6 +29,8 @@ export interface TypingSessionOptions {
   configKey: string;
   /** Start on the first keystroke (default). Set false when the caller starts it, as in a race. */
   startOnType?: boolean;
+  /** Finish only when the whole text is typed correctly (the race), not just reached. */
+  requireCorrect?: boolean;
   onFinish?: (result: TypingResult, details: FinishDetails) => void;
 }
 
@@ -45,6 +47,7 @@ export function useTypingSession({
   language,
   configKey,
   startOnType = true,
+  requireCorrect = false,
   onFinish,
 }: TypingSessionOptions) {
   const [text, setText] = useState('');
@@ -199,11 +202,12 @@ export function useTypingSession({
       inputRef.current = value;
       setInput(value);
 
-      if (value.length >= target.length && !composing) {
+      const done = requireCorrect ? value === target : value.length >= target.length;
+      if (done && !composing) {
         finish(Date.now());
       }
     },
-    [finish, start, startOnType],
+    [finish, start, startOnType, requireCorrect],
   );
 
   const startedAt = startedAtRef.current;
