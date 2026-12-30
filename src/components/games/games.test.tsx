@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CarRace, correctPrefix, finishPlace, racerProgress, BOTS } from './CarRace';
 import { GamesHub } from './GamesHub';
 import { WordRain } from './WordRain';
@@ -101,8 +101,21 @@ describe('car race', () => {
     // A wrong last character does not finish the race.
     fireEvent.change(input, { target: { value: text.slice(0, -1) + 'x' } });
     expect(screen.queryByTestId('game-over')).not.toBeInTheDocument();
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
     fireEvent.change(input, { target: { value: text } });
     expect(await screen.findByTestId('game-over')).toBeInTheDocument();
     expect(getGameBests()['car-race']?.plays).toBe(1);
+  }, 20000);
+
+  it('does not save a race when the whole text arrives at once', async () => {
+    render(<CarRace />);
+    await startGame();
+    const input = screen.getByTestId('typing-input') as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const text = (document.querySelector('.typing-text')?.textContent ?? '').replace(/\u00A0/g, ' ');
+    fireEvent.change(input, { target: { value: text } });
+    expect(await screen.findByText(/አልተቀመጠም/)).toBeInTheDocument();
+    expect(getGameBests()['car-race']).toBeUndefined();
   }, 20000);
 });
