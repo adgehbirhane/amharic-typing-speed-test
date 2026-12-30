@@ -87,7 +87,7 @@ describe('daily challenge', () => {
 
     await typeAtHumanSpeed();
     expect(screen.getByText(/ይህ የዛሬው ይፋዊ ውጤትዎ ነው/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /አጋራ/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'አጋራ' })).toBeInTheDocument();
     await waitFor(async () => expect((await dailyLeaderboard.history()).length).toBe(1));
     expect(getHistory()[0].mode).toBe('daily');
 

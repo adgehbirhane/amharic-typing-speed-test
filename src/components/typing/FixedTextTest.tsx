@@ -58,6 +58,8 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
   useEffect(() => {
     if (!finished) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      // An open dialog (such as the share preview) has the keyboard to itself.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === 'Tab' && !e.shiftKey) {
         e.preventDefault();
         if (allowNext) fresh();

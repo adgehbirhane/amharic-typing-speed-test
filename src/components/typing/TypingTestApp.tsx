@@ -149,6 +149,8 @@ export function TypingTestApp() {
   // starts the next test and Escape repeats this one.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // An open dialog (such as the share preview) has the keyboard to itself.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = e.target as HTMLElement | null;
       const inField = target?.closest('input, textarea, select, [contenteditable="true"]');
       if (status === 'finished') {
