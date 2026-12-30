@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS: TestSettings = {
   wordCount: 25,
   difficulty: 'medium',
   language: 'amharic',
+  punctuation: false,
+  numbers: false,
 };
 
 /** Accept saved settings only when every value is still a valid option. */
@@ -40,6 +42,8 @@ function sanitizeSettings(saved: Partial<TestSettings>): TestSettings {
     wordCount: (WORD_OPTIONS as readonly number[]).includes(s.wordCount) ? s.wordCount : DEFAULT_SETTINGS.wordCount,
     difficulty: ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : DEFAULT_SETTINGS.difficulty,
     language: ['amharic', 'english'].includes(s.language) ? s.language : DEFAULT_SETTINGS.language,
+    punctuation: s.punctuation === true,
+    numbers: s.numbers === true,
   };
 }
 
@@ -68,8 +72,12 @@ export function TypingTestApp() {
   }, []);
 
   const createText = useCallback(
-    () => generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount),
-    [settings.mode, settings.language, settings.difficulty, settings.wordCount],
+    () =>
+      generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount, Math.random, {
+        punctuation: settings.punctuation,
+        numbers: settings.numbers,
+      }),
+    [settings.mode, settings.language, settings.difficulty, settings.wordCount, settings.punctuation, settings.numbers],
   );
   const extendText = useCallback(
     (last: string) => continuationText(settings.language, settings.difficulty, last),
@@ -247,9 +255,6 @@ export function TypingTestApp() {
               )}
               <p className="text-center text-xs text-sub">
                 <kbd className="kbd">Tab</kbd> ወይም <kbd className="kbd">Esc</kbd> አዲስ ፈተና
-                {settings.language === 'amharic' && (
-                  <span className="mt-1 block">የአማርኛ ቁልፍ ሰሌዳ (Amharic keyboard) ያብሩ</span>
-                )}
               </p>
             </div>
           </motion.div>
