@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   daily: 'amharic-typing-daily-challenge',
   options: 'amharic-typing-options',
   lessons: 'amharic-typing-lessons',
+  onboarding: 'amharic-typing-onboarding',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
