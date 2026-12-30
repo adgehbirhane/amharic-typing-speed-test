@@ -3,6 +3,8 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import type { InputOutcome } from '@/lib/games/wordGame';
 import type { Language } from '@/lib/typing/types';
+import { useAmharicKeyboard } from '@/hooks/useAmharicKeyboard';
+import { useOptions } from '@/hooks/useOptions';
 
 export interface GameInputHandle {
   focus: () => void;
@@ -36,6 +38,12 @@ export const GameInput = forwardRef<GameInputHandle, GameInputProps>(function Ga
     onTypedChange?.(outcome.value);
     if (outcome.mistake) setShake((n) => n + 1);
   };
+
+  const options = useOptions();
+  useAmharicKeyboard(inputRef, {
+    enabled: language === 'amharic' && options.builtInKeyboard && !disabled,
+    onValue: (next) => apply(onType(next, {})),
+  });
 
   useImperativeHandle(ref, () => ({
     focus: () => inputRef.current?.focus({ preventScroll: true }),

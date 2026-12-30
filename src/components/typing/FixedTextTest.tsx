@@ -8,6 +8,7 @@ import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import type { Language, TypingResult } from '@/lib/typing/types';
 import type { Notice } from '@/components/ui/NoticeText';
+import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
 
 export interface FinishOutcome {
   previousBest: number | null;
@@ -106,10 +107,11 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
         focusHint="ለመጀመር እዚህ ይጫኑ ወይም መተየብ ይጀምሩ"
         autoFocus
       />
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex justify-center gap-2">
         <button type="button" onClick={again} className="config-button" aria-label="Restart">
           <RotateCcw size={18} />
         </button>
+        {language === 'amharic' && <KeyboardLink />}
       </div>
     </div>
   );

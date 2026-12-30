@@ -20,6 +20,7 @@ import {
   type TypingResult,
 } from '@/lib/typing/types';
 import type { Notice } from '@/components/ui/NoticeText';
+import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -223,15 +224,18 @@ export function TypingTestApp() {
             />
 
             <div className="mt-8 flex flex-col items-center gap-4">
-              <button
-                type="button"
-                onClick={restartNew}
-                className="config-button flex items-center gap-2"
-                aria-label="Restart test"
-                title="Restart (Tab)"
-              >
-                <RotateCcw size={18} />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={restartNew}
+                  className="config-button flex items-center gap-2"
+                  aria-label="Restart test"
+                  title="Restart (Tab)"
+                >
+                  <RotateCcw size={18} />
+                </button>
+                {settings.language === 'amharic' && <KeyboardLink />}
+              </div>
               {settings.mode === 'zen' && running && (
                 <button type="button" onClick={session.finish} className="btn-secondary text-sm">
                   ጨርስ

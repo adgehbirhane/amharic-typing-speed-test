@@ -2,6 +2,9 @@
 
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { charStatuses } from '@/lib/typing/metrics';
+import { useAmharicKeyboard } from '@/hooks/useAmharicKeyboard';
+import { useOptions } from '@/hooks/useOptions';
+import { KeyHint } from './KeyHint';
 import type { Language } from '@/lib/typing/types';
 
 export interface TypingAreaHandle {
@@ -45,6 +48,13 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const composingRef = useRef(false);
   const [focused, setFocused] = useState(false);
+  const options = useOptions();
+  const amharic = language === 'amharic';
+
+  useAmharicKeyboard(inputRef, {
+    enabled: amharic && options.builtInKeyboard && !disabled,
+    onValue: (value) => onInput(value, false),
+  });
 
   useImperativeHandle(ref, () => ({
     focus: () => inputRef.current?.focus({ preventScroll: true }),
@@ -57,6 +67,9 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
   }, []);
 
   const statuses = useMemo(() => charStatuses(text, input), [text, input]);
+  // The letter being typed: the last one while it is still being built (ስ on the way to ሰ), else the next.
+  const hintIndex = input.length > 0 && statuses[input.length - 1] === 'pending' ? input.length - 1 : input.length;
+  const showHint = amharic && options.keyHints && !disabled && hintIndex < text.length;
 
   // Group each word with the space after it, so lines wrap between words
   // (never inside one) and no line starts with a space.
@@ -189,6 +202,11 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
         enterKeyHint="next"
         data-testid="typing-input"
       />
+      {showHint && (
+        <div className="mt-3 flex h-8 items-center justify-center text-sm text-sub" aria-live="off" data-testid="key-hint">
+          <KeyHint char={text[hintIndex]} />
+        </div>
+      )}
     </div>
   );
 });
