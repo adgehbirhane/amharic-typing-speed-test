@@ -25,6 +25,7 @@ import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/la
 import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icon } from '@/components/icons/Icon';
+import { AchievementsSection } from '@/components/achievements/AchievementsSection';
 
 export function describeTest(entry: HistoryEntry): string {
   const parts: string[] = [];
@@ -250,6 +251,8 @@ export function ProgressDashboard() {
         />
         <Big label="የተጠናቀቁ ፈተናዎች" value={history.length} sub={`በአጠቃላይ ${formatDuration(summary.totalSeconds)}`} />
       </div>
+
+      <AchievementsSection />
 
       <Card title="የዛሬ ግብ">
         <div className="flex flex-wrap items-center gap-4">

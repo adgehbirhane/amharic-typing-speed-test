@@ -595,3 +595,15 @@
     }
   }
 }
+
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .toast-in {
+      animation: toast-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+  }
+  @keyframes toast-in {
+    from { transform: translateY(16px) scale(0.96); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+}

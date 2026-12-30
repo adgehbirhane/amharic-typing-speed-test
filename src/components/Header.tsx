@@ -9,6 +9,7 @@ import { useTheme } from '@/components/ThemeProvider';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
 import { Icon } from '@/components/icons/Icon';
+import { LevelPill } from '@/components/achievements/LevelPill';
 
 function readStreak() {
   return currentStreak(getActivity());
@@ -60,6 +61,7 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-1">
+            <LevelPill />
             {streak > 0 && (
               <Link href="/progress" className="config-button flex items-center gap-1 px-2" title="ተከታታይ የልምምድ ቀናት" aria-label={`${streak} day streak`}>
                 <Icon name="flame" size={16} motion="enter loop" className="text-main" />
