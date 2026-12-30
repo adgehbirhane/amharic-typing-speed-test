@@ -169,9 +169,13 @@ export function CarRace() {
     saveGameSettings(next);
   };
 
+  const statusRef = useRef(status);
+  statusRef.current = status;
+
   const begin = useCallback(() => {
     setSummary(null);
-    setRaceKey((k) => k + 1);
+    // Keep the passage the player has already seen; a new one only for the next race.
+    if (statusRef.current === 'over') setRaceKey((k) => k + 1);
     setGhostWpm(getGameBests()['car-race']?.wpm ?? null);
     setCountdown(COUNTDOWN);
     setStatus('countdown');

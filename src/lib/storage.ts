@@ -107,7 +107,8 @@ export function saveGameResult(
   const isNewBest = !previous || result.score > previous.score;
   bests[gameId] = isNewBest ? { ...result, timestamp: at, plays } : { ...previous, plays };
   write(STORAGE_KEYS.gameBests, bests);
-  return { previousBest: previous ? previous.score : null, isNewBest: isNewBest && result.score > 0 };
+  // The first game sets a score but is not celebrated as beating anything.
+  return { previousBest: previous ? previous.score : null, isNewBest: previous !== undefined && result.score > previous.score };
 }
 
 export interface GameSettings {
