@@ -18,6 +18,9 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Supabase Edge Functions run on Deno, not in the Next.js build.
+      "supabase/functions/**",
+      "public/sw.js",
     ],
   },
 ];
