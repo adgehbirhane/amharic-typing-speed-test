@@ -5,6 +5,7 @@ import { HudItem, TargetWord, WordGamePlayer, type FieldProps } from './WordGame
 import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
+import { Icon } from '@/components/icons/Icon';
 
 const LANES = 5;
 export const BALLOON_SECONDS = 60;
@@ -66,7 +67,9 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
             className="pointer-events-none absolute"
             style={{ left: `${balloonX(e.target.lane, e.target.id, state.elapsed)}%`, top: `calc(${1 - e.target.progress} * 100%)` }}
           >
-            <span className="effect-pop absolute text-3xl">💥</span>
+            <span className="effect-pop absolute text-main">
+              <Icon name="burst" size={36} motion="none" />
+            </span>
             <span className="effect-points absolute font-bold text-success">+{e.points}</span>
           </div>
         ))}

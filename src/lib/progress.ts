@@ -7,6 +7,7 @@ import {
   recordCharStats,
 } from '@/lib/storage';
 import type { Language } from '@/lib/typing/types';
+import type { Notice } from '@/components/ui/NoticeText';
 
 /**
  * Records practice time (and, for typing tests, which letters were missed),
@@ -18,7 +19,7 @@ export function recordPractice(
   seconds: number,
   typed?: { language: Language; text: string; input: string; mistakePositions: ReadonlySet<number> },
   now = new Date(),
-): string | null {
+): Notice | null {
   if (typed) recordCharStats(typed.language, typed.text, typed.input, typed.mistakePositions);
 
   const before = getActivity();
@@ -32,11 +33,11 @@ export function recordPractice(
   const afterToday = after[today] ?? 0;
 
   if (beforeToday < goalSeconds && afterToday >= goalSeconds) {
-    return `🎯 የዛሬውን ${getDailyGoalMinutes()} ደቂቃ ግብዎን አሳኩ!`;
+    return { icon: 'target', text: `የዛሬውን ${getDailyGoalMinutes()} ደቂቃ ግብዎን አሳኩ!` };
   }
   if (!hadToday && afterToday > 0) {
     const streak = currentStreak(after, now);
-    if (streak >= 2) return `🔥 ${streak} ቀን በተከታታይ! ነገም ይቀጥሉ።`;
+    if (streak >= 2) return { icon: 'flame', text: `${streak} ቀን በተከታታይ! ነገም ይቀጥሉ።` };
   }
   return null;
 }

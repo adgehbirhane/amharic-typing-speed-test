@@ -360,3 +360,238 @@
     }
   }
 }
+
+/* Animated line icons (src/components/icons/Icon.tsx). Everything moves only when the
+   person has not asked their system to reduce motion; otherwise icons are simply drawn. */
+@layer components {
+  .ai {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: -0.15em;
+    overflow: visible;
+    transform-box: fill-box;
+  }
+  .ai .ai-s {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* enter: each line draws itself in, one after another */
+    .ai[data-motion~='enter'] .ai-s {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: ai-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+      animation-delay: calc(var(--i, 0) * 70ms);
+    }
+
+    /* loop and hover share one animation per icon */
+    .ai-flame[data-motion~='loop'],
+    .icon-trigger:hover .ai-flame[data-motion~='hover'],
+    .ai-flame[data-motion~='hover']:hover {
+      transform-origin: 50% 90%;
+      animation: ai-flicker 1.6s ease-in-out infinite;
+    }
+
+    .ai-target[data-motion~='loop'] .ai-ring,
+    .icon-trigger:hover .ai-target[data-motion~='hover'] .ai-ring {
+      animation: ai-ring 2.4s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * 0.25s);
+    }
+
+    .ai-trophy[data-motion~='loop'],
+    .icon-trigger:hover .ai-trophy[data-motion~='hover'] {
+      transform-origin: 50% 100%;
+      animation: ai-bounce 1.8s ease-in-out infinite;
+    }
+
+    .ai-party[data-motion~='enter'] .ai-spark,
+    .ai-party[data-motion~='loop'] .ai-spark {
+      animation:
+        ai-draw 0.4s ease-out forwards,
+        ai-spark 1.2s ease-out 0.3s both;
+      animation-delay: calc(var(--i, 0) * 60ms), calc(0.3s + var(--i, 0) * 60ms);
+    }
+    .ai-party[data-motion~='enter'],
+    .ai-party[data-motion~='loop'] {
+      animation: ai-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .ai-car[data-motion~='loop'],
+    .icon-trigger:hover .ai-car[data-motion~='hover'] {
+      animation: ai-drive 0.9s ease-in-out infinite;
+    }
+
+    .ai-rain[data-motion~='loop'] .ai-drop,
+    .icon-trigger:hover .ai-rain[data-motion~='hover'] .ai-drop {
+      stroke-dasharray: 0.45 0.55;
+      animation: ai-fall 0.9s linear infinite;
+      animation-delay: calc(var(--i, 0) * -0.3s);
+    }
+
+    .ai-balloon[data-motion~='loop'],
+    .icon-trigger:hover .ai-balloon[data-motion~='hover'] {
+      transform-origin: 50% 100%;
+      animation: ai-float 2.6s ease-in-out infinite;
+    }
+
+    .ai-castle[data-motion~='loop'],
+    .icon-trigger:hover .ai-castle[data-motion~='hover'] {
+      transform-origin: 50% 100%;
+      animation: ai-rise 1.6s ease-in-out infinite;
+    }
+
+    .ai-heart[data-motion~='loop'],
+    .icon-trigger:hover .ai-heart[data-motion~='hover'] {
+      animation: ai-beat 1.2s ease-in-out infinite;
+    }
+
+    .ai-swords[data-motion~='loop'],
+    .icon-trigger:hover .ai-swords[data-motion~='hover'] {
+      animation: ai-clash 0.8s ease-in-out infinite;
+    }
+
+    .ai-shield[data-motion~='loop'],
+    .icon-trigger:hover .ai-shield[data-motion~='hover'] {
+      animation: ai-beat 1.8s ease-in-out infinite;
+    }
+
+    .ai-star[data-motion~='loop'],
+    .icon-trigger:hover .ai-star[data-motion~='hover'] {
+      animation: ai-twinkle 1.6s ease-in-out infinite;
+    }
+
+    .ai-droplet[data-motion~='loop'],
+    .icon-trigger:hover .ai-droplet[data-motion~='hover'] {
+      transform-origin: 50% 0%;
+      animation: ai-drip 1.4s ease-in-out infinite;
+    }
+
+    .ai-zap[data-motion~='loop'],
+    .icon-trigger:hover .ai-zap[data-motion~='hover'] {
+      animation: ai-flash 1.2s ease-in-out infinite;
+    }
+
+    .ai-burst[data-motion~='enter'] {
+      animation: ai-burst 0.5s ease-out forwards;
+    }
+
+    .ai-trend[data-motion~='hover']:hover .ai-s,
+    .icon-trigger:hover .ai-trend[data-motion~='hover'] .ai-s,
+    .icon-trigger:hover .ai-calendar[data-motion~='hover'] .ai-s,
+    .icon-trigger:hover .ai-keyboard[data-motion~='hover'] .ai-s {
+      stroke-dasharray: 1;
+      animation: ai-redraw 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+      animation-delay: calc(var(--i, 0) * 40ms);
+    }
+  }
+
+  @keyframes ai-draw {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes ai-redraw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes ai-flicker {
+    0%, 100% { transform: scale(1, 1) skewX(0deg); }
+    25% { transform: scale(0.97, 1.06) skewX(-2deg); }
+    50% { transform: scale(1.02, 0.97) skewX(1deg); }
+    75% { transform: scale(0.98, 1.04) skewX(2deg); }
+  }
+  @keyframes ai-ring {
+    0%, 60%, 100% { transform: scale(1); opacity: 1; }
+    30% { transform: scale(1.12); opacity: 0.55; }
+  }
+  @keyframes ai-bounce {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    20% { transform: translateY(-12%) rotate(-4deg); }
+    40% { transform: translateY(0) rotate(0deg); }
+    55% { transform: translateY(-5%) rotate(3deg); }
+    70% { transform: translateY(0) rotate(0deg); }
+  }
+  @keyframes ai-pop {
+    from { transform: scale(0.6) rotate(-12deg); }
+    to { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes ai-spark {
+    0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+    40% { opacity: 1; }
+    100% { transform: translate(8%, -8%) scale(1); opacity: 1; }
+  }
+  @keyframes ai-drive {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(4%, -4%) rotate(-2deg); }
+    50% { transform: translate(8%, 0) rotate(0deg); }
+    75% { transform: translate(4%, -2%) rotate(1deg); }
+  }
+  @keyframes ai-fall {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes ai-float {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-10%) rotate(3deg); }
+  }
+  @keyframes ai-rise {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8%); }
+  }
+  @keyframes ai-beat {
+    0%, 40%, 100% { transform: scale(1); }
+    15% { transform: scale(1.15); }
+    28% { transform: scale(0.97); }
+  }
+  @keyframes ai-clash {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-10deg); }
+    60% { transform: rotate(8deg); }
+  }
+  @keyframes ai-twinkle {
+    0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    50% { transform: scale(0.85) rotate(18deg); opacity: 0.7; }
+  }
+  @keyframes ai-drip {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(10%) scale(0.94, 1.08); }
+  }
+  @keyframes ai-flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  @keyframes ai-burst {
+    0% { transform: scale(0.3); opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: scale(1.35); opacity: 0; }
+  }
+}
+
+/* Small hover motion for the interface icons (Lucide components), matching the animated set. */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .lucide {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-rotate-ccw {
+      transform: rotate(-200deg);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-sun {
+      transform: rotate(90deg) scale(1.1);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-moon {
+      transform: rotate(-20deg) scale(1.1);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-share-2 {
+      transform: translateY(-2px) scale(1.08);
+    }
+    :is(button, a):is(:hover, :focus-visible) > .lucide-arrow-left {
+      transform: translateX(-3px);
+    }
+    :is(button, a):is(:hover, :focus-visible) > :is(.lucide-github, .lucide-message-square-warning) {
+      transform: scale(1.15);
+    }
+    :is(button, a):is(:hover, :focus-visible) > :is(.lucide-pause, .lucide-play) {
+      transform: scale(1.15);
+    }
+  }
+}

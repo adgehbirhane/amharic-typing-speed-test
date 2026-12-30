@@ -153,7 +153,7 @@ export function CarRace() {
         tip: !human
           ? 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ካለ ያጥፉት።'
           : place === 1
-            ? '🏆 አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።'
+            ? { icon: 'trophy', text: 'አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።' }
             : improvementTip(result.accuracy, result.wpm),
         notice,
       });

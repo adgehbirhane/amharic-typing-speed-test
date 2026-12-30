@@ -5,6 +5,7 @@ import { HudItem, Hearts, TargetWord, WordGamePlayer, type FieldProps } from './
 import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
+import { Icon } from '@/components/icons/Icon';
 
 const LIVES = 5;
 const LANES = 6;
@@ -47,7 +48,12 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
                 t.bonus ? 'bg-main text-bg' : 'bg-bg text-text'
               } ${active ? 'ring-2 ring-main' : ''} ${danger && !t.bonus ? 'text-error' : ''}`}
             >
-              <span aria-hidden="true" className="mr-1 text-sm">{t.bonus ? '⭐' : '💧'}</span>
+              <Icon
+                name={t.bonus ? 'star' : 'droplet'}
+                size={14}
+                motion={t.bonus ? 'loop' : 'none'}
+                className={`mr-1 ${t.bonus ? '' : 'text-main'}`}
+              />
               <TargetWord word={t.word} typed={typed} active={active} />
             </div>
           </div>
@@ -66,7 +72,9 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
           {e.type === 'hit' ? (
             <span className="effect-points absolute font-bold text-success">+{e.points}</span>
           ) : (
-            <span className="effect-pop absolute text-2xl">💥</span>
+            <span className="effect-pop absolute text-error">
+              <Icon name="burst" size={30} motion="none" />
+            </span>
           )}
         </div>
       ))}
@@ -106,7 +114,7 @@ export function WordRain() {
         'የሚወድቀውን ቃል ይተይቡ፤ ሲጨርሱ ቃሉ ይጠፋል።',
         'መሬት የነካ ቃል አንድ ልብ ያሳጣዎታል። 5 ልብ አለዎት።',
         'በየ20 ሰከንዱ ደረጃው ከፍ ይላል፤ ዝናቡ ይፈጥናል።',
-        'ያለ ስህተት በተከታታይ መተየብ ነጥብዎን እስከ እጥፍ ያሳድጋል። ⭐ ቃላት ሦስት እጥፍ ናቸው።',
+        'ያለ ስህተት በተከታታይ መተየብ ነጥብዎን እስከ እጥፍ ያሳድጋል። ወርቃማ ቃላት ሦስት እጥፍ ናቸው።',
       ]}
       renderField={(props) => <Field {...props} />}
       renderHud={Hud}

@@ -8,6 +8,7 @@ import { gameStats, type Target, type WordGameConfig, type WordGameState } from 
 import { gameById, type GameId } from '@/lib/games/registry';
 import { getGameSettings, saveGameResult, saveGameSettings, type GameSettings } from '@/lib/storage';
 import { recordPractice } from '@/lib/progress';
+import { Icon } from '@/components/icons/Icon';
 
 export interface FieldProps {
   state: WordGameState;
@@ -139,11 +140,16 @@ export function TargetWord({ word, typed, active, className = '' }: { word: stri
 
 export function Hearts({ lives, max }: { lives: number; max: number }) {
   return (
-    <span aria-label={`${lives} of ${max} lives`} className="tracking-tight">
+    <span aria-label={`${lives} of ${max} lives`} role="img" className="inline-flex items-center gap-0.5">
       {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={i < lives ? 'text-error' : 'text-sub-alt'} aria-hidden="true">
-          ♥
-        </span>
+        <Icon
+          key={i}
+          name="heart"
+          size={16}
+          motion={i === lives - 1 && lives <= 2 ? 'loop' : 'none'}
+          fill={i < lives ? 'currentColor' : 'none'}
+          className={i < lives ? 'text-error' : 'text-sub'}
+        />
       ))}
     </span>
   );

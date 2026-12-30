@@ -69,13 +69,13 @@ describe('recordPractice messages', () => {
     setDailyGoalMinutes(5);
     const now = day(2026, 12, 30);
     expect(recordPractice(200, undefined, now)).toBeNull();
-    expect(recordPractice(200, undefined, now)).toContain('5');
+    expect(recordPractice(200, undefined, now)).toMatchObject({ icon: 'target', text: expect.stringContaining('5') });
     expect(recordPractice(200, undefined, now)).toBeNull();
   });
 
   it('mentions the streak on the first practice of a new day', () => {
     recordPractice(30, undefined, day(2026, 12, 29));
-    expect(recordPractice(30, undefined, day(2026, 12, 30))).toContain('2');
+    expect(recordPractice(30, undefined, day(2026, 12, 30))).toMatchObject({ icon: 'flame', text: expect.stringContaining('2') });
     expect(recordPractice(30, undefined, day(2026, 12, 30))).toBeNull();
   });
 });

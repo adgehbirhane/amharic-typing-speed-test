@@ -7,10 +7,11 @@ import { TypingArea, type TypingAreaHandle } from './TypingArea';
 import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import type { Language, TypingResult } from '@/lib/typing/types';
+import type { Notice } from '@/components/ui/NoticeText';
 
 export interface FinishOutcome {
   previousBest: number | null;
-  notice?: string | null;
+  notice?: Notice | string | null;
   actions?: React.ReactNode;
   /** The text came in faster than a person can type, so nothing was saved. */
   rejected?: boolean;
