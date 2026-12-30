@@ -211,6 +211,9 @@ export function buildResult({
  */
 export const MAX_HUMAN_CPM = 1250;
 
+/** No saved score can be above this: results saved before the speed check existed are dropped on read. */
+export const MAX_HUMAN_WPM = 250;
+
 export function isHumanResult(result: Pick<TypingResult, 'cpm'>): boolean {
   return result.cpm <= MAX_HUMAN_CPM;
 }

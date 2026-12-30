@@ -20,6 +20,8 @@ export interface GameSummary {
   details: { label: string; value: React.ReactNode }[];
   /** One sentence on what to work on next. */
   tip?: string;
+  /** Streak or daily goal news. */
+  notice?: string | null;
 }
 
 interface GameShellProps {
@@ -206,6 +208,7 @@ function GameOver({ summary, onStart }: { summary: GameSummary; onStart: () => v
           </div>
         )}
       </dl>
+      {summary.notice && <p className="mt-3 font-medium text-main">{summary.notice}</p>}
       {summary.tip && <p className="mt-3 text-sm text-text">{summary.tip}</p>}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button type="button" onClick={onStart} className="btn-primary">

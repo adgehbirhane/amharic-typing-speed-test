@@ -6,11 +6,18 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import { useStoredValue } from '@/hooks/useStoredValue';
+import { currentStreak, getActivity } from '@/lib/storage';
+
+function readStreak() {
+  return currentStreak(getActivity());
+}
 
 export const NAV_LINKS = [
   { href: '/', label: 'ፈተና' },
+  { href: '/daily', label: 'ዕለታዊ' },
   { href: '/games', label: 'ጨዋታዎች' },
-  { href: '/leaderboard', label: 'ውጤቶች' },
+  { href: '/progress', label: 'እድገት' },
   { href: '/about', label: 'ስለ ፈተናው' },
 ];
 
@@ -22,6 +29,7 @@ export function Header() {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
+  const streak = useStoredValue(readStreak, 0);
 
   return (
     <header className="w-full px-4 pt-4 sm:px-8">
@@ -50,6 +58,12 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-1">
+            {streak > 0 && (
+              <Link href="/progress" className="config-button flex items-center gap-1 px-2" title="ተከታታይ የልምምድ ቀናት" aria-label={`${streak} day streak`}>
+                <span aria-hidden="true">🔥</span>
+                <span className="tabular-nums">{streak}</span>
+              </Link>
+            )}
             <button type="button" onClick={toggleTheme} className="config-button flex items-center gap-2" aria-label="Toggle theme">
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
               <span className="hidden sm:inline">{theme === 'light' ? 'ጨለማ' : 'ብሩህ'}</span>

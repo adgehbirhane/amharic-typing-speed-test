@@ -7,6 +7,7 @@ import { useWordGame, type Effect } from '@/hooks/useWordGame';
 import { gameStats, type Target, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
 import { gameById, type GameId } from '@/lib/games/registry';
 import { getGameSettings, saveGameResult, saveGameSettings, type GameSettings } from '@/lib/storage';
+import { recordPractice } from '@/lib/progress';
 
 export interface FieldProps {
   state: WordGameState;
@@ -53,6 +54,7 @@ export function WordGamePlayer({ gameId, buildConfig, instructions, renderField,
         isNewBest: saved.isNewBest,
         details: details(state),
         tip: improvementTip(accuracy, wpm),
+        notice: recordPractice(state.elapsed),
       });
     },
     [details, gameId],

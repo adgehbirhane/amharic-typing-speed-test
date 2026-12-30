@@ -6,15 +6,32 @@ import { SpeedChart } from './SpeedChart';
 import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
 import type { TestSettings, TypingResult } from '@/lib/typing/types';
 
+export function settingsLabel(settings: TestSettings): string {
+  return [
+    MODE_LABELS[settings.mode],
+    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
+    settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
+    LANGUAGE_LABELS[settings.language],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 interface TestResultsProps {
   result: TypingResult;
-  settings: TestSettings;
+  /** What kind of test this was, e.g. "ጊዜ · 30ሰ · መካከለኛ · አማርኛ". */
+  kindLabel: string;
+  /** Extra good news to show, such as a streak that grew. */
+  notice?: string | null;
+  /** Extra buttons, such as Share. */
+  actions?: React.ReactNode;
   /** Best WPM for this kind of test before this one, if any. */
   previousBest: number | null;
   /** True when the text came in faster than a person can type, so nothing was saved. */
   rejected?: boolean;
   onRetry: () => void;
-  onNext: () => void;
+  /** Leave out when there is no other text to move on to (the daily challenge). */
+  onNext?: () => void;
 }
 
 function Stat({ label, value, hint, big = false }: { label: string; value: React.ReactNode; hint?: string; big?: boolean }) {
@@ -35,19 +52,12 @@ export function performanceMessage(wpm: number, accuracy: number): string {
   return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
 }
 
-export function TestResults({ result, settings, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
+export function TestResults({ result, kindLabel, notice, actions, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
   const isNewBest = !rejected && previousBest !== null && wpm > previousBest;
   const isFirst = previousBest === null;
   const seconds = Math.round(result.elapsedMs / 1000);
-  const testKind = [
-    MODE_LABELS[settings.mode],
-    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
-    settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
-    LANGUAGE_LABELS[settings.language],
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const testKind = kindLabel;
 
   return (
     <motion.section
@@ -74,6 +84,9 @@ export function TestResults({ result, settings, previousBest, rejected = false, 
         </motion.p>
       )}
 
+      {notice && !isNewBest && <p className="mb-6 text-center text-lg font-medium text-main">{notice}</p>}
+      {notice && isNewBest && <p className="-mt-4 mb-6 text-center text-sm text-main">{notice}</p>}
+
       <div className="grid grid-cols-2 items-end gap-6 md:grid-cols-[auto_auto_1fr] md:gap-10">
         <Stat big label="ቃላት በደቂቃ (WPM)" value={wpm} hint={result.wpm.toFixed(2)} />
         <Stat big label="ትክክለኛነት" value={`${Math.round(result.accuracy)}%`} hint={`${result.accuracy.toFixed(2)}%`} />
@@ -98,15 +111,32 @@ export function TestResults({ result, settings, previousBest, rejected = false, 
       <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={onNext} className="btn-primary" autoFocus>
-          ቀጣይ ፈተና
-        </button>
-        <button type="button" onClick={onRetry} className="btn-secondary">
-          ይህንኑ እንደገና
-        </button>
+        {onNext ? (
+          <>
+            <button type="button" onClick={onNext} className="btn-primary" autoFocus>
+              ቀጣይ ፈተና
+            </button>
+            <button type="button" onClick={onRetry} className="btn-secondary">
+              ይህንኑ እንደገና
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={onRetry} className="btn-primary" autoFocus>
+            ይህንኑ እንደገና
+          </button>
+        )}
+        {actions}
       </div>
       <p className="mt-4 text-center text-xs text-sub">
-        <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+        {onNext ? (
+          <>
+            <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+          </>
+        ) : (
+          <>
+            <kbd className="kbd">Tab</kbd> ወይም <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+          </>
+        )}
       </p>
     </motion.section>
   );

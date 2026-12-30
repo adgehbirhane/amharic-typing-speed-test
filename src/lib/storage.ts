@@ -1,4 +1,5 @@
 import type { Difficulty, HistoryEntry, Language, TestSettings } from '@/lib/typing/types';
+import { MAX_HUMAN_WPM } from '@/lib/typing/metrics';
 
 /**
  * Everything is kept in this browser's localStorage: there are no accounts and
@@ -9,11 +10,23 @@ export const STORAGE_KEYS = {
   settings: 'amharic-typing-settings',
   gameBests: 'amharic-typing-game-bests',
   gameSettings: 'amharic-typing-game-settings',
+  charStats: 'amharic-typing-char-stats',
+  activity: 'amharic-typing-activity',
+  goal: 'amharic-typing-daily-goal',
+  daily: 'amharic-typing-daily-challenge',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
 
 const MAX_HISTORY = 500;
+
+/** Local calendar day, e.g. "2026-12-30". */
+export function dayKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 export const STORAGE_EVENT = 'amharic-typing-storage';
 
 function read<T>(key: string, fallback: T): T {
@@ -46,7 +59,8 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
     typeof v.wpm === 'number' &&
     typeof v.accuracy === 'number' &&
     typeof v.timestamp === 'number' &&
-    Number.isFinite(v.wpm)
+    Number.isFinite(v.wpm) &&
+    v.wpm <= MAX_HUMAN_WPM
   );
 }
 
@@ -72,6 +86,127 @@ export function addHistory(entry: Omit<HistoryEntry, 'id' | 'timestamp'>, at = D
   const history = [...getHistory(), saved].slice(-MAX_HISTORY);
   write(STORAGE_KEYS.history, history);
   return saved;
+}
+
+// ---------------------------------------------------------------- per-character stats
+
+export interface CharStat {
+  attempts: number;
+  mistakes: number;
+}
+
+export type CharStats = Record<string, CharStat>;
+
+export function getCharStats(language: Language): CharStats {
+  const all = read<Partial<Record<Language, CharStats>>>(STORAGE_KEYS.charStats, {});
+  return all[language] ?? {};
+}
+
+/**
+ * Count, for every character typed, whether it was a mistake. Spaces and
+ * punctuation are left out: they say little about which letters need practice.
+ */
+export function recordCharStats(
+  language: Language,
+  target: string,
+  input: string,
+  mistakePositions: ReadonlySet<number>,
+): void {
+  const all = read<Partial<Record<Language, CharStats>>>(STORAGE_KEYS.charStats, {});
+  const stats: CharStats = { ...(all[language] ?? {}) };
+  const typed = Math.min(input.length, target.length);
+  for (let i = 0; i < typed; i++) {
+    const char = target[i];
+    if (!/[\p{L}\p{M}]/u.test(char)) continue;
+    const key = language === 'english' ? char.toLowerCase() : char;
+    const stat = stats[key] ?? { attempts: 0, mistakes: 0 };
+    stats[key] = {
+      attempts: stat.attempts + 1,
+      mistakes: stat.mistakes + (mistakePositions.has(i) || input[i] !== target[i] ? 1 : 0),
+    };
+  }
+  write(STORAGE_KEYS.charStats, { ...all, [language]: stats });
+}
+
+export interface WeakChar {
+  char: string;
+  attempts: number;
+  mistakes: number;
+  errorRate: number;
+}
+
+/**
+ * Characters with the highest error rate. A character needs enough attempts
+ * before it is judged, so one unlucky slip does not make it "weak".
+ */
+export function weakestChars(stats: CharStats, limit = 8, minAttempts = 5): WeakChar[] {
+  return Object.entries(stats)
+    .filter(([, s]) => s.attempts >= minAttempts && s.mistakes > 0)
+    .map(([char, s]) => ({ char, attempts: s.attempts, mistakes: s.mistakes, errorRate: s.mistakes / s.attempts }))
+    .sort((a, b) => b.errorRate - a.errorRate || b.mistakes - a.mistakes)
+    .slice(0, limit);
+}
+
+// ---------------------------------------------------------------- activity, streaks, goal
+
+/** Seconds of practice per local day. */
+export type Activity = Record<string, number>;
+
+export function getActivity(): Activity {
+  return read<Activity>(STORAGE_KEYS.activity, {});
+}
+
+export function recordActivity(seconds: number, date = new Date()): void {
+  if (!(seconds > 0)) return;
+  const activity = getActivity();
+  const key = dayKey(date);
+  activity[key] = Math.round((activity[key] ?? 0) + seconds);
+  write(STORAGE_KEYS.activity, activity);
+}
+
+/**
+ * Days in a row with some practice, ending today, or ending yesterday when
+ * today has no practice yet (the streak is not lost until the day is over).
+ */
+export function currentStreak(activity: Activity, today = new Date()): number {
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!activity[dayKey(cursor)]) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (activity[dayKey(cursor)]) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export function longestStreak(activity: Activity): number {
+  const days = Object.keys(activity)
+    .filter((k) => activity[k] > 0)
+    .sort();
+  let best = 0;
+  let run = 0;
+  let previous: Date | null = null;
+  for (const key of days) {
+    const [y, m, d] = key.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    const gap = previous ? Math.round((date.getTime() - previous.getTime()) / 86400000) : 0;
+    run = previous && gap === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = date;
+  }
+  return best;
+}
+
+export const GOAL_OPTIONS = [5, 10, 15, 30] as const;
+export const DEFAULT_GOAL_MINUTES = 10;
+
+export function getDailyGoalMinutes(): number {
+  const value = read<number>(STORAGE_KEYS.goal, DEFAULT_GOAL_MINUTES);
+  return typeof value === 'number' && value > 0 ? value : DEFAULT_GOAL_MINUTES;
+}
+
+export function setDailyGoalMinutes(minutes: number): void {
+  write(STORAGE_KEYS.goal, minutes);
 }
 
 // ---------------------------------------------------------------- games
@@ -143,7 +278,14 @@ export function saveSettings(settings: TestSettings): void {
 export function clearAllData(): void {
   if (typeof window === 'undefined') return;
   try {
-    const keys = [STORAGE_KEYS.history, STORAGE_KEYS.gameBests, ...STORAGE_KEYS.legacy];
+    const keys = [
+      STORAGE_KEYS.history,
+      STORAGE_KEYS.gameBests,
+      STORAGE_KEYS.charStats,
+      STORAGE_KEYS.activity,
+      STORAGE_KEYS.daily,
+      ...STORAGE_KEYS.legacy,
+    ];
     for (const key of keys) window.localStorage.removeItem(key);
     window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: 'clear' }));
   } catch {

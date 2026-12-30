@@ -4,9 +4,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import { TestConfig } from './TestConfig';
-import { TestResults } from './TestResults';
+import { settingsLabel, TestResults } from './TestResults';
 import { TypingArea, type TypingAreaHandle } from './TypingArea';
-import { useTypingSession } from '@/hooks/useTypingSession';
+import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
+import { recordPractice } from '@/lib/progress';
+import { HabitStrip } from '@/components/progress/HabitStrip';
 import { addHistory, getSavedSettings, personalBest, saveSettings } from '@/lib/storage';
 import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { continuationText, generateText } from '@/lib/typing/text';
@@ -48,6 +50,7 @@ export function TypingTestApp() {
   const [settings, setSettings] = useState<TestSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [rejected, setRejected] = useState(false);
   const areaRef = useRef<TypingAreaHandle>(null);
 
@@ -71,15 +74,26 @@ export function TypingTestApp() {
   );
 
   const handleFinish = useCallback(
-    (result: TypingResult) => {
+    (result: TypingResult, details: FinishDetails) => {
+      const human = isHumanResult(result);
+      setRejected(!human);
+      // Text that arrived in bulk is not practice: it leaves streaks and letter stats alone.
+      setNotice(
+        human
+          ? recordPractice(result.elapsedMs / 1000, {
+              language: settings.language,
+              text: details.text,
+              input: details.input,
+              mistakePositions: details.mistakePositions,
+            })
+          : null,
+      );
       const kind: Pick<HistoryEntry, 'mode' | 'length' | 'language'> = {
         mode: settings.mode,
         length: testLength(settings),
         language: settings.language,
       };
       setPreviousBest(personalBest(kind));
-      const human = isHumanResult(result);
-      setRejected(!human);
       // Keep only real tests: something typed correctly, at a speed a person can type.
       if (result.correctChars === 0 || !human) return;
       addHistory({
@@ -169,7 +183,12 @@ export function TypingTestApp() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
       <div className={`transition-opacity duration-200 ${running ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
-        {status !== 'finished' && <TestConfig settings={settings} onChange={changeSettings} />}
+        {status !== 'finished' && (
+          <>
+            <TestConfig settings={settings} onChange={changeSettings} />
+            <HabitStrip />
+          </>
+        )}
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -229,7 +248,8 @@ export function TypingTestApp() {
           <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-8">
             <TestResults
               result={session.result}
-              settings={settings}
+              kindLabel={settingsLabel(settings)}
+              notice={notice}
               previousBest={previousBest}
               rejected={rejected}
               onRetry={restartSame}
