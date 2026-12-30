@@ -1,100 +1,25 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    // Log the error to an error reporting service
     console.error('Application error:', error);
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-8 px-6">
-      <div className="max-w-md w-full mx-auto">
-        <div className="bg-sub-alt/20 rounded-lg p-8">
-          <div className="text-center space-y-6 p-8">
-            {/* Error Icon */}
-            <div className="flex justify-center">
-              <div className="w-24 h-24 rounded-full flex items-center justify-center bg-error/20">
-                <svg
-                  className="w-12 h-12 text-error"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path 
-                    strokeLinecap="round" 
-                    strokeLinejoin="round" 
-                    strokeWidth={2} 
-                    d="M12 8v4m0 4h.01M6 12a6 6 0 1112 0 6 6 0 01-12 0z" 
-                  />
-                </svg>
-              </div>
-            </div>
-
-            {/* Text Content */}
-            <div className="space-y-3">
-              <h1 
-                className="text-2xl font-bold amharic-text"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                ስህተት ተከስቷል
-              </h1>
-              <p 
-                className="text-lg opacity-70 mb-2"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Something went wrong!
-              </p>
-              <p 
-                className="text-sm"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {error.message || 'An unexpected error occurred. Please try again.'}
-              </p>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
-              <button
-                onClick={reset}
-                className="config-button px-6 py-2 bg-main text-bg-color hover:opacity-80 transition-opacity rounded-lg"
-              >
-                Try Again
-              </button>
-              <button
-                onClick={() => window.location.href = '/'}
-                className="config-button px-6 py-2 bg-sub-alt hover:bg-main hover:text-bg-color transition-colors rounded-lg"
-              >
-                Go Home
-              </button>
-            </div>
-
-            {/* Technical Details */}
-            <details 
-              className="text-left cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <summary className="text-sm opacity-70 hover:opacity-100 transition-opacity">
-                Technical Details
-              </summary>
-              <pre 
-                className="mt-2 p-3 rounded text-xs overflow-auto max-h-32"
-                style={{ 
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--text-muted)'
-                }}
-              >
-                {error.stack || error.message}
-              </pre>
-            </details>
-          </div>
+    <div className="flex min-h-[60vh] items-center justify-center px-6 py-8">
+      <div className="w-full max-w-md rounded-xl bg-sub-alt/40 p-8 text-center">
+        <h1 className="text-2xl font-semibold text-main">ስህተት ተከስቷል</h1>
+        <p className="mt-2 text-sub">Something went wrong. Please try again.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={reset} className="btn-primary">
+            እንደገና ሞክር
+          </button>
+          <Link href="/" className="btn-secondary">
+            ወደ መነሻ
+          </Link>
         </div>
       </div>
     </div>
