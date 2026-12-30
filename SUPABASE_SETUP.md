@@ -9,6 +9,7 @@ the on-device version.
 | --- | --- |
 | Shared daily challenge leaderboard | Supabase (steps 1, 2 and 4) |
 | Live races (quick races and private rooms) | Supabase (steps 1, 2 and 5) |
+| Speed test leaderboard (15 and 60 seconds, daily and all-time) | Supabase (steps 1, 2 and 4) |
 | Daily reminder notifications | Supabase + VAPID keys + the `send-reminders` function (steps 1, 2 and 3) |
 
 Supabase's free plan is enough for this site.
@@ -74,6 +75,12 @@ sign-ins one address can make (**Authentication → Rate Limits**); lower it if 
 Every score is checked by the database before it is saved: today's challenge only, 1–250 WPM,
 0–100% accuracy, at least 5 seconds, no more than 1,250 correct letters a minute, and words a
 minute that fit the letters typed. A score that fails any of these is refused.
+
+The speed test leaderboard uses the same anonymous sign-in. Only 15 and 60 second tests at the
+default (medium) difficulty with at least 75% accuracy count, and the database checks each result
+the same way: no more than 1,250 correct letters a minute, words a minute that fit the letters
+typed, raw speed not below the result, and at most one result every 10 seconds per person.
+Re-running `supabase/schema.sql` adds the new tables and functions without touching existing data.
 
 ## 5. Live races
 

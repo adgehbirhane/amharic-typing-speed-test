@@ -143,3 +143,102 @@ grant execute on function public.submit_daily_score(date, int, int, int, int, te
 -- Live races
 -- Races use Supabase Realtime channels (presence + broadcast). Nothing is stored, so no
 -- table is needed. Keep "Realtime" enabled for the project (it is on by default).
+
+-- ---------------------------------------------------------------------------
+-- Speed test leaderboard (15 and 60 second tests, daily and all-time)
+-- Like Monkeytype's: only timed tests at the default difficulty count, each person's best
+-- result is ranked, and a test needs at least 75% accuracy. People sign in anonymously,
+-- as for the daily board above.
+
+create table if not exists public.speed_scores (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  name        text not null check (char_length(name) between 2 and 20),
+  language    text not null check (language in ('amharic', 'english')),
+  seconds     smallint not null check (seconds in (15, 60)),
+  wpm         smallint not null check (wpm between 1 and 250),
+  raw         smallint not null check (raw between 0 and 300),
+  accuracy    numeric(5, 2) not null check (accuracy between 75 and 100),
+  consistency numeric(5, 2) not null check (consistency between 0 and 100),
+  chars       integer not null check (chars between 1 and 5000),
+  created_at  timestamptz not null default now()
+);
+create index if not exists speed_scores_board on public.speed_scores (language, seconds, wpm desc, created_at);
+create index if not exists speed_scores_user on public.speed_scores (user_id, created_at desc);
+
+alter table public.speed_scores enable row level security;
+-- No policies: nobody reads or writes the table directly. The functions below are the only way in,
+-- so names are shown but user ids never leave the database.
+
+create or replace function public.submit_speed_score(
+  p_language text, p_seconds int, p_wpm int, p_raw int, p_accuracy numeric, p_consistency numeric, p_chars int, p_name text
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_name text := left(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), 20);
+  v_cpm numeric;
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first';
+  end if;
+  if p_language not in ('amharic', 'english') or p_seconds not in (15, 60) then
+    raise exception 'not a ranked test';
+  end if;
+  if p_wpm is null or p_wpm < 1 or p_wpm > 250 or p_raw is null or p_raw < 0 or p_raw > 300
+     or p_accuracy is null or p_accuracy < 75 or p_accuracy > 100 or p_consistency is null or p_consistency < 0 or p_consistency > 100
+     or p_chars is null or p_chars < 1 or p_chars > 5000 then
+    raise exception 'impossible score';
+  end if;
+  v_cpm := p_chars * 60.0 / p_seconds;
+  -- No more than 1,250 correct letters a minute, and words a minute that fit the letters typed:
+  -- an Amharic word is at least a letter and a space; an English word is five characters.
+  if v_cpm > 1250
+     or (p_language = 'amharic' and p_wpm > v_cpm / 2 + 2)
+     or (p_language = 'english' and p_wpm > v_cpm / 4 + 2)
+     or p_raw + 5 < p_wpm then
+    raise exception 'faster than a person can type';
+  end if;
+  if char_length(v_name) < 2 or v_name ~* '(https?:|www\.|\.(com|net|org|et)\M)' then
+    raise exception 'invalid name';
+  end if;
+  -- A timed test takes at least its own length: no more than one result per 10 seconds.
+  if exists (select 1 from public.speed_scores where user_id = auth.uid() and created_at > now() - interval '10 seconds') then
+    raise exception 'too many results';
+  end if;
+  insert into public.speed_scores (user_id, name, language, seconds, wpm, raw, accuracy, consistency, chars)
+  values (auth.uid(), v_name, p_language, p_seconds, p_wpm, p_raw, p_accuracy, p_consistency, p_chars);
+end;
+$$;
+revoke all on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text) from public, anon;
+grant execute on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text) to authenticated;
+
+-- Each person's best result for the board, ranked. p_period is 'daily' (today, UTC) or 'alltime'.
+create or replace function public.speed_board(p_language text, p_seconds int, p_period text, p_limit int default 50)
+returns table (rank bigint, name text, wpm smallint, raw smallint, accuracy numeric, consistency numeric, created_at timestamptz, mine boolean)
+language sql stable security definer set search_path = public as $$
+  with best as (
+    select distinct on (s.user_id) s.*
+    from public.speed_scores s
+    where s.language = p_language and s.seconds = p_seconds
+      and (p_period = 'alltime' or s.created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')
+    order by s.user_id, s.wpm desc, s.accuracy desc, s.created_at
+  ), ranked as (
+    select rank() over (order by b.wpm desc, b.accuracy desc, b.created_at) as rank, b.*
+    from best b
+  )
+  select r.rank, r.name, r.wpm, r.raw, r.accuracy, r.consistency, r.created_at, coalesce(r.user_id = auth.uid(), false)
+  from ranked r
+  where r.rank <= least(greatest(p_limit, 1), 100) or r.user_id = auth.uid()
+  order by r.rank;
+$$;
+grant execute on function public.speed_board(text, int, text, int) to anon, authenticated;
+
+-- How many people are on a board, to show "your rank of N".
+create or replace function public.speed_board_size(p_language text, p_seconds int, p_period text)
+returns bigint
+language sql stable security definer set search_path = public as $$
+  select count(distinct user_id) from public.speed_scores
+  where language = p_language and seconds = p_seconds
+    and (p_period = 'alltime' or created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC');
+$$;
+grant execute on function public.speed_board_size(text, int, text) to anon, authenticated;
