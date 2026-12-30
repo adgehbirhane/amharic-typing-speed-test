@@ -94,9 +94,6 @@
     white-space: nowrap;
   }
 
-  .typing-text .char-space {
-    display: inline;
-  }
 
   .char {
     transition: color 0.08s ease;
@@ -113,7 +110,7 @@
     text-underline-offset: 6px;
   }
 
-  .char-space .char.incorrect {
+  .char.space.incorrect {
     background-color: color-mix(in srgb, var(--error-color) 35%, transparent);
     text-decoration: none;
     border-radius: 2px;

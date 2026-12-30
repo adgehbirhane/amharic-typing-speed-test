@@ -1,6 +1,6 @@
 'use client';
 
-import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { charStatuses } from '@/lib/typing/metrics';
 import type { Language } from '@/lib/typing/types';
 
@@ -20,6 +20,8 @@ interface TypingAreaProps {
   lines?: number;
   /** Text shown over the passage while the box is not focused. */
   focusHint?: string;
+  /** Focus the box as soon as it appears. */
+  autoFocus?: boolean;
   className?: string;
 }
 
@@ -34,7 +36,7 @@ const NAVIGATION_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDow
  * middle is not allowed, just like Monkeytype.
  */
 export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function TypingArea(
-  { text, input, language, onInput, onRestart, disabled = false, lines = 3, focusHint, className = '' },
+  { text, input, language, onInput, onRestart, disabled = false, lines = 3, focusHint, autoFocus = false, className = '' },
   ref,
 ) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,20 +50,25 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
     focus: () => inputRef.current?.focus({ preventScroll: true }),
   }));
 
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus({ preventScroll: true });
+    // Only when the box first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const statuses = useMemo(() => charStatuses(text, input), [text, input]);
 
-  // Split into words so the browser wraps lines between words, never inside one.
+  // Group each word with the space after it, so lines wrap between words
+  // (never inside one) and no line starts with a space.
   const words = useMemo(() => {
     const result: { start: number; chars: string[] }[] = [];
     let current: { start: number; chars: string[] } | null = null;
     for (let i = 0; i < text.length; i++) {
-      if (text[i] === ' ') {
-        if (current) result.push(current);
-        result.push({ start: i, chars: [' '] });
+      if (!current) current = { start: i, chars: [] };
+      current.chars.push(text[i]);
+      if (text[i] === ' ' && text[i + 1] !== ' ') {
+        result.push(current);
         current = null;
-      } else {
-        if (!current) current = { start: i, chars: [] };
-        current.chars.push(text[i]);
       }
     }
     if (current) result.push(current);
@@ -123,7 +130,7 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
           lang={language === 'amharic' ? 'am' : 'en'}
         >
           {words.map((word) => (
-            <span key={word.start} className={word.chars[0] === ' ' ? 'char-space' : 'word'}>
+            <span key={word.start} className="word">
               {word.chars.map((char, offset) => {
                 const index = word.start + offset;
                 return (
@@ -132,7 +139,7 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
                     ref={(el) => {
                       charRefs.current[index] = el;
                     }}
-                    className={`char ${statuses[index]}`}
+                    className={`char ${char === ' ' ? 'space' : ''} ${statuses[index]}`}
                   >
                     {char === ' ' ? '\u00A0' : char}
                   </span>
