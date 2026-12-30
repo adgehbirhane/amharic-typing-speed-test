@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { NameField } from '@/components/race/NameField';
 import { Icon } from '@/components/icons/Icon';
+import { useOnline } from '@/hooks/useOnline';
 import type { DailyResult } from '@/lib/daily';
 import { getProfile } from '@/lib/profile';
 import { sharedLeaderboard, type BoardEntry, type SharedLeaderboard } from '@/lib/sharedLeaderboard';
@@ -16,14 +17,17 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
   const [name, setName] = useState<string | null>(null);
   const [entries, setEntries] = useState<BoardEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const online = useOnline();
 
   useEffect(() => {
     setName(getProfile().name);
   }, []);
 
   useEffect(() => {
-    if (!board.available || name === null) return;
+    if (!board.available || name === null || !online) return;
     let cancelled = false;
+    setFailed(false);
     (async () => {
       try {
         // Results saved before the board existed have no time to check, so they stay on this device.
@@ -42,7 +46,7 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
     return () => {
       cancelled = true;
     };
-  }, [board, day, today, name]);
+  }, [board, day, today, name, online, attempt]);
 
   if (!board.available || name === null) return null;
 
@@ -56,7 +60,22 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
           <NameField label="በሰንጠረዡ ላይ የሚታየው ስምዎ" onSaved={setName} />
         </div>
       )}
-      {failed && <p className="text-sm text-sub">ሰንጠረዡን አሁን መጫን አልተቻለም። ቆይተው ይሞክሩ።</p>}
+      {!online && !entries && <p className="text-sm text-sub">ሰንጠረዡ ከኢንተርኔት ጋር ሲገናኙ ይታያል።</p>}
+      {online && failed && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-sub" role="alert">
+          ሰንጠረዡን አሁን መጫን አልተቻለም።
+          <button type="button" className="underline hover:text-text" onClick={() => setAttempt((n) => n + 1)}>
+            እንደገና ሞክር
+          </button>
+        </p>
+      )}
+      {online && !failed && !entries && (
+        <ol className="space-y-3 py-1" aria-label="Loading" data-testid="daily-board-loading">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="h-4 animate-pulse rounded bg-sub-alt motion-reduce:animate-none" style={{ width: `${85 - i * 15}%` }} />
+          ))}
+        </ol>
+      )}
       {entries && entries.length === 0 && !failed && <p className="text-sm text-sub">እስካሁን ማንም አልተወዳደረም። የመጀመሪያው ይሁኑ!</p>}
       {entries && entries.length > 0 && (
         <ol className="divide-y divide-sub-alt text-sm">

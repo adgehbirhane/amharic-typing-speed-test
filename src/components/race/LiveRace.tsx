@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Lane } from '@/components/games/CarRace';
 import { Icon } from '@/components/icons/Icon';
 import { TypingArea, type TypingAreaHandle } from '@/components/typing/TypingArea';
+import { useOnline } from '@/hooks/useOnline';
 import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import { getProfile, type Profile } from '@/lib/profile';
 import { recordPractice } from '@/lib/progress';
@@ -44,6 +45,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
   const [roomKey, setRoomKey] = useState(0);
   const [joinCode, setJoinCode] = useState('');
   const [codeError, setCodeError] = useState(false);
+  const online = useOnline();
 
   useEffect(() => {
     setProfile(profileOverride ?? getProfile());
@@ -86,6 +88,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
         room={room}
         onLeave={() => setRoom(null)}
         onNextQuick={() => setRoomKey((k) => k + 1)}
+        onRetry={() => setRoomKey((k) => k + 1)}
       />
     );
   }
@@ -102,12 +105,13 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
 
   return (
     <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2" data-testid="race-lobby">
+      {!online && <OfflineNotice className="sm:col-span-2" />}
       <section className="rounded-2xl border border-sub-alt p-5">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
           <Icon name="zap" motion="enter" size={20} className="text-main" /> ፈጣን ውድድር
         </h2>
         <p className="mt-2 text-sm text-sub">አሁን በመስመር ላይ ካሉ ሰዎች ጋር ይወዳደሩ። ውድድር በየ15 ሰከንዱ ይጀምራል።</p>
-        <button type="button" className="btn-primary mt-4" onClick={() => setRoom({ name: 'quick', kind: 'quick' })}>
+        <button type="button" className="btn-primary mt-4" disabled={!online} onClick={() => setRoom({ name: 'quick', kind: 'quick' })}>
           ተወዳደር
         </button>
       </section>
@@ -119,6 +123,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
         <button
           type="button"
           className="btn-secondary mt-4"
+          disabled={!online}
           onClick={() => {
             const code = privateRoomCode();
             setRoom({ name: `p${code}`, kind: 'private', code });
@@ -139,7 +144,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
             placeholder="ኮድ"
             className="w-28 rounded-lg border border-sub-alt bg-transparent px-3 py-2 font-mono uppercase tracking-widest text-text outline-none focus:border-main"
           />
-          <button type="submit" className="btn-secondary">
+          <button type="submit" className="btn-secondary" disabled={!online}>
             ግባ
           </button>
         </form>
@@ -155,18 +160,28 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
   );
 }
 
+function OfflineNotice({ className = '' }: { className?: string }) {
+  return (
+    <p role="status" className={`rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-text ${className}`} data-testid="race-offline">
+      ከኢንተርኔት ጋር አልተገናኙም። ውድድሩ ኢንተርኔት ይፈልጋል፤ ሲገናኙ እዚሁ ይቀጥሉ።
+    </p>
+  );
+}
+
 function RaceRoom({
   provider,
   profile,
   room,
   onLeave,
   onNextQuick,
+  onRetry,
 }: {
   provider: RaceProvider;
   profile: Profile;
   room: Room;
   onLeave: () => void;
   onNextQuick: () => void;
+  onRetry: () => void;
 }) {
   /** The realtime room joined: a private room's own name, or the quick race picked by the clock. */
   const [activeName, setActiveName] = useState(room.kind === 'private' ? room.name : '');
@@ -180,6 +195,9 @@ function RaceRoom({
   const [inProgressElsewhere, setInProgressElsewhere] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emptyTries, setEmptyTries] = useState(0);
+  const [connected, setConnected] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const online = useOnline();
   const offsetRef = useRef(0);
   const connectionRef = useRef<RaceConnection | null>(null);
   const areaRef = useRef<TypingAreaHandle>(null);
@@ -228,7 +246,10 @@ function RaceRoom({
           },
         });
         if (cancelled) connection.leave();
-        else connectionRef.current = connection;
+        else {
+          connectionRef.current = connection;
+          setConnected(true);
+        }
       } catch {
         if (!cancelled) setError('ከውድድሩ ጋር መገናኘት አልተቻለም። በይነመረብዎን አረጋግጠው እንደገና ይሞክሩ።');
       }
@@ -325,10 +346,17 @@ function RaceRoom({
   if (error) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-sub-alt p-6 text-center">
-        <p className="text-sm text-text">{error}</p>
-        <button type="button" className="btn-secondary mt-4" onClick={onLeave}>
-          ተመለስ
-        </button>
+        <p className="text-sm text-text" role="alert">
+          {error}
+        </p>
+        <div className="mt-4 flex justify-center gap-2">
+          <button type="button" className="btn-primary" onClick={onRetry}>
+            እንደገና ሞክር
+          </button>
+          <button type="button" className="btn-secondary" onClick={onLeave}>
+            ተመለስ
+          </button>
+        </div>
       </div>
     );
   }
@@ -343,23 +371,46 @@ function RaceRoom({
             <>
               የክፍል ኮድ: <span className="font-mono text-lg font-semibold tracking-widest text-main" data-testid="room-code">{room.code}</span>
               {shareLink && (
-                <button type="button" className="ml-3 underline hover:text-text" onClick={() => void navigator.clipboard?.writeText(shareLink)}>
-                  ሊንኩን ቅዳ
+                <button
+                  type="button"
+                  className="ml-3 underline hover:text-text"
+                  onClick={async () => {
+                    try {
+                      if (navigator.share) await navigator.share({ url: shareLink, title: 'የቀጥታ ውድድር' });
+                      else {
+                        await navigator.clipboard.writeText(shareLink);
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 2000);
+                      }
+                    } catch {
+                      // The share sheet was closed.
+                    }
+                  }}
+                >
+                  {copied ? 'ተቀድቷል!' : 'ሊንኩን አጋራ'}
                 </button>
               )}
             </>
           ) : (
             'ፈጣን ውድድር'
           )}
-          <span className="ml-3">· {players.length} ተወዳዳሪዎች</span>
+          {connected && <span className="ml-3">· {players.length} ተወዳዳሪዎች</span>}
         </div>
         <button type="button" className="btn-secondary" onClick={onLeave}>
           ውጣ
         </button>
       </div>
 
+      {!online && <OfflineNotice />}
+
       <div className="min-h-8 text-center" aria-live="polite" data-testid="race-status">
-        {phase === 'countdown' && room.kind === 'quick' && players.length < 2 && (
+        {!connected && (
+          <p className="flex items-center justify-center gap-2 text-sm text-sub">
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-sub border-t-main motion-reduce:animate-none" aria-hidden="true" />
+            ከውድድሩ ጋር እየተገናኘ ነው…
+          </p>
+        )}
+        {connected && phase === 'countdown' && room.kind === 'quick' && players.length < 2 && (
           <p className="text-sm text-sub">
             ተወዳዳሪ እየጠበቅን ነው… {Math.max(0, Math.ceil(remaining / 1000))}
             {emptyTries >= 2 && (
@@ -369,16 +420,16 @@ function RaceRoom({
             )}
           </p>
         )}
-        {phase === 'countdown' && (room.kind === 'private' || players.length >= 2) && (
+        {connected && phase === 'countdown' && (room.kind === 'private' || players.length >= 2) && (
           <p className="text-3xl font-semibold tabular-nums text-main">{remaining > 3000 ? 'ተዘጋጁ' : Math.max(1, Math.ceil(remaining / 1000))}</p>
         )}
-        {phase === 'waiting' && room.kind === 'private' && (
+        {connected && phase === 'waiting' && room.kind === 'private' && (
           <div className="flex flex-col items-center gap-2">
             {inProgressElsewhere ? (
               <p className="text-sm text-sub">ውድድር እየተካሄደ ነው፤ ቀጣዩን ይጠብቁ።</p>
             ) : isHost ? (
               <>
-                <button type="button" className="btn-primary" onClick={startPrivate} disabled={players.length < 2}>
+                <button type="button" className="btn-primary" onClick={startPrivate} disabled={players.length < 2 || !online}>
                   ውድድሩን ጀምር
                 </button>
                 {players.length < 2 && <p className="text-xs text-sub">ኮዱን ለጓደኛዎ ይላኩ፤ ሲገቡ መጀመር ይችላሉ።</p>}

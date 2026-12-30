@@ -107,3 +107,32 @@ describe('live races', () => {
     expect(within(two.container).getByRole('textbox')).not.toBeDisabled();
   });
 });
+
+describe('live race states', () => {
+  it('cannot start while offline, and offers a retry when the connection fails', async () => {
+    const provider = memoryRaceProvider();
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<LiveRace provider={provider} profile={{ id: 'a', name: 'አበበ' }} />);
+    await act(async () => {});
+    expect(screen.getByTestId('race-offline')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ተወዳደር' })).toBeDisabled();
+    spy.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(screen.queryByTestId('race-offline')).toBeNull();
+
+    let tries = 0;
+    provider.join = async () => {
+      tries++;
+      throw new Error('down');
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'የግል ክፍል ፍጠር' }));
+    await act(async () => {});
+    expect(screen.getByRole('alert').textContent).toContain('መገናኘት አልተቻለም');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'እንደገና ሞክር' }));
+    });
+    expect(tries).toBe(2);
+  });
+});
