@@ -26,6 +26,7 @@ import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icon } from '@/components/icons/Icon';
 import { AchievementsSection } from '@/components/achievements/AchievementsSection';
+import { InstallAppCard, ReminderCard } from '@/components/app/AppCards';
 
 export function describeTest(entry: HistoryEntry): string {
   const parts: string[] = [];
@@ -253,6 +254,9 @@ export function ProgressDashboard() {
       </div>
 
       <AchievementsSection />
+
+      <InstallAppCard />
+      <ReminderCard />
 
       <Card title="የዛሬ ግብ">
         <div className="flex flex-wrap items-center gap-4">
