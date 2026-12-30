@@ -40,6 +40,7 @@ function formatDate(timestamp: number) {
 }
 
 function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${Math.round(seconds)} ሰከንድ`;
   const h = Math.floor(seconds / 3600);
   const m = Math.round((seconds % 3600) / 60);
   return h > 0 ? `${h}ሰዓት ${m}ደ` : `${m} ደቂቃ`;

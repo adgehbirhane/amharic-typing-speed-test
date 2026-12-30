@@ -54,7 +54,7 @@ describe('habit strip', () => {
     recordActivity(180);
     render(<HabitStrip />);
     await act(async () => {});
-    expect(screen.getByTestId('habit-strip').textContent).toContain('🔥 1');
+    expect(screen.getByTestId('habit-strip').textContent).toContain('🔥 1 ቀን');
     expect(screen.getByTestId('habit-strip').textContent).toContain('3/10');
   });
 });

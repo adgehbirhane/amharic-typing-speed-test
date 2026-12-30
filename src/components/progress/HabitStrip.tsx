@@ -21,7 +21,7 @@ export function HabitStrip() {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-sub" data-testid="habit-strip">
       <Link href="/progress" className="hover:text-main">
-        🔥 {habit.streak} ቀን
+        {habit.streak > 0 ? `🔥 ${habit.streak} ቀን በተከታታይ` : '🔥 ዛሬ ተከታታይ ቀናትዎን ይጀምሩ'}
       </Link>
       <Link href="/progress" className="hover:text-main">
         🎯 ዛሬ {Math.min(habit.todayMinutes, habit.goal)}/{habit.goal} ደቂቃ{done ? ' ✓' : ''}
