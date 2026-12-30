@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { GAMES } from '@/lib/games/registry';
 import { getGameBests, type GameBest } from '@/lib/storage';
 import { useStoredValue } from '@/hooks/useStoredValue';
+import { Icon } from '@/components/icons/Icon';
 
 export function GamesHub() {
   const bests = useStoredValue(getGameBests, {} as Record<string, GameBest>);
@@ -24,11 +25,11 @@ export function GamesHub() {
             <Link
               key={game.id}
               href={`/games/${game.id}`}
-              className="group flex flex-col rounded-2xl border border-sub-alt bg-sub-alt/30 p-5 transition-colors hover:border-main hover:bg-sub-alt/50"
+              className="icon-trigger group flex flex-col rounded-2xl border border-sub-alt bg-sub-alt/30 p-5 transition-colors hover:border-main hover:bg-sub-alt/50"
             >
               <div className="flex items-center gap-3">
-                <span className="text-4xl transition-transform group-hover:scale-110" aria-hidden="true">
-                  {game.emoji}
+                <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-main/10 text-main transition-colors group-hover:bg-main/20">
+                  <Icon name={game.icon} size={30} motion="enter hover" strokeWidth={1.75} />
                 </span>
                 <div>
                   <h2 className="text-lg font-semibold text-main">{game.title}</h2>

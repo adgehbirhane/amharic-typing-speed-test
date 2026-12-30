@@ -1,3 +1,4 @@
+import type { IconName } from '@/components/icons/Icon';
 export type GameId = 'car-race' | 'word-rain' | 'balloon-pop' | 'typing-defense';
 
 export interface GameInfo {
@@ -7,7 +8,8 @@ export interface GameInfo {
   description: string;
   /** What the game trains, shown on its card. */
   skill: string;
-  emoji: string;
+  /** Icon from the animated icon set. */
+  icon: IconName;
 }
 
 export const GAMES: GameInfo[] = [
@@ -17,7 +19,7 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Car Race',
     description: 'አንቀጹን ይተይቡ፤ መኪናዎ በትክክል በሚተይቡት መጠን ይፈጥናል። ከሦስት ተወዳዳሪዎች እና ከራስዎ ምርጥ ውጤት ጋር ይወዳደሩ።',
     skill: 'ረጅም ጽሑፍ በቋሚ ፍጥነት መተየብ',
-    emoji: '🏎️',
+    icon: 'car',
   },
   {
     id: 'word-rain',
@@ -25,7 +27,7 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Word Rain',
     description: 'ቃላት ከላይ ይዘንባሉ። መሬት ከመንካታቸው በፊት ይተይቧቸው። ዝናቡ ቀስ በቀስ ይበረታል።',
     skill: 'ቃላትን በፍጥነት ማወቅ እና መተየብ',
-    emoji: '🌧️',
+    icon: 'rain',
   },
   {
     id: 'balloon-pop',
@@ -33,7 +35,7 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Balloon Pop',
     description: 'በ60 ሰከንድ ውስጥ በተቻለ መጠን ብዙ ፊኛዎችን ያፈንዱ። ወርቃማ ፊኛዎች ሦስት እጥፍ ነጥብ አላቸው።',
     skill: 'በጊዜ ገደብ ውስጥ ትክክለኛነት',
-    emoji: '🎈',
+    icon: 'balloon',
   },
   {
     id: 'typing-defense',
@@ -41,7 +43,7 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Typing Defense',
     description: 'ቃላት ወደ ምሽግዎ ይጓዛሉ። እያንዳንዱን ቃል በመተየብ ያስቁሙ። ማዕበሎቹ እየበዙ እና እየፈጠኑ ይመጣሉ።',
     skill: 'ጫና ውስጥ ሆኖ ረጋ ብሎ መተየብ',
-    emoji: '🏰',
+    icon: 'castle',
   },
 ];
 

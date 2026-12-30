@@ -24,6 +24,7 @@ import {
 import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { OptionGroup } from '@/components/ui/OptionGroup';
+import { Icon } from '@/components/icons/Icon';
 
 export function describeTest(entry: HistoryEntry): string {
   const parts: string[] = [];
@@ -225,7 +226,16 @@ export function ProgressDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Big label="ተከታታይ ቀናት" value={`🔥 ${summary.streak}`} sub={`ረጅሙ: ${summary.longest}`} />
+        <Big
+          label="ተከታታይ ቀናት"
+          value={
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="flame" size={26} motion={summary.streak > 0 ? 'enter loop' : 'enter'} />
+              {summary.streak}
+            </span>
+          }
+          sub={`ረጅሙ: ${summary.longest}`}
+        />
         <Big label="ምርጥ ፍጥነት (WPM)" value={summary.bestWpm} />
         <Big
           label="የመጨረሻ 10 ፈተናዎች አማካይ"
@@ -249,7 +259,11 @@ export function ProgressDashboard() {
             </div>
             <p className="mt-2 text-sm text-text">
               {Math.floor(summary.todaySeconds / 60)} / {goal} ደቂቃ
-              {goalProgress >= 1 ? ' · 🎯 ዛሬ ግብዎን አሳክተዋል!' : ''}
+              {goalProgress >= 1 && (
+                <span className="ml-2 inline-flex items-center gap-1 text-main">
+                  <Icon name="target" size={15} motion="enter loop" /> ዛሬ ግብዎን አሳክተዋል!
+                </span>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2 text-sm">
@@ -318,8 +332,8 @@ export function ProgressDashboard() {
                   const best = games[g.id];
                   return (
                     <li key={g.id} className="flex items-center justify-between py-2">
-                      <Link href={`/games/${g.id}`} className="text-text hover:text-main">
-                        {g.emoji} {g.title}
+                      <Link href={`/games/${g.id}`} className="icon-trigger inline-flex items-center gap-2 text-text hover:text-main">
+                        <Icon name={g.icon} size={18} motion="hover" className="text-main" /> {g.title}
                       </Link>
                       <span className="tabular-nums text-sub">
                         {best ? (

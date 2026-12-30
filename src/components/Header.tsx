@@ -8,6 +8,7 @@ import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
+import { Icon } from '@/components/icons/Icon';
 
 function readStreak() {
   return currentStreak(getActivity());
@@ -60,7 +61,7 @@ export function Header() {
           <div className="flex items-center gap-1">
             {streak > 0 && (
               <Link href="/progress" className="config-button flex items-center gap-1 px-2" title="ተከታታይ የልምምድ ቀናት" aria-label={`${streak} day streak`}>
-                <span aria-hidden="true">🔥</span>
+                <Icon name="flame" size={16} motion="enter loop" className="text-main" />
                 <span className="tabular-nums">{streak}</span>
               </Link>
             )}

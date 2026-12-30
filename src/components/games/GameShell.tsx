@@ -9,6 +9,7 @@ import type { GameInfo } from '@/lib/games/registry';
 import type { GameSettings } from '@/lib/storage';
 import type { Difficulty, Language } from '@/lib/typing/types';
 import type { PlayStatus } from '@/hooks/useWordGame';
+import { Icon } from '@/components/icons/Icon';
 
 export interface GameSummary {
   score: number;
@@ -88,8 +89,8 @@ export function GameShell({
           <Link href="/games" className="config-button flex items-center gap-1 px-2" aria-label="All games">
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="text-xl font-semibold text-main">
-            <span aria-hidden="true">{game.emoji}</span> {game.title}
+          <h1 className="icon-trigger flex items-center gap-2 text-xl font-semibold text-main">
+            <Icon name={game.icon} size={24} motion="enter hover" /> {game.title}
           </h1>
         </div>
         {idle ? (
