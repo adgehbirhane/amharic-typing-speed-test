@@ -204,6 +204,17 @@ export function buildResult({
   };
 }
 
+/**
+ * Correct characters per minute above which a result cannot come from a person typing:
+ * 1250 is 250 English WPM, and an Amharic fidel takes about two keystrokes. Text that
+ * arrives this fast came from autocomplete, dictation or a script, so it is not saved.
+ */
+export const MAX_HUMAN_CPM = 1250;
+
+export function isHumanResult(result: Pick<TypingResult, 'cpm'>): boolean {
+  return result.cpm <= MAX_HUMAN_CPM;
+}
+
 export function performanceLevel(wpm: number, acc: number): 'beginner' | 'intermediate' | 'advanced' | 'expert' {
   if (wpm >= 60 && acc >= 95) return 'expert';
   if (wpm >= 40 && acc >= 90) return 'advanced';

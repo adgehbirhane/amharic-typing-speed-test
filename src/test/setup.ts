@@ -7,6 +7,7 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 // jsdom has no layout engine; give scrollTo and matchMedia harmless stand-ins.

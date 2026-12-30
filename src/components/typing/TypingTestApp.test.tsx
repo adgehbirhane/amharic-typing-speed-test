@@ -24,6 +24,13 @@ function type(input: HTMLInputElement, value: string) {
   fireEvent.change(input, { target: { value } });
 }
 
+/** Types the rest of the text as if `ms` had passed since the test started. */
+function typeRestAfter(input: HTMLInputElement, value: string, ms: number) {
+  const now = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(now + ms);
+  type(input, value);
+}
+
 describe('TypingTestApp', () => {
   it('loads the saved settings and shows a passage', async () => {
     const { text } = await setup();
@@ -54,6 +61,14 @@ describe('TypingTestApp', () => {
     expect(history[0].length).toBe(10);
   });
 
+  it('does not save text that arrives faster than a person can type', async () => {
+    const { text, input } = await setup();
+    type(input, text); // the whole passage in one go, as autocomplete or a script would
+    expect(await screen.findByTestId('test-results')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('አልተቀመጠም');
+    expect(getHistory()).toHaveLength(0);
+  });
+
   it('counts a corrected mistake against accuracy', async () => {
     const { text, input } = await setup();
     const wrong = text[0] === 'ሀ' ? 'በ' : 'ሀ';
@@ -61,7 +76,7 @@ describe('TypingTestApp', () => {
     type(input, text[0] + wrong); // wrong second character
     type(input, text[0] + wrong + text[2]); // moved past it: committed mistake
     type(input, text.slice(0, 2)); // went back and fixed it
-    type(input, text);
+    typeRestAfter(input, text, 30_000);
     await screen.findByTestId('test-results');
     const [entry] = getHistory();
     expect(entry.accuracy).toBeLessThan(100);
@@ -78,7 +93,7 @@ describe('TypingTestApp', () => {
     expect(document.querySelector('.char')?.className).toMatch(/pending|correct/);
     type(input, first);
     fireEvent.compositionEnd(input, { target: { value: first } });
-    type(input, text);
+    typeRestAfter(input, text, 30_000);
     await screen.findByTestId('test-results');
     expect(getHistory()[0].accuracy).toBe(100);
   });
