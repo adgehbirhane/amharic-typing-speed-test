@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { Menu, Moon, Settings, Sun, UserRound, X } from 'lucide-react';
+import { useAccount } from '@/components/account/useAccount';
+import { accountsAvailable } from '@/lib/sync/account';
 import { useTheme } from '@/components/ThemeProvider';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
@@ -28,6 +30,7 @@ export const NAV_LINKS: { href: string; label: string; icon: IconName }[] = [
 
 /** Shown in the phone menu, under the main sections. */
 const MORE_LINKS = [
+  { href: '/account', label: 'አካውንት' },
   { href: '/settings', label: 'ቅንብሮች' },
   { href: '/keyboard', label: 'የኪቦርድ መመሪያ' },
   { href: '/about', label: 'ስለ ፈተናው' },
@@ -42,6 +45,7 @@ export function Header() {
   const pathname = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const streak = useStoredValue(readStreak, 0);
+  const account = useAccount();
 
   // Close the phone menu after moving to another page.
   useEffect(() => setOpen(false), [pathname]);
@@ -91,6 +95,20 @@ export function Header() {
             >
               <Settings size={18} />
             </Link>
+            {accountsAvailable() && (
+              <Link
+                href="/account"
+                className={`config-button flex items-center p-2 ${isActive(pathname, '/account') ? 'text-main' : ''}`}
+                aria-label={account ? `Account: ${account.email}` : 'Sign in'}
+                title={account ? account.email : 'ይግቡ'}
+              >
+                {account ? (
+                  <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-main text-xs font-semibold uppercase text-bg">{account.email[0]}</span>
+                ) : (
+                  <UserRound size={18} />
+                )}
+              </Link>
+            )}
             <button
               type="button"
               onClick={toggleTheme}

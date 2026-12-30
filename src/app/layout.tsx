@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import { LookSettings } from '@/components/app/LookSettings';
+import { AccountSync } from '@/components/account/AccountSync';
 import { lookInitScript } from '@/lib/options';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AchievementToaster />
           <ServiceWorker />
           <LookSettings />
+          <AccountSync />
         </ThemeProvider>
       </body>
     </html>
