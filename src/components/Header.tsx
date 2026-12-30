@@ -16,6 +16,7 @@ function readStreak() {
 
 export const NAV_LINKS = [
   { href: '/', label: 'ፈተና' },
+  { href: '/lessons', label: 'ትምህርት' },
   { href: '/daily', label: 'ዕለታዊ' },
   { href: '/games', label: 'ጨዋታዎች' },
   { href: '/progress', label: 'እድገት' },
