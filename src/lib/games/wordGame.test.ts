@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import { createWordGame, gameStats, makeWordPicker, pointsFor, type WordGameConfig } from './wordGame';
+import { gameWordPool } from './words';
+import { wordRainConfig } from '@/components/games/WordRain';
+import { balloonConfig, BALLOON_SECONDS } from '@/components/games/BalloonPop';
+import { defenseConfig, CASTLE_HP } from '@/components/games/TypingDefense';
+
+function config(overrides: Partial<WordGameConfig> = {}, words = ['ሰላም', 'ቤት', 'ውሃ']): WordGameConfig {
+  let i = 0;
+  return {
+    lanes: 3,
+    spawnIntervalMs: () => 1000,
+    speed: () => 0.25, // 4 seconds to cross
+    maxActive: () => 5,
+    pickWord: () => words[i++ % words.length],
+    ...overrides,
+  };
+}
+
+function run(game: ReturnType<typeof createWordGame>, ms: number) {
+  for (let t = 0; t < ms; t += 50) game.step(50);
+}
+
+describe('word game engine', () => {
+  it('spawns words and moves them along', () => {
+    const game = createWordGame(config());
+    game.step(16);
+    expect(game.state.targets).toHaveLength(1);
+    run(game, 1000);
+    expect(game.state.targets.length).toBeGreaterThanOrEqual(2);
+    expect(game.state.targets[0].progress).toBeGreaterThan(0.2);
+  });
+
+  it('removes a word as soon as it is typed exactly', () => {
+    const game = createWordGame(config());
+    game.step(16);
+    expect(game.input('ሰላ').hit).toBeNull();
+    const outcome = game.input('ሰላም');
+    expect(outcome.hit?.word).toBe('ሰላም');
+    expect(outcome.value).toBe('');
+    expect(game.state.targets).toHaveLength(0);
+    expect(game.state.hits).toBe(1);
+    expect(game.state.score).toBeGreaterThan(0);
+  });
+
+  it('does not count a half-built Amharic syllable as a mistake', () => {
+    const game = createWordGame(config());
+    game.step(16);
+    // The input method first shows ስ (sixth form) before the vowel turns it into ሰ.
+    expect(game.input('ስ').mistake).toBe(false);
+    expect(game.input('ሰ').mistake).toBe(false);
+    expect(game.state.mistakes).toBe(0);
+  });
+
+  it('counts a wrong keystroke once and resets the combo', () => {
+    const game = createWordGame(config());
+    game.step(16);
+    game.input('ሰላም');
+    run(game, 1100);
+    expect(game.state.combo).toBe(1);
+    expect(game.input('ዝ').mistake).toBe(true);
+    expect(game.input('ዝዝ').mistake).toBe(false);
+    expect(game.state.mistakes).toBe(1);
+    expect(game.state.combo).toBe(0);
+  });
+
+  it('waits for Space or Enter when a longer word starts with the typed text', () => {
+    const game = createWordGame(config({}, ['ቤት', 'ቤትም']));
+    run(game, 1100); // both words on screen
+    expect(game.state.targets.map((t) => t.word).sort()).toEqual(['ቤት', 'ቤትም']);
+    expect(game.input('ቤት').hit).toBeNull();
+    expect(game.input('ቤት', { submit: true }).hit?.word).toBe('ቤት');
+    expect(game.input('ቤትም').hit?.word).toBe('ቤትም');
+  });
+
+  it('submitting a wrong word is a mistake and clears the box', () => {
+    const game = createWordGame(config());
+    game.step(16);
+    const outcome = game.input('ዝናብ ');
+    expect(outcome.mistake).toBe(true);
+    expect(outcome.value).toBe('');
+  });
+
+  it('loses a life for every missed word and ends at zero', () => {
+    const game = createWordGame(config({ lives: 2 }));
+    run(game, 4100);
+    expect(game.state.misses).toBe(1);
+    expect(game.state.lives).toBe(1);
+    run(game, 2000);
+    expect(game.state.lives).toBe(0);
+    expect(game.state.status).toBe('over');
+  });
+
+  it('ends a timed game exactly at the time limit', () => {
+    const game = createWordGame(config({ durationSec: 3 }));
+    run(game, 5000);
+    expect(game.state.status).toBe('over');
+    expect(game.state.elapsed).toBe(3);
+  });
+
+  it('levels up over time', () => {
+    const game = createWordGame(config({ levelEverySec: 2, speed: () => 0.01 }));
+    run(game, 4100);
+    expect(game.state.level).toBe(3);
+  });
+
+  it('runs waves with a break between them', () => {
+    const game = createWordGame(config({ waveSize: (w) => w + 1, waveBreakSec: 1, speed: () => 0.01 }));
+    // Wave 1 has two words.
+    run(game, 2100);
+    expect(game.state.waveRemaining).toBe(0);
+    for (const t of [...game.state.targets]) game.input(t.word);
+    game.step(16);
+    expect(game.state.waveBreak).toBeGreaterThan(0);
+    run(game, 1100);
+    expect(game.state.level).toBe(2);
+    expect(game.state.waveRemaining).toBeGreaterThan(0);
+  });
+
+  it('never lets a long pause teleport words across the screen', () => {
+    const game = createWordGame(config());
+    game.step(16);
+    game.step(60_000);
+    expect(game.state.targets[0]?.progress ?? 1).toBeLessThan(0.1);
+  });
+
+  it('applies a custom miss cost', () => {
+    const game = createWordGame(config({ lives: 5, bonusChance: 1, missCost: (t) => (t.bonus ? 2 : 1) }));
+    run(game, 4100);
+    expect(game.state.lives).toBe(3);
+  });
+});
+
+describe('scoring', () => {
+  it('rewards longer words, higher levels, combos and bonus words', () => {
+    expect(pointsFor('ቤት', 1, 0, false)).toBe(20);
+    expect(pointsFor('ሰላምታ', 1, 0, false)).toBeGreaterThan(pointsFor('ቤት', 1, 0, false));
+    expect(pointsFor('ቤት', 3, 0, false)).toBeGreaterThan(20);
+    expect(pointsFor('ቤት', 1, 5, false)).toBe(30);
+    expect(pointsFor('ቤት', 1, 100, false)).toBe(40); // combo bonus is capped at double
+    expect(pointsFor('ቤት', 1, 0, true)).toBe(60);
+  });
+
+  it('reports words per minute and accuracy', () => {
+    expect(gameStats({ hits: 10, hitChars: 40, mistakes: 10, elapsed: 60 })).toEqual({ wpm: 10, accuracy: 80 });
+    expect(gameStats({ hits: 0, hitChars: 0, mistakes: 0, elapsed: 0 }).accuracy).toBe(0);
+  });
+});
+
+describe('word picking', () => {
+  it('avoids words on screen and their first letters when it can', () => {
+    const pick = makeWordPicker(() => ['ሰላም', 'ሰማይ', 'ቤት']);
+    for (let i = 0; i < 20; i++) {
+      expect(pick(1, ['ሰላም'], Math.random)).toBe('ቤት');
+    }
+  });
+
+  it('brings in harder words at higher levels', () => {
+    const easy = gameWordPool('amharic', 'easy', 1);
+    const later = gameWordPool('amharic', 'easy', 4);
+    expect(later.length).toBeGreaterThan(easy.length);
+    const longest = (list: readonly string[]) => Math.max(...list.map((w) => w.length));
+    expect(longest(gameWordPool('amharic', 'hard', 1))).toBeGreaterThanOrEqual(longest(easy));
+  });
+});
+
+describe('game settings', () => {
+  const settings = { difficulty: 'medium', language: 'amharic' } as const;
+
+  it('word rain gets faster with each level and gives 5 lives', () => {
+    const c = wordRainConfig(settings);
+    expect(c.lives).toBe(5);
+    expect(c.speed(5, 'ቤት')).toBeGreaterThan(c.speed(1, 'ቤት'));
+    expect(c.spawnIntervalMs(5)).toBeLessThan(c.spawnIntervalMs(1));
+  });
+
+  it('balloon pop lasts a minute and has no lives', () => {
+    const c = balloonConfig(settings);
+    expect(c.durationSec).toBe(BALLOON_SECONDS);
+    expect(c.lives).toBeUndefined();
+  });
+
+  it('typing defense grows its waves and armoured words cost more', () => {
+    const c = defenseConfig(settings);
+    expect(c.lives).toBe(CASTLE_HP);
+    expect(c.waveSize!(3)).toBeGreaterThan(c.waveSize!(1));
+    expect(c.missCost!({ bonus: true } as never)).toBe(2);
+  });
+
+  it('hard is faster than easy', () => {
+    expect(wordRainConfig({ ...settings, difficulty: 'hard' }).speed(1, 'ቤት')).toBeGreaterThan(
+      wordRainConfig({ ...settings, difficulty: 'easy' }).speed(1, 'ቤት'),
+    );
+  });
+});
