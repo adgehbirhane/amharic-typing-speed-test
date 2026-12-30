@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   activity: 'amharic-typing-activity',
   goal: 'amharic-typing-daily-goal',
   daily: 'amharic-typing-daily-challenge',
+  options: 'amharic-typing-options',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
@@ -292,3 +293,6 @@ export function clearAllData(): void {
     // ignore
   }
 }
+
+/** Low-level helpers for other modules that keep their own keys in STORAGE_KEYS. */
+export { read as readStored, write as writeStored };
