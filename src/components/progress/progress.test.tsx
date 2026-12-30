@@ -36,8 +36,21 @@ describe('progress page', () => {
     expect(screen.getAllByText('31').length).toBeGreaterThan(0); // best WPM
     expect(screen.getByRole('img', { name: /WPM and accuracy/ })).toBeInTheDocument();
     expect(screen.getByText('ጨ')).toBeInTheDocument();
-    expect(screen.getByText('777')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'እነዚህን ፊደላት ተለማመድ' })).toHaveAttribute('href', '/practice');
+    fireEvent.click(screen.getByRole('tab', { name: 'ክብረ ወሰኖችና ታሪክ' }));
+    expect(screen.getByText('777')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'ክብረ ወሰኖችና ታሪክ' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('opens the badges tab from a link, and moves between tabs with the arrow keys', async () => {
+    window.history.replaceState(null, '', '/progress#achievements');
+    render(<ProgressDashboard />);
+    await act(async () => {});
+    const badges = screen.getByRole('tab', { name: 'ደረጃና ባጆች' });
+    expect(badges).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(badges, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'አጠቃላይ' })).toHaveAttribute('aria-selected', 'true');
+    window.history.replaceState(null, '', '/');
   });
 
   it('changes the daily goal', async () => {
