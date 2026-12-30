@@ -98,9 +98,8 @@ working, and on first sign-in everything done on that device is added to the acc
    - `https://typeamharic.netlify.app/account`
    - `https://*--typeamharic.netlify.app/account` (deploy previews)
    - `http://localhost:3000/account` (local development)
-2. **Authentication → Sign In / Providers → Email**: leave **Enable email provider** on. Turn on
-   **Allow manual linking** under Authentication settings if you want guests who already played
-   anonymously to keep their leaderboard results when they add an email (recommended).
+2. **Authentication → Sign In / Providers → Email**: leave **Enable email provider** on. A guest
+   who adds an email keeps the same account, so their leaderboard results stay theirs.
 3. Supabase's built-in email sender is limited to a few emails an hour and is meant for testing.
    Before many people sign up, add your own SMTP under **Authentication → Emails → SMTP Settings**
    (for example Resend, Brevo or Amazon SES).
