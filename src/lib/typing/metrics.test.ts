@@ -144,3 +144,12 @@ describe('performanceLevel', () => {
     expect(performanceLevel(10, 100)).toBe('beginner');
   });
 });
+
+describe('isHumanResult', () => {
+  it('accepts fast human speeds and rejects bulk text', async () => {
+    const { isHumanResult, MAX_HUMAN_CPM } = await import('./metrics');
+    expect(isHumanResult({ cpm: 600 })).toBe(true);
+    expect(isHumanResult({ cpm: MAX_HUMAN_CPM })).toBe(true);
+    expect(isHumanResult({ cpm: MAX_HUMAN_CPM + 1 })).toBe(false);
+  });
+});

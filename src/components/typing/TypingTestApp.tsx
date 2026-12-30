@@ -10,7 +10,7 @@ import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import { recordPractice } from '@/lib/progress';
 import { HabitStrip } from '@/components/progress/HabitStrip';
 import { addHistory, getSavedSettings, personalBest, saveSettings } from '@/lib/storage';
-import { wordSpans } from '@/lib/typing/metrics';
+import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { continuationText, generateText } from '@/lib/typing/text';
 import {
   TIME_OPTIONS,
@@ -51,6 +51,7 @@ export function TypingTestApp() {
   const [loaded, setLoaded] = useState(false);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [rejected, setRejected] = useState(false);
   const areaRef = useRef<TypingAreaHandle>(null);
 
   useEffect(() => {
@@ -74,13 +75,18 @@ export function TypingTestApp() {
 
   const handleFinish = useCallback(
     (result: TypingResult, details: FinishDetails) => {
+      const human = isHumanResult(result);
+      setRejected(!human);
+      // Text that arrived in bulk is not practice: it leaves streaks and letter stats alone.
       setNotice(
-        recordPractice(result.elapsedMs / 1000, {
-          language: settings.language,
-          text: details.text,
-          input: details.input,
-          mistakePositions: details.mistakePositions,
-        }),
+        human
+          ? recordPractice(result.elapsedMs / 1000, {
+              language: settings.language,
+              text: details.text,
+              input: details.input,
+              mistakePositions: details.mistakePositions,
+            })
+          : null,
       );
       const kind: Pick<HistoryEntry, 'mode' | 'length' | 'language'> = {
         mode: settings.mode,
@@ -88,8 +94,8 @@ export function TypingTestApp() {
         language: settings.language,
       };
       setPreviousBest(personalBest(kind));
-      // A test with nothing typed correctly is not worth keeping.
-      if (result.correctChars === 0) return;
+      // Keep only real tests: something typed correctly, at a speed a person can type.
+      if (result.correctChars === 0 || !human) return;
       addHistory({
         ...kind,
         wpm: Math.round(result.wpm),
@@ -245,6 +251,7 @@ export function TypingTestApp() {
               kindLabel={settingsLabel(settings)}
               notice={notice}
               previousBest={previousBest}
+              rejected={rejected}
               onRetry={restartSame}
               onNext={restartNew}
             />

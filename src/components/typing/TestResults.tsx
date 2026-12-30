@@ -27,6 +27,8 @@ interface TestResultsProps {
   actions?: React.ReactNode;
   /** Best WPM for this kind of test before this one, if any. */
   previousBest: number | null;
+  /** True when the text came in faster than a person can type, so nothing was saved. */
+  rejected?: boolean;
   onRetry: () => void;
   onNext: () => void;
 }
@@ -49,9 +51,9 @@ export function performanceMessage(wpm: number, accuracy: number): string {
   return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
 }
 
-export function TestResults({ result, kindLabel, notice, actions, previousBest, onRetry, onNext }: TestResultsProps) {
+export function TestResults({ result, kindLabel, notice, actions, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
-  const isNewBest = previousBest !== null && wpm > previousBest;
+  const isNewBest = !rejected && previousBest !== null && wpm > previousBest;
   const isFirst = previousBest === null;
   const seconds = Math.round(result.elapsedMs / 1000);
   const testKind = kindLabel;
@@ -65,6 +67,11 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
       aria-live="polite"
       data-testid="test-results"
     >
+      {rejected && (
+        <p className="mb-6 text-center text-sm text-error" role="alert">
+          ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ወይም በድምፅ መጻፍ ካለ ያጥፉት።
+        </p>
+      )}
       {isNewBest && (
         <motion.p
           className="mb-6 text-center text-lg font-medium text-main"
