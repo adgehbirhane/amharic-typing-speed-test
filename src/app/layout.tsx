@@ -4,6 +4,7 @@ import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { AchievementToaster } from '@/components/achievements/AchievementToaster';
 
 const abyssinicaSIL = localFont({
   src: '../../public/fonts/AbyssinicaSIL-Regular.ttf',
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <main className="flex-1">{children}</main>
             <Footer />
           </div>
+          <AchievementToaster />
         </ThemeProvider>
       </body>
     </html>

@@ -9,6 +9,7 @@ import { TypingArea, type TypingAreaHandle } from './TypingArea';
 import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import { recordPractice } from '@/lib/progress';
 import { HabitStrip } from '@/components/progress/HabitStrip';
+import { WelcomeCard } from '@/components/onboarding/WelcomeCard';
 import { addHistory, getSavedSettings, personalBest, saveSettings } from '@/lib/storage';
 import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { continuationText, generateText } from '@/lib/typing/text';
@@ -188,6 +189,7 @@ export function TypingTestApp() {
         {status !== 'finished' && (
           <>
             <TestConfig settings={settings} onChange={changeSettings} />
+            <WelcomeCard />
             <HabitStrip />
           </>
         )}

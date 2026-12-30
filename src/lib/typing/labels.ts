@@ -7,6 +7,7 @@ export const MODE_LABELS: Record<TestMode | ExtraMode, string> = {
   zen: 'ዜን',
   practice: 'የደካማ ፊደላት ልምምድ',
   daily: 'ዕለታዊ ፈተና',
+  lesson: 'የፊደል ትምህርት',
 };
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
