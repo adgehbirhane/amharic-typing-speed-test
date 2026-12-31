@@ -17,7 +17,6 @@ const LINKS: { href: string; key: MessageKey }[] = [
 
 export function Footer() {
   const { t } = useT();
-  const [before, after] = t('footer.madeBy').split('{name}');
   return (
     <footer className="w-full pb-6 pt-12">
       <div className="page-gutter">
@@ -35,12 +34,13 @@ export function Footer() {
               <MessageSquareWarning size={15} /> {t('nav.report')}
             </a>
           </nav>
-          <p className="flex items-center gap-1">
-            {before}
-            <a href="https://belay.et" target="_blank" rel="noopener noreferrer" className="text-main hover:underline">
-              Belay Birhanu
-            </a>
-            {after} · © {new Date().getFullYear()}
+          <p className="flex items-center gap-2 md:order-first">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-main text-sm font-bold leading-none text-bg" aria-hidden="true">
+              አ
+            </span>
+            <span>
+              © {new Date().getFullYear()} {t('footer.brand')}
+            </span>
           </p>
         </div>
       </div>
