@@ -9,6 +9,7 @@ import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import type { Language, TypingResult } from '@/lib/typing/types';
 import type { Notice } from '@/components/ui/NoticeText';
 import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
+import { useT } from '@/hooks/useT';
 
 export interface FinishOutcome {
   previousBest: number | null;
@@ -31,6 +32,7 @@ interface FixedTextTestProps {
 
 /** A typing test on one given text, with no time limit: used for practice and the daily challenge. */
 export function FixedTextTest({ createText, configKey, language, kindLabel, onFinish, allowNext = true }: FixedTextTestProps) {
+  const { t } = useT();
   const areaRef = useRef<TypingAreaHandle>(null);
   const [outcome, setOutcome] = useState<FinishOutcome>({ previousBest: null });
 
@@ -106,7 +108,7 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
         language={language}
         onInput={session.handleInput}
         onRestart={again}
-        focusHint="ለመጀመር እዚህ ይጫኑ ወይም መተየብ ይጀምሩ"
+        focusHint={t('test.focusHint')}
         autoFocus
       />
       <div className="mt-6 flex justify-center gap-2">

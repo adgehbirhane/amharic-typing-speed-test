@@ -4,7 +4,7 @@ import React, { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Pause, Play } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
-import { difficultyLabel, LANGUAGE_LABELS } from '@/lib/typing/labels';
+import { difficultyLabel, languageLabel } from '@/lib/typing/labels';
 import { gameText, type GameInfo } from '@/lib/games/registry';
 import type { GameSettings } from '@/lib/storage';
 import type { Difficulty, Language } from '@/lib/typing/types';
@@ -159,7 +159,7 @@ export function GameShell({
               options={LANGUAGES}
               value={settings.language}
               onChange={(language) => onSettingsChange({ ...settings, language })}
-              format={(l) => LANGUAGE_LABELS[l]}
+              format={(l) => languageLabel(l)}
             />
           </div>
         ) : !canPause ? (

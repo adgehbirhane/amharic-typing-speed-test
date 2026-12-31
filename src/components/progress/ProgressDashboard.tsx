@@ -21,7 +21,7 @@ import {
   type CharStats,
   type GameBest,
 } from '@/lib/storage';
-import { difficultyLabel, LANGUAGE_LABELS, modeLabel } from '@/lib/typing/labels';
+import { difficultyLabel, languageLabel, modeLabel } from '@/lib/typing/labels';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icon } from '@/components/icons/Icon';
@@ -132,7 +132,7 @@ export function describeTest(entry: HistoryEntry, locale: Locale = 'am'): string
   if (entry.mode === 'time' && entry.length) parts.push(`${entry.length}${locale === 'en' ? 's' : 'ሰ'}`);
   if (entry.mode === 'words' && entry.length) parts.push(String(entry.length));
   if (entry.difficulty && entry.mode !== 'zen') parts.push(difficultyLabel(locale, entry.difficulty));
-  if (entry.language) parts.push(LANGUAGE_LABELS[entry.language]);
+  if (entry.language) parts.push(languageLabel(entry.language, locale));
   return parts.join(' · ') || '—';
 }
 
@@ -269,7 +269,7 @@ function WeakLetters({ stats, language }: { stats: CharStats; language: Language
   const weak = weakestChars(stats, 12);
   const tracked = Object.keys(stats).length;
   if (weak.length === 0) {
-    return <p className="text-sm text-sub">{T.weakEmpty(LANGUAGE_LABELS[language])}</p>;
+    return <p className="text-sm text-sub">{T.weakEmpty(languageLabel(language))}</p>;
   }
   return (
     <div>
@@ -432,7 +432,7 @@ export function ProgressDashboard() {
                   options={['amharic', 'english'] as Language[]}
                   value={letterLanguage}
                   onChange={setLetterLanguage}
-                  format={(l) => LANGUAGE_LABELS[l]}
+                  format={(l) => languageLabel(l)}
                 />
               </div>
               <WeakLetters stats={letterLanguage === 'amharic' ? amharicStats : englishStats} language={letterLanguage} />

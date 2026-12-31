@@ -1,3 +1,4 @@
+import { getOptions } from '@/lib/options';
 /**
  * Draws a result card (1200×630, the size social apps show best) for sharing on
  * Telegram, Facebook and the like. Drawn on a canvas in the browser: no server.
@@ -79,7 +80,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData): v
   ctx.fillText('አማርኛን እንጻፍ', 156, 84);
   ctx.fillStyle = COLORS.sub;
   ctx.font = `400 24px ${font}`;
-  ctx.fillText('የአማርኛ መተየብ ፍጥነት ፈተና', 156, 118);
+  ctx.fillText(getOptions().locale === 'en' ? 'Amharic Typing Speed Test' : 'የአማርኛ መተየብ ፍጥነት ፈተና', 156, 118);
 
   // Headline and highlight.
   ctx.textBaseline = 'alphabetic';

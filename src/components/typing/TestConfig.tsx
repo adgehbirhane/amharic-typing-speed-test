@@ -4,7 +4,7 @@ import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
-import { difficultyLabel, LANGUAGE_LABELS, modeLabel } from '@/lib/typing/labels';
+import { difficultyLabel, languageLabel, modeLabel } from '@/lib/typing/labels';
 import { useT } from '@/hooks/useT';
 import { translate, type Locale } from '@/lib/i18n/messages';
 import { TOPICS, topicApplies, type TopicId } from '@/lib/topics/texts';
@@ -120,7 +120,7 @@ function Groups({ settings, update, stacked = false }: { settings: TestSettings;
     key: 'language',
     label: t('config.language'),
     node: (
-      <OptionGroup label="Language" options={LANGUAGES} value={settings.language} onChange={(language) => update({ language })} format={(l) => LANGUAGE_LABELS[l]} />
+      <OptionGroup label="Language" options={LANGUAGES} value={settings.language} onChange={(language) => update({ language })} format={(l) => languageLabel(l)} />
     ),
   });
 
@@ -161,7 +161,7 @@ function summary(settings: TestSettings, locale: Locale): string {
     topic,
     settings.mode === 'time' ? (locale === 'en' ? `${settings.duration}s` : `${settings.duration}ሰ`) : settings.mode === 'words' ? translate(locale, 'config.words', { n: settings.wordCount }) : null,
     settings.mode !== 'zen' && !topic ? difficultyLabel(locale, settings.difficulty) : null,
-    LANGUAGE_LABELS[settings.language],
+    languageLabel(settings.language, locale),
   ]
     .filter(Boolean)
     .join(' · ');

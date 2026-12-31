@@ -3,7 +3,7 @@
 import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { SpeedChart } from './SpeedChart';
-import { difficultyLabel, LANGUAGE_LABELS, modeLabel } from '@/lib/typing/labels';
+import { difficultyLabel, languageLabel, modeLabel } from '@/lib/typing/labels';
 import { useT } from '@/hooks/useT';
 import { translate, type Locale, type MessageKey } from '@/lib/i18n/messages';
 import type { TestSettings, TypingResult } from '@/lib/typing/types';
@@ -26,7 +26,7 @@ export function settingsLabel(settings: TestSettings, locale: Locale = 'am'): st
         : null,
     settings.mode === 'words' && settings.punctuation ? translate(locale, 'config.punctuation') : null,
     settings.mode === 'words' && settings.numbers ? translate(locale, 'config.numbers') : null,
-    LANGUAGE_LABELS[settings.language],
+    languageLabel(settings.language, locale),
   ]
     .filter(Boolean)
     .join(' · ');

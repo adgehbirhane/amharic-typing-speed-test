@@ -20,7 +20,7 @@ import {
   type SpeedLeaderboard,
 } from '@/lib/speedLeaderboard';
 import { getHistory } from '@/lib/storage';
-import { LANGUAGE_LABELS } from '@/lib/typing/labels';
+import { languageLabel } from '@/lib/typing/labels';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { defineText, useText } from '@/hooks/useText';
 
@@ -209,7 +209,7 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
           <div className="flex flex-wrap items-center gap-1 rounded-xl bg-bg/50 px-1 py-0.5 text-sm">
             <OptionGroup label="Period" options={['daily', 'alltime'] as const} value={period} onChange={setPeriod} format={(p) => (p === 'daily' ? T.today : T.alltime)} />
             <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
-            <OptionGroup label="Language" options={['amharic', 'english'] as Language[]} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} />
+            <OptionGroup label="Language" options={['amharic', 'english'] as Language[]} value={language} onChange={setLanguage} format={(l) => languageLabel(l)} />
           </div>
         </div>
 

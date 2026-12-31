@@ -5,6 +5,30 @@ import { Download, ImageIcon, Share2, X } from 'lucide-react';
 import { experience, levelInfo, readAchievementData } from '@/lib/achievements';
 import { cardToBlob, drawShareCard, loadCardFont, type ShareCardData } from '@/lib/shareCard';
 import { currentStreak, getActivity } from '@/lib/storage';
+import { defineText, useText } from '@/hooks/useText';
+import { getOptions } from '@/lib/options';
+
+const TEXT = defineText(
+  {
+    shared: 'ተጋርቷል',
+    saved: 'ምስሉ ወርዷል',
+    shareImage: 'ምስል አጋራ',
+    title: 'ውጤትዎን ያጋሩ',
+    preparing: 'ምስሉ እየተዘጋጀ ነው…',
+    share: 'አጋራ',
+    download: 'አውርድ',
+  },
+  {
+    shared: 'Shared',
+    saved: 'Image downloaded',
+    shareImage: 'Share image',
+    title: 'Share your result',
+    preparing: 'Preparing the image…',
+    share: 'Share',
+    download: 'Download',
+  },
+);
+
 
 export const SITE_HOST = 'typeamharic.netlify.app';
 
@@ -12,9 +36,10 @@ export const SITE_HOST = 'typeamharic.netlify.app';
 export function cardChips(now = new Date()): string[] {
   const data = readAchievementData();
   const chips: string[] = [];
-  if (data.history.length > 0) chips.push(`ደረጃ ${levelInfo(experience(data)).level}`);
+  const en = getOptions().locale === 'en';
+  if (data.history.length > 0) chips.push(`${en ? 'Level' : 'ደረጃ'} ${levelInfo(experience(data)).level}`);
   const streak = currentStreak(getActivity(), now);
-  if (streak > 0) chips.push(`${streak} ቀን በተከታታይ`);
+  if (streak > 0) chips.push(en ? `${streak} day streak` : `${streak} ቀን በተከታታይ`);
   chips.push(now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
   return chips;
 }
@@ -24,6 +49,7 @@ export function cardChips(now = new Date()): string[] {
  * the phone's share sheet (Telegram, Facebook…) or downloads it.
  */
 export function ShareImageButton({ getData, fileName = 'typeamharic-result.png' }: { getData: () => ShareCardData; fileName?: string }) {
+  const T = useText(TEXT);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -71,7 +97,7 @@ export function ShareImageButton({ getData, fileName = 'typeamharic-result.png' 
     const data = getData();
     try {
       await navigator.share({ files: [file], text: `${data.headline} · ${data.main.value} ${data.main.label} · https://${SITE_HOST}` });
-      setStatus('ተጋርቷል');
+      setStatus(T.shared);
     } catch {
       // The person closed the share sheet.
     }
@@ -83,7 +109,7 @@ export function ShareImageButton({ getData, fileName = 'typeamharic-result.png' 
     a.href = preview;
     a.download = fileName;
     a.click();
-    setStatus('ምስሉ ወርዷል');
+    setStatus(T.saved);
   };
 
   return (
@@ -97,7 +123,7 @@ export function ShareImageButton({ getData, fileName = 'typeamharic-result.png' 
         }}
         className="btn-secondary"
       >
-        <ImageIcon size={16} /> ምስል አጋራ
+        <ImageIcon size={16} /> {T.shareImage}
       </button>
       {open && (
         <div
@@ -109,7 +135,7 @@ export function ShareImageButton({ getData, fileName = 'typeamharic-result.png' 
         >
           <div className="toast-in w-full max-w-2xl rounded-2xl bg-sub-alt p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold text-main">ውጤትዎን ያጋሩ</h2>
+              <h2 className="font-semibold text-main">{T.title}</h2>
               <button type="button" onClick={() => setOpen(false)} className="text-sub hover:text-text" aria-label="Close">
                 <X size={18} />
               </button>
@@ -119,17 +145,17 @@ export function ShareImageButton({ getData, fileName = 'typeamharic-result.png' 
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview} alt="Your result card" className="h-full w-full object-contain" data-testid="share-preview" />
               ) : (
-                <div className="flex h-full items-center justify-center text-sm text-sub">ምስሉ እየተዘጋጀ ነው…</div>
+                <div className="flex h-full items-center justify-center text-sm text-sub">{T.preparing}</div>
               )}
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               {canShareFile && (
                 <button type="button" onClick={share} className="btn-primary" disabled={!file}>
-                  <Share2 size={16} /> አጋራ
+                  <Share2 size={16} /> {T.share}
                 </button>
               )}
               <button type="button" onClick={download} className={canShareFile ? 'btn-secondary' : 'btn-primary'} disabled={!preview}>
-                <Download size={16} /> አውርድ
+                <Download size={16} /> {T.download}
               </button>
             </div>
             <p className="mt-2 h-5 text-center text-sm text-success" aria-live="polite">

@@ -27,12 +27,19 @@ export function shouldWelcome(): boolean {
 }
 
 /** Where to go after setup: beginners learn the letters first, others go to the daily challenge. */
-export function recommendedStart(wpm: number | undefined): { href: string; label: string; reason: string } {
+export function recommendedStart(wpm: number | undefined, locale: 'am' | 'en' = 'am'): { href: string; label: string; reason: string } {
+  const en = locale === 'en';
   if (wpm === undefined || wpm < 15) {
-    return { href: '/lessons', label: 'ትምህርቱን ይጀምሩ', reason: 'በፊደል ትምህርቱ ከጥቂት ፊደላት ጀምረው ደረጃ በደረጃ ይፈጥናሉ።' };
+    return en
+      ? { href: '/lessons', label: 'Start the lessons', reason: 'The letter lessons start with a few letters and build your speed step by step.' }
+      : { href: '/lessons', label: 'ትምህርቱን ይጀምሩ', reason: 'በፊደል ትምህርቱ ከጥቂት ፊደላት ጀምረው ደረጃ በደረጃ ይፈጥናሉ።' };
   }
   if (wpm < 30) {
-    return { href: '/lessons', label: 'ትምህርቱን ይቀጥሉ', reason: 'ትምህርቱ ያልለመዷቸውን ፊደላት ያለማምድዎታል፤ ዕለታዊ ፈተናውንም ይሞክሩ።' };
+    return en
+      ? { href: '/lessons', label: 'Continue the lessons', reason: 'The lessons train the letters you are still learning; try the daily challenge too.' }
+      : { href: '/lessons', label: 'ትምህርቱን ይቀጥሉ', reason: 'ትምህርቱ ያልለመዷቸውን ፊደላት ያለማምድዎታል፤ ዕለታዊ ፈተናውንም ይሞክሩ።' };
   }
-  return { href: '/daily', label: 'ዕለታዊ ፈተናውን ይውሰዱ', reason: 'ጥሩ ፍጥነት አለዎት። ዕለታዊ ፈተናው በየቀኑ እንዲለማመዱ ይረዳዎታል።' };
+  return en
+    ? { href: '/daily', label: 'Take the daily challenge', reason: 'You already type well. The daily challenge helps you practise every day.' }
+    : { href: '/daily', label: 'ዕለታዊ ፈተናውን ይውሰዱ', reason: 'ጥሩ ፍጥነት አለዎት። ዕለታዊ ፈተናው በየቀኑ እንዲለማመዱ ይረዳዎታል።' };
 }

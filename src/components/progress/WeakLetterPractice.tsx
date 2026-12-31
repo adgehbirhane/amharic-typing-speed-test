@@ -6,7 +6,7 @@ import { FixedTextTest, type FinishOutcome } from '@/components/typing/FixedText
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { recordPractice } from '@/lib/progress';
 import { addHistory, getCharStats, personalBest, weakestChars, type WeakChar } from '@/lib/storage';
-import { LANGUAGE_LABELS } from '@/lib/typing/labels';
+import { languageLabel } from '@/lib/typing/labels';
 import { practiceText } from '@/lib/typing/practice';
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { Language, TypingResult } from '@/lib/typing/types';
@@ -72,7 +72,7 @@ export function WeakLetterPractice() {
         icon="target"
         title={T.title}
         subtitle={T.subtitle}
-        actions={<div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Language" options={LANGUAGES} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} /></div>}
+        actions={<div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Language" options={LANGUAGES} value={language} onChange={setLanguage} format={(l) => languageLabel(l)} /></div>}
       />
       <div className="mb-6">
       </div>
@@ -100,7 +100,7 @@ export function WeakLetterPractice() {
         createText={createText}
         configKey={`practice-${language}`}
         language={language}
-        kindLabel={`${T.title} · ${LANGUAGE_LABELS[language]}`}
+        kindLabel={`${T.title} · ${languageLabel(language)}`}
         onFinish={onFinish}
       />
     </div>

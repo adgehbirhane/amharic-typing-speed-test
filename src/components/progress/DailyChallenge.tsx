@@ -16,6 +16,7 @@ import { defineText, useText } from '@/hooks/useText';
 
 const TEXT = defineText(
   {
+    loc: 'am',
     copied: 'ተቀድቷል!',
     share: 'አጋራ',
     official: 'ይህ የዛሬው ይፋዊ ውጤትዎ ነው። ነገ አዲስ ፈተና ይጠብቅዎታል።',
@@ -28,6 +29,7 @@ const TEXT = defineText(
     local: 'ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ።',
   },
   {
+    loc: 'en',
     copied: 'Copied!',
     share: 'Share',
     official: 'This is your official score for today. A new challenge comes tomorrow.',
@@ -48,7 +50,7 @@ function ShareButton({ result }: { result: Pick<DailyResult, 'day' | 'wpm' | 'ac
   const T = useText(TEXT);
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const text = shareText(result, SITE_URL);
+    const text = shareText(result, SITE_URL, T.loc as 'am' | 'en');
     try {
       if (navigator.share) {
         await navigator.share({ text });

@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { fidelHeat, keyboardHeat, slowest, type HeatCell, type HeatMetric } from '@/lib/heatmap';
 import type { CharStats } from '@/lib/storage';
-import { LANGUAGE_LABELS } from '@/lib/typing/labels';
+import { languageLabel } from '@/lib/typing/labels';
 import type { Language } from '@/lib/typing/types';
 import { defineText, useText } from '@/hooks/useText';
 
@@ -110,7 +110,7 @@ export function KeyHeatmap({ amharic, english }: { amharic: CharStats; english: 
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-bg/50 px-1 py-0.5 text-sm">
           <OptionGroup label="Measure" options={['speed', 'accuracy'] as const} value={metric} onChange={setMetric} format={(m) => T[m]} />
           <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
-          <OptionGroup label="Language" options={['amharic', 'english'] as Language[]} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} />
+          <OptionGroup label="Language" options={['amharic', 'english'] as Language[]} value={language} onChange={setLanguage} format={(l) => languageLabel(l)} />
           {language === 'amharic' && (
             <>
               <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
@@ -122,7 +122,7 @@ export function KeyHeatmap({ amharic, english }: { amharic: CharStats; english: 
 
       {!hasData ? (
         <p className="py-6 text-center text-sm text-sub">
-          {T.empty(LANGUAGE_LABELS[language])}
+          {T.empty(languageLabel(language))}
         </p>
       ) : activeView === 'fidel' ? (
         <div className="overflow-x-auto">
