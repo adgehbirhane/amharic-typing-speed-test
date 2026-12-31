@@ -77,8 +77,8 @@ export function CustomTextPage() {
     <div className="page page-gutter">
       <PageHeader
         icon="keyboard"
-        title="የራስዎ ጽሑፍ"
-        subtitle="የፈለጉትን ጽሑፍ ይለጥፉ፤ ዜና፣ ማስታወሻ ወይም መማር ያለብዎትን አንቀጽ። ጽሑፉ በዚህ መሣሪያ ላይ ብቻ ይቀመጣል።"
+        titleKey="page.custom"
+        subtitleKey="page.customSub"
         actions={
           typing && (
             <button type="button" className="btn-secondary" onClick={() => setTyping(null)}>
