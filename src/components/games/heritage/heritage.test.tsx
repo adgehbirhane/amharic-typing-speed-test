@@ -109,9 +109,34 @@ describe('heritage journey game', () => {
     vi.restoreAllMocks();
   }, 20000);
 
-  it('is listed first on the games page with a 3D badge', () => {
+  it('leads the games page, above live races, with the other games after it', () => {
     render(<GamesHub />);
-    expect(screen.getByRole('link', { name: /የቅርስ ጉዞ/ })).toHaveAttribute('href', '/games/heritage-journey');
-    expect(screen.getByLabelText('3D game')).toBeInTheDocument();
+    const featured = screen.getByTestId('featured-game');
+    expect(featured).toHaveAttribute('href', '/games/heritage-journey');
+    const live = screen.getByTestId('live-race-link');
+    expect(featured.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(names).toEqual(['የመኪና ውድድር', 'ምሽጉን ጠብቅ', 'የቃላት ዝናብ', 'ፊኛ ማፈንዳት']);
+  });
+
+  it('fills the screen with the F key or the button, and Esc leaves fullscreen without quitting', async () => {
+    render(<HeritageJourney />);
+    await act(async () => {});
+    const game = screen.getByTestId('heritage-game');
+    expect(game).not.toHaveClass('heritage-immersive');
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'f' });
+    });
+    expect(game).toHaveClass('heritage-immersive');
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(game).not.toHaveClass('heritage-immersive');
+    expect(screen.getByTestId('game-ready')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('heritage-fullscreen'));
+    });
+    expect(game).toHaveClass('heritage-immersive');
+    expect(screen.getByTestId('heritage-fullscreen')).toHaveAttribute('aria-pressed', 'true');
   });
 });
