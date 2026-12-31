@@ -172,7 +172,7 @@ export function AccountPage() {
 
   return (
     <div className="page page-gutter page-narrow space-y-4">
-      <PageHeader icon="shield" title="አካውንት" subtitle="በስልክዎ፣ በኮምፒውተርዎ እና በሌላ ማንኛውም መሣሪያ ላይ እድገትዎን አንድ ላይ ይያዙ።" />
+      <PageHeader icon="shield" titleKey="page.account" subtitleKey="page.accountSub" />
 
       {!available ? (
         <div className="panel" data-testid="accounts-unavailable">

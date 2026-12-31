@@ -148,8 +148,9 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
     <div className="page page-gutter">
       <PageHeader
         icon="trophy"
-        title="የፍጥነት ሰንጠረዥ"
-        subtitle={`የ15 እና የ60 ሰከንድ ፈተናዎች ምርጥ ውጤቶች። የሚቆጠሩት በመካከለኛ ክብደት፣ ቢያንስ በ${MIN_RANKED_ACCURACY}% ትክክለኛነት የተደረጉ ፈተናዎች ናቸው፤ የእያንዳንዱ ሰው ምርጥ ውጤት ብቻ ይታያል።`}
+        titleKey="page.leaderboard"
+        subtitleKey="page.leaderboardSub"
+        vars={{ n: MIN_RANKED_ACCURACY }}
       />
 
       <div className="panel">

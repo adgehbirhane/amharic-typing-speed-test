@@ -13,7 +13,7 @@ export function GamesHub() {
 
   return (
     <div className="page page-gutter">
-      <PageHeader icon="car" title="የመተየብ ጨዋታዎች" subtitle="እየተጫወቱ ፍጥነትዎን እና ትክክለኛነትዎን ያሳድጉ። እያንዳንዱ ጨዋታ የተለየ ክህሎት ያለማምዳል።" />
+      <PageHeader icon="car" titleKey="page.games" subtitleKey="page.gamesSub" />
       <Link
         href="/race"
         className="icon-trigger group mb-4 flex items-center gap-4 rounded-2xl border border-main/40 bg-main/5 p-5 transition-colors hover:border-main hover:bg-main/10"

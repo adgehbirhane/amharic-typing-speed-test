@@ -3,6 +3,7 @@
 import React from 'react';
 import { LATIN_FONTS, setOptions, TYPING_FONTS, type LatinFont, type TypingFont } from '@/lib/options';
 import { useOptions } from '@/hooks/useOptions';
+import { useT } from '@/hooks/useT';
 
 const ETHIOPIC: Record<TypingFont, { label: string; family: string }> = {
   abyssinica: { label: 'አቢሲኒካ', family: 'var(--font-amharic)' },
@@ -41,11 +42,13 @@ function Card({ selected, onClick, label, sample, family }: { selected: boolean;
 export function FontPicker() {
   const options = useOptions();
   const ethiopic = ETHIOPIC[options.typingFont].family;
+  const { t } = useT();
+  const latinLabel = (id: LatinFont) => (id === 'match' ? t('settings.latinMatch') : id === 'system' ? t('settings.latinSystem') : LATIN[id].label);
   return (
     <>
       <div className="py-3">
         <p id="ethiopic-font" className="mb-2 text-text">
-          የአማርኛ ፊደል
+          {t('settings.ethiopicFont')}
         </p>
         <div role="radiogroup" aria-labelledby="ethiopic-font" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TYPING_FONTS.map((id) => (
@@ -55,16 +58,16 @@ export function FontPicker() {
       </div>
       <div className="py-3">
         <p id="latin-font" className="mb-0.5 text-text">
-          የእንግሊዝኛ ፊደል
+          {t('settings.latinFont')}
         </p>
-        <p className="mb-2 text-xs text-sub">ለእንግሊዝኛ ፈተናዎች እና በአማርኛ ጽሑፍ ውስጥ ላሉ የላቲን ፊደላት።</p>
+        <p className="mb-2 text-xs text-sub">{t('settings.latinFontHint')}</p>
         <div role="radiogroup" aria-labelledby="latin-font" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {LATIN_FONTS.map((id) => (
             <Card
               key={id}
               selected={options.latinFont === id}
               onClick={() => setOptions({ latinFont: id })}
-              label={LATIN[id].label}
+              label={latinLabel(id)}
               sample="Typing"
               family={LATIN[id].family ? `${LATIN[id].family}, ${ethiopic}` : ethiopic}
             />

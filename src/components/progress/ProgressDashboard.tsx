@@ -30,6 +30,8 @@ import { InstallAppCard, ReminderCard } from '@/components/app/AppCards';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
 import { KeyHeatmap } from './KeyHeatmap';
+import { useT } from '@/hooks/useT';
+import type { MessageKey } from '@/lib/i18n/messages';
 
 type ProgressTab = 'overview' | 'letters' | 'records' | 'badges';
 const PROGRESS_TABS: { id: ProgressTab; label: string }[] = [
@@ -200,6 +202,7 @@ function WeakLetters({ stats, language }: { stats: CharStats; language: Language
 }
 
 export function ProgressDashboard() {
+  const { t: tProgress } = useT();
   const history = useStoredValue(getHistory, [] as HistoryEntry[]);
   const activity = useStoredValue(getActivity, {} as Activity);
   const goal = useStoredValue(getDailyGoalMinutes, 10);
@@ -251,7 +254,7 @@ export function ProgressDashboard() {
 
   return (
     <div className="page page-gutter space-y-6">
-      <PageHeader icon="trend" title="የእርስዎ እድገት" subtitle="ሁሉም ውጤቶች የሚቀመጡት በዚህ መሣሪያ ላይ ብቻ ነው።" />
+      <PageHeader icon="trend" titleKey="page.progress" subtitleKey="page.progressSub" />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Big
@@ -283,7 +286,7 @@ export function ProgressDashboard() {
       <ReminderCard />
 
 
-      <Tabs tabs={PROGRESS_TABS} value={tab} onChange={chooseTab} label="Progress" />
+      <Tabs tabs={PROGRESS_TABS.map((x) => ({ id: x.id, label: tProgress(`progress.tab${x.id[0].toUpperCase()}${x.id.slice(1)}` as MessageKey) }))} value={tab} onChange={chooseTab} label="Progress" />
 
       {tab === 'overview' && (
         <div className="space-y-6" role="tabpanel">

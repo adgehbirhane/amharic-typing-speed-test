@@ -86,8 +86,9 @@ export function DailyChallenge() {
     <div className="page page-gutter">
       <PageHeader
         icon="calendar"
-        title={<>ዕለታዊ ፈተና #{challengeNumber(day)}</>}
-        subtitle="ዛሬ ሁሉም ሰው ይህንኑ አንቀጽ ይተይባል። የመጀመሪያ ሙከራዎ ይፋዊ ውጤትዎ ነው፤ ውጤትዎን ለጓደኞችዎ ያጋሩ።"
+        titleKey="page.daily"
+        subtitleKey="page.dailySub"
+        vars={{ n: challengeNumber(day) }}
       />
       <div className="mb-6">
         {today && (
