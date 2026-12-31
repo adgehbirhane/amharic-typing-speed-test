@@ -54,8 +54,12 @@ describe('settings', () => {
     expect(getOptions()).toMatchObject({ caretStyle: 'block', textSize: 'large', typingFont: 'noto' });
     expect(screen.getByRole('radio', { name: 'ሳጥን' })).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'ብሩህ' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'ብሩህ (Light)' }));
     expect(html.getAttribute('data-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('radio', { name: 'ቡና (Coffee)' }));
+    expect(html.getAttribute('data-theme')).toBe('coffee');
+    expect(window.localStorage.getItem('amharic-typing-theme')).toBe('coffee');
+    expect(screen.getByRole('radio', { name: 'ቡና (Coffee)' })).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'ወደ መጀመሪያው መልስ' }));
     await act(async () => {});

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
-import { useTheme } from '@/components/ThemeProvider';
+import { ThemePicker } from './ThemePicker';
 import { Switch } from '@/components/ui/Switch';
 import { useOptions } from '@/hooks/useOptions';
 import {
@@ -103,7 +103,6 @@ function Preview() {
 
 export function SettingsPage() {
   const options = useOptions();
-  const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="page page-gutter page-narrow space-y-4">
@@ -153,13 +152,7 @@ export function SettingsPage() {
         <div className="py-3">
           <Preview />
         </div>
-        <Choice
-          label="ገጽታ"
-          value={theme}
-          options={['dark', 'light'] as const}
-          labels={{ dark: 'ጨለማ', light: 'ብሩህ' }}
-          onChange={(next) => next !== theme && toggleTheme()}
-        />
+        <ThemePicker />
         <Choice label="የጠቋሚ ቅርጽ" value={options.caretStyle} options={CARET_STYLES} labels={CARET_LABELS} onChange={(caretStyle) => setOptions({ caretStyle })} />
         <Switch
           label="ጠቋሚው በለስላሳ ይንቀሳቀስ"
