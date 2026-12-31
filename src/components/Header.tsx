@@ -13,6 +13,7 @@ import { currentStreak, getActivity } from '@/lib/storage';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { LevelPill } from '@/components/achievements/LevelPill';
 import { useT } from '@/hooks/useT';
+import { setOptions } from '@/lib/options';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 function readStreak() {
@@ -49,7 +50,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const streak = useStoredValue(readStreak, 0);
   const account = useAccount();
-  const { t } = useT();
+  const { t, locale } = useT();
 
   // Close the phone menu after moving to another page.
   useEffect(() => setOpen(false), [pathname]);
@@ -113,6 +114,17 @@ export function Header() {
                 )}
               </Link>
             )}
+            <button
+              type="button"
+              onClick={() => setOptions({ locale: locale === 'am' ? 'en' : 'am' })}
+              className="config-button flex h-9 min-w-9 items-center justify-center px-2 text-xs font-semibold"
+              aria-label={locale === 'am' ? 'Switch to English' : 'ወደ አማርኛ ቀይር'}
+              title={locale === 'am' ? 'English' : 'አማርኛ'}
+              lang={locale === 'am' ? 'en' : 'am'}
+              data-testid="language-switch"
+            >
+              {locale === 'am' ? 'EN' : 'አማ'}
+            </button>
             <button
               type="button"
               onClick={toggleTheme}
