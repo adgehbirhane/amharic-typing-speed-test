@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site';
 
-const PAGES = ['', '/lessons', '/daily', '/race', '/leaderboard', '/games', '/games/heritage-journey', '/games/car-race', '/games/word-rain', '/games/balloon-pop', '/games/typing-defense', '/custom', '/keyboard', '/about'];
+const PAGES = ['', '/lessons', '/daily', '/leaderboard', '/games', '/games/live-race', '/games/heritage-journey', '/games/car-race', '/games/word-rain', '/games/balloon-pop', '/games/typing-defense', '/custom', '/keyboard', '/about'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return PAGES.map((path) => ({

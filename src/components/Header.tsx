@@ -25,7 +25,6 @@ export const NAV_LINKS: { href: string; key: MessageKey; icon: IconName }[] = [
   { href: '/', key: 'nav.test', icon: 'keyboard' },
   { href: '/lessons', key: 'nav.lessons', icon: 'trend' },
   { href: '/daily', key: 'nav.daily', icon: 'calendar' },
-  { href: '/race', key: 'nav.race', icon: 'swords' },
   { href: '/leaderboard', key: 'nav.leaderboard', icon: 'trophy' },
   { href: '/games', key: 'nav.games', icon: 'car' },
   { href: '/progress', key: 'nav.progress', icon: 'target' },

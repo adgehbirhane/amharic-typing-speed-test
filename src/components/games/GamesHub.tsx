@@ -43,7 +43,7 @@ export function GamesHub() {
     <div className="page page-gutter">
       <PageHeader icon="car" titleKey="page.games" subtitleKey="page.gamesSub" />
       <Link
-        href="/race"
+        href="/games/live-race"
         className="icon-trigger group mb-4 flex items-center gap-4 rounded-2xl border border-main/40 bg-main/5 p-5 transition-colors hover:border-main hover:bg-main/10"
         data-testid="live-race-link"
       >

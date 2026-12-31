@@ -10,3 +10,13 @@ describe('site address', () => {
     expect(robots().sitemap).toBe(`${SITE_URL}/sitemap.xml`);
   });
 });
+
+describe('moved pages', () => {
+  it('sends the old race address, room links included, to live races under Games', async () => {
+    const config = (await import('../../next.config')).default;
+    const redirects = await config.redirects!();
+    expect(redirects).toContainEqual(expect.objectContaining({ source: '/race', destination: '/games/live-race', permanent: true }));
+    // The leaderboard has its own page again.
+    expect(redirects.find((r) => r.source === '/leaderboard')).toBeUndefined();
+  });
+});

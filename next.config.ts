@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/test', destination: '/', permanent: true },
-      { source: '/leaderboard', destination: '/progress', permanent: true },
+      // Live races moved under Games; old links, room links included, still work.
+      { source: '/race', destination: '/games/live-race', permanent: true },
     ];
   },
   async headers() {
