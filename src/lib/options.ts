@@ -3,6 +3,8 @@ import { readStored, STORAGE_KEYS, writeStored } from '@/lib/storage';
 export const KEY_SOUNDS = ['off', 'click', 'typewriter', 'soft'] as const;
 export const CARET_STYLES = ['line', 'block', 'underline', 'off'] as const;
 export const TEXT_SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
+export const LOCALE_OPTIONS = ['am', 'en'] as const;
+export type InterfaceLocale = (typeof LOCALE_OPTIONS)[number];
 export const TYPING_FONTS = ['abyssinica', 'noto', 'noto-serif', 'menbere'] as const;
 export const LATIN_FONTS = ['match', 'jetbrains', 'roboto-mono', 'plex-mono', 'system'] as const;
 
@@ -31,6 +33,8 @@ export interface Options {
   typingFont: TypingFont;
   /** Font for English and other Latin text in the passage; "match" uses the Amharic font's own Latin letters. */
   latinFont: LatinFont;
+  /** Language of the menus and buttons. */
+  locale: InterfaceLocale;
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -44,6 +48,7 @@ export const DEFAULT_OPTIONS: Options = {
   textSize: 'medium',
   typingFont: 'abyssinica',
   latinFont: 'match',
+  locale: 'am',
 };
 
 const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
@@ -52,6 +57,7 @@ const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
   textSize: TEXT_SIZES,
   typingFont: TYPING_FONTS,
   latinFont: LATIN_FONTS,
+  locale: LOCALE_OPTIONS,
 };
 
 export function getOptions(): Options {
@@ -88,6 +94,7 @@ export function lookAttributes(options: Options): Record<string, string> {
     'data-text-size': options.textSize,
     'data-typing-font': options.typingFont,
     'data-latin-font': options.latinFont,
+    lang: options.locale,
   };
 }
 
@@ -95,4 +102,4 @@ export function lookAttributes(options: Options): Record<string, string> {
  * Runs before the page paints (see layout.tsx), so the chosen caret, size and
  * font apply at once with no jump.
  */
-export const lookInitScript = `(function(){try{var o=JSON.parse(localStorage.getItem('${STORAGE_KEYS.options}')||'{}')||{};var d=document.documentElement;var pick=function(v,a,f){return a.indexOf(v)>=0?v:f};d.setAttribute('data-caret',pick(o.caretStyle,${JSON.stringify(CARET_STYLES)},'line'));d.setAttribute('data-smooth-caret',o.smoothCaret===false?'off':'on');d.setAttribute('data-text-size',pick(o.textSize,${JSON.stringify(TEXT_SIZES)},'medium'));d.setAttribute('data-typing-font',pick(o.typingFont,${JSON.stringify(TYPING_FONTS)},'abyssinica'));d.setAttribute('data-latin-font',pick(o.latinFont,${JSON.stringify(LATIN_FONTS)},'match'));}catch(e){}})();`;
+export const lookInitScript = `(function(){try{var o=JSON.parse(localStorage.getItem('${STORAGE_KEYS.options}')||'{}')||{};var d=document.documentElement;var pick=function(v,a,f){return a.indexOf(v)>=0?v:f};d.setAttribute('data-caret',pick(o.caretStyle,${JSON.stringify(CARET_STYLES)},'line'));d.setAttribute('data-smooth-caret',o.smoothCaret===false?'off':'on');d.setAttribute('data-text-size',pick(o.textSize,${JSON.stringify(TEXT_SIZES)},'medium'));d.setAttribute('data-typing-font',pick(o.typingFont,${JSON.stringify(TYPING_FONTS)},'abyssinica'));d.setAttribute('data-latin-font',pick(o.latinFont,${JSON.stringify(LATIN_FONTS)},'match'));d.setAttribute('lang',pick(o.locale,${JSON.stringify(LOCALE_OPTIONS)},'am'));}catch(e){}})();`;
