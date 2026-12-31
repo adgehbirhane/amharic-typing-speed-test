@@ -20,11 +20,11 @@ export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
 const COLORS = {
-  bg: '#323437',
-  panel: '#2c2e31',
-  main: '#e2b714',
-  text: '#d1d0c5',
-  sub: '#8b8d90',
+  bg: '#181c22',
+  panel: '#222831',
+  main: '#4fd1a1',
+  text: '#ebe6dc',
+  sub: '#a3a9b2',
 };
 
 function fontFamily(): string {

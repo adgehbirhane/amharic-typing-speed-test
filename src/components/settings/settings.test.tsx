@@ -56,8 +56,8 @@ describe('settings', () => {
     expect(html.getAttribute('data-latin-font')).toBe('jetbrains');
     expect(screen.getByRole('radio', { name: 'ሳጥን' })).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'ብሩህ (Light)' }));
-    expect(html.getAttribute('data-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('radio', { name: 'ነጠላ (Netela)' }));
+    expect(html.getAttribute('data-theme')).toBe('netela');
     fireEvent.click(screen.getByRole('radio', { name: 'ቡና (Coffee)' }));
     expect(html.getAttribute('data-theme')).toBe('coffee');
     expect(window.localStorage.getItem('amharic-typing-theme')).toBe('coffee');
