@@ -47,9 +47,25 @@ function TiletMotif({ x, y, fine = false }: { x: number; y: number; fine?: boole
 
 function WovenBand({ p, done, fine }: SceneProps & { fine: boolean }) {
   const y = fine ? 250 : 236;
-  const reveal = done ? 1 : 0.12 + 0.88 * clamp01(p);
+  // The whole border is always there in a quiet tone; typing weaves the coloured thread across it.
+  const reveal = done ? 1 : clamp01(p);
   const motifs = Array.from({ length: Math.ceil(VIEW_W / 48) + 1 }, (_, i) => i * 48);
   const id = fine ? 'netela-weave' : 'tilet-weave';
+  const border = (
+    <>
+      <rect className="sc-mid" x="0" y={y - (fine ? 22 : 30)} width={VIEW_W} height="3" />
+      <rect className="sc-mid" x="0" y={y + (fine ? 19 : 27)} width={VIEW_W} height="3" />
+      {!fine && (
+        <>
+          <rect className="sc-accent" x="0" y={y - 38} width={VIEW_W} height="2" />
+          <rect className="sc-accent" x="0" y={y + 36} width={VIEW_W} height="2" />
+        </>
+      )}
+      {motifs.map((x) => (
+        <TiletMotif key={x} x={x} y={y} fine={fine} />
+      ))}
+    </>
+  );
   return (
     <>
       <defs>
@@ -57,27 +73,18 @@ function WovenBand({ p, done, fine }: SceneProps & { fine: boolean }) {
           <rect className="sc-grow" x="0" y="0" height={VIEW_H} width={VIEW_W} style={{ transform: `scaleX(${reveal})` }} />
         </clipPath>
       </defs>
-      {/* Warp threads: the plain cloth above the border. */}
+      {/* A few weft lines of plain cloth just above the border. */}
       <g className="sc-fine">
-        {Array.from({ length: fine ? 16 : 10 }, (_, i) => (
-          <line key={i} x1="0" x2={VIEW_W} y1={y - 44 - i * (fine ? 9 : 13)} y2={y - 44 - i * (fine ? 9 : 13)} />
+        {[0, 1, 2].map((i) => (
+          <line key={i} x1="0" x2={VIEW_W} y1={y - 48 - i * 10} y2={y - 48 - i * 10} />
         ))}
       </g>
-      <g clipPath={`url(#${id})`}>
-        <rect className="sc-mid" x="0" y={y - (fine ? 22 : 30)} width={VIEW_W} height="3" />
-        <rect className="sc-mid" x="0" y={y + (fine ? 19 : 27)} width={VIEW_W} height="3" />
-        {!fine && (
-          <>
-            <rect className="sc-accent" x="0" y={y - 38} width={VIEW_W} height="2" />
-            <rect className="sc-accent" x="0" y={y + 36} width={VIEW_W} height="2" />
-          </>
-        )}
-        {motifs.map((x) => (
-          <TiletMotif key={x} x={x} y={y} fine={fine} />
-        ))}
-      </g>
+      <g className="sc-base">{border}</g>
+      <g clipPath={`url(#${id})`}>{border}</g>
       {/* The shuttle, at the edge of what is woven. */}
-      {!done && reveal < 1 && <rect className="sc-accent sc-move" x={0} y={y - 26} width="2" height="52" style={{ transform: `translateX(${VIEW_W * reveal}px)` }} />}
+      {!done && reveal > 0 && reveal < 1 && (
+        <rect className="sc-accent sc-move" x={0} y={y - 26} width="2" height="52" style={{ transform: `translateX(${VIEW_W * reveal}px)` }} />
+      )}
       {fine && (
         // Netela fringe: knotted tassels along the bottom edge.
         <g className="sc-line">

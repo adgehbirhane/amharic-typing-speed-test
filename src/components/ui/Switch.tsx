@@ -1,37 +1,58 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 
-/** An on/off switch with its label, keyboard and screen-reader friendly. */
+/**
+ * An on/off setting: the label and description on the left, the switch on the right.
+ * The whole row can be clicked; the switch itself is a real button with role="switch",
+ * so keyboards (Space, Enter) and screen readers work. Colours come from the theme.
+ */
 export function Switch({
   checked,
   onChange,
   label,
   description,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   description?: string;
+  disabled?: boolean;
 }) {
+  const id = useId();
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4 py-2">
-      <span>
-        <span className="block text-text">{label}</span>
-        {description && <span className="mt-0.5 block text-xs text-sub">{description}</span>}
+    <div className={`switch-row ${disabled ? 'is-disabled' : ''}`} onClick={() => !disabled && onChange(!checked)}>
+      <span className="min-w-0 flex-1">
+        <span id={`${id}-label`} className="block text-text">
+          {label}
+        </span>
+        {description && (
+          <span id={`${id}-desc`} className="mt-0.5 block text-xs leading-relaxed text-sub">
+            {description}
+          </span>
+        )}
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-main' : 'bg-sub-alt'}`}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={description ? `${id}-desc` : undefined}
+        disabled={disabled}
+        // The row handles the click, so a click on the switch is not counted twice.
+        onClick={(e) => {
+          e.stopPropagation();
+          onChange(!checked);
+        }}
+        className="switch"
       >
-        <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-bg shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`}
-        />
+        <span className="switch-thumb" aria-hidden="true">
+          <svg viewBox="0 0 12 12" className="switch-check">
+            <path d="M2.5 6.2l2.3 2.3 4.7-4.9" />
+          </svg>
+        </span>
       </button>
-    </label>
+    </div>
   );
 }

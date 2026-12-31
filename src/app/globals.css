@@ -304,7 +304,7 @@
   position: fixed;
   inset-inline: 0;
   bottom: 0;
-  height: min(32vh, 300px);
+  height: min(24vh, 230px);
   z-index: -1;
   pointer-events: none;
   transition: opacity 1.2s ease;
@@ -323,6 +323,7 @@
 .scenery .sc-mid { fill: color-mix(in srgb, var(--sub-color) 20%, var(--bg-color)); }
 .scenery .sc-near { fill: color-mix(in srgb, var(--sub-color) 30%, var(--bg-color)); }
 .scenery .sc-accent { fill: color-mix(in srgb, var(--main-color) 42%, var(--bg-color)); }
+.scenery .sc-base .sc-accent { fill: color-mix(in srgb, var(--sub-color) 24%, var(--bg-color)); }
 .scenery .sc-accent-soft { fill: color-mix(in srgb, var(--main-color) 22%, var(--bg-color)); }
 .scenery .sc-line { fill: none; stroke: color-mix(in srgb, var(--sub-color) 34%, var(--bg-color)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .scenery .sc-fine { fill: none; stroke: color-mix(in srgb, var(--sub-color) 14%, var(--bg-color)); stroke-width: 1; }
@@ -692,6 +693,160 @@
   }
 
   /* A panel: the one card style used across pages. */
+  /* On/off switch (see components/ui/Switch.tsx). Off is an outlined track with a muted
+     thumb, on is the theme's accent with a check, so the state reads without colour too. */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.25rem;
+    padding: 0.625rem 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .switch-row.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 1.625rem;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--sub-color) 55%, transparent);
+    background-color: color-mix(in srgb, var(--sub-color) 14%, var(--bg-color));
+    cursor: inherit;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .switch-row:hover .switch:not(:disabled) {
+    border-color: var(--sub-color);
+  }
+
+  .switch[aria-checked='true'] {
+    border-color: var(--main-color);
+    background-color: var(--main-color);
+  }
+
+  .switch-row:hover .switch[aria-checked='true']:not(:disabled) {
+    border-color: color-mix(in srgb, var(--main-color) 80%, var(--text-color));
+    background-color: color-mix(in srgb, var(--main-color) 88%, var(--text-color));
+  }
+
+  .switch:focus-visible {
+    outline: 2px solid var(--main-color);
+    outline-offset: 3px;
+  }
+
+  .switch-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0.1875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 999px;
+    background-color: var(--sub-color);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transform: translateY(-50%);
+    transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), background-color 0.2s ease, width 0.15s ease;
+  }
+
+  .switch[aria-checked='true'] .switch-thumb {
+    background-color: var(--bg-color);
+    transform: translate(1.125rem, -50%);
+  }
+
+  .switch:active:not(:disabled) .switch-thumb {
+    width: 1.375rem;
+  }
+
+  .switch[aria-checked='true']:active:not(:disabled) .switch-thumb {
+    transform: translate(0.875rem, -50%);
+  }
+
+  .switch-check {
+    width: 0.625rem;
+    height: 0.625rem;
+    fill: none;
+    stroke: var(--main-color);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.15s ease, transform 0.2s ease;
+  }
+
+  .switch[aria-checked='true'] .switch-check {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch,
+    .switch-thumb,
+    .switch-check {
+      transition: none;
+    }
+  }
+
+  /* The interface language in the header: both languages shown, the current one filled. */
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding: 0.1875rem;
+    gap: 0.125rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--sub-color) 35%, transparent);
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: border-color 0.15s ease;
+  }
+
+  .lang-switch:hover {
+    border-color: var(--sub-color);
+  }
+
+  .lang-switch:focus-visible {
+    outline: 2px solid var(--main-color);
+    outline-offset: 2px;
+  }
+
+  .lang-switch > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 100%;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    color: var(--sub-color);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .lang-switch > span.is-on {
+    background-color: var(--main-color);
+    color: var(--bg-color);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lang-switch,
+    .lang-switch > span {
+      transition: none;
+    }
+  }
+
   .panel {
     border-radius: 1rem;
     background-color: color-mix(in srgb, var(--sub-alt-color) 55%, transparent);
