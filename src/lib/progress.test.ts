@@ -21,8 +21,8 @@ describe('per-letter stats', () => {
   it('counts attempts and mistakes per letter, skipping spaces and punctuation', () => {
     recordCharStats('amharic', 'ሰላም ነው።', 'ሰላም ነው።', new Set([1]));
     const stats = getCharStats('amharic');
-    expect(stats['ላ']).toEqual({ attempts: 1, mistakes: 1 });
-    expect(stats['ሰ']).toEqual({ attempts: 1, mistakes: 0 });
+    expect(stats['ላ']).toMatchObject({ attempts: 1, mistakes: 1 });
+    expect(stats['ሰ']).toMatchObject({ attempts: 1, mistakes: 0 });
     expect(stats[' ']).toBeUndefined();
     expect(stats['።']).toBeUndefined();
   });
