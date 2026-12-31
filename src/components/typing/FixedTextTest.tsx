@@ -10,6 +10,7 @@ import type { Language, TypingResult } from '@/lib/typing/types';
 import type { Notice } from '@/components/ui/NoticeText';
 import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
 import { useT } from '@/hooks/useT';
+import { Scenery } from '@/components/scenery/Scenery';
 
 export interface FinishOutcome {
   previousBest: number | null;
@@ -20,6 +21,8 @@ export interface FinishOutcome {
 }
 
 interface FixedTextTestProps {
+  /** Show the theme's heritage scene behind the test (off when another one already shows it). */
+  scenery?: boolean;
   createText: () => string;
   /** A new text is made whenever this changes. */
   configKey: string;
@@ -31,7 +34,7 @@ interface FixedTextTestProps {
 }
 
 /** A typing test on one given text, with no time limit: used for practice and the daily challenge. */
-export function FixedTextTest({ createText, configKey, language, kindLabel, onFinish, allowNext = true }: FixedTextTestProps) {
+export function FixedTextTest({ createText, configKey, language, kindLabel, onFinish, allowNext = true, scenery = true }: FixedTextTestProps) {
   const { t } = useT();
   const areaRef = useRef<TypingAreaHandle>(null);
   const [outcome, setOutcome] = useState<FinishOutcome>({ previousBest: null });
@@ -75,9 +78,13 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [finished, allowNext, fresh, again]);
 
+  const scene = scenery && <Scenery progress={session.text ? session.input.length / session.text.length : 0} done={session.status === 'finished'} />;
+
   if (session.status === 'finished' && session.result) {
     return (
-      <TestResults
+      <>
+        {scene}
+        <TestResults
         result={session.result}
         kindLabel={kindLabel}
         previousBest={outcome.previousBest}
@@ -86,7 +93,8 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
         rejected={outcome.rejected}
         onRetry={again}
         onNext={allowNext ? fresh : undefined}
-      />
+        />
+      </>
     );
   }
 
@@ -95,6 +103,7 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
 
   return (
     <div>
+      {scene}
       <div className="mb-3 flex h-8 items-end justify-between text-2xl font-medium tabular-nums text-main">
         <span className={session.status === 'running' ? '' : 'opacity-0'}>
           {done}/{total}

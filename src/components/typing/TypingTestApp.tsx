@@ -29,6 +29,7 @@ import { MistakeReview } from './MistakeReview';
 import { FixedTextTest, type FinishOutcome } from './FixedTextTest';
 import { drillText } from '@/lib/typing/review';
 import { useT } from '@/hooks/useT';
+import { Scenery } from '@/components/scenery/Scenery';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -240,6 +241,11 @@ export function TypingTestApp() {
         )}
       </div>
 
+      <Scenery
+        progress={settings.mode === 'time' ? session.elapsedMs / (settings.duration * 1000) : session.text ? session.input.length / session.text.length : 0}
+        done={status === 'finished'}
+      />
+
       <AnimatePresence mode="wait" initial={false}>
         {status !== 'finished' ? (
           <motion.div
@@ -311,6 +317,7 @@ export function TypingTestApp() {
               kindLabel={t('review.drillTitle')}
               onFinish={onDrillFinish}
               allowNext={false}
+              scenery={false}
             />
           </motion.div>
         ) : session.result ? (

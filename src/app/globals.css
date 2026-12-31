@@ -298,6 +298,49 @@
   color-scheme: light;
 }
 
+/* Heritage scenery: a quiet band at the bottom of the page in the theme's own colours,
+   behind all content. Colours are mixed towards the page so the scene stays low contrast. */
+.scenery {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  height: min(32vh, 300px);
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
+  mask-image: linear-gradient(to top, #000 55%, transparent);
+}
+
+.scenery svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scenery .sc-bg { fill: var(--bg-color); }
+.scenery .sc-far { fill: color-mix(in srgb, var(--sub-color) 12%, var(--bg-color)); }
+.scenery .sc-mid { fill: color-mix(in srgb, var(--sub-color) 20%, var(--bg-color)); }
+.scenery .sc-near { fill: color-mix(in srgb, var(--sub-color) 30%, var(--bg-color)); }
+.scenery .sc-accent { fill: color-mix(in srgb, var(--main-color) 42%, var(--bg-color)); }
+.scenery .sc-accent-soft { fill: color-mix(in srgb, var(--main-color) 22%, var(--bg-color)); }
+.scenery .sc-line { fill: none; stroke: color-mix(in srgb, var(--sub-color) 34%, var(--bg-color)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.scenery .sc-fine { fill: none; stroke: color-mix(in srgb, var(--sub-color) 14%, var(--bg-color)); stroke-width: 1; }
+.scenery .sc-move,
+.scenery .sc-grow { transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.scenery .sc-draw { transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scenery,
+  .scenery .sc-move,
+  .scenery .sc-grow,
+  .scenery .sc-draw { transition: none; }
+}
+
+@media print {
+  .scenery { display: none; }
+}
+
 @theme inline {
   --color-background: var(--bg-color);
   --color-foreground: var(--text-color);
