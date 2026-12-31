@@ -1204,3 +1204,36 @@
     .journey-stamp { animation: none; }
   }
 }
+
+/* Heritage walk: signs over landmarks and the note when one is reached. */
+@layer components {
+  .heritage-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: rgb(15 18 22 / 0.72);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  .heritage-sign.is-on { opacity: 1; transform: none; }
+  .heritage-sign-dot { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: var(--main-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--main-color) 35%, transparent); }
+  .heritage-reached { animation: heritage-reached 2.6s ease both; }
+  @keyframes heritage-reached {
+    0% { opacity: 0; transform: translate(-50%, 8px); }
+    12%, 75% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -6px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .heritage-sign { transition: none; }
+    .heritage-reached { animation: none; opacity: 0.95; }
+  }
+}

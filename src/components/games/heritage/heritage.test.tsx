@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeritageJourney } from './HeritageJourney';
-import { simienHeight, SHOTS, MODELS } from './models';
+import { simienHeight, MODELS } from './models';
+import { WALKS, konsoHeight } from './walks';
+import { viewAt, walkCurve } from './HeritageScene';
 import { HERITAGE_SITES, getJourneyProgress } from '@/lib/games/heritage';
 import { getGameBests } from '@/lib/storage';
 import { GamesHub } from '../GamesHub';
@@ -13,12 +15,52 @@ async function wait(ms: number) {
 }
 
 describe('heritage 3D models', () => {
-  it('has a model and camera path for every place', () => {
+  it('has a model and a walking route with three landmarks in order for every place', () => {
     for (const site of HERITAGE_SITES) {
       expect(MODELS[site.id]).toBeTypeOf('function');
-      const shot = SHOTS[site.id];
-      expect(shot.to.radius).toBeLessThan(shot.from.radius);
+      const walk = WALKS[site.id];
+      expect(walk.points.length).toBeGreaterThanOrEqual(5);
+      expect(walk.landmarks).toHaveLength(3);
+      const ats = walk.landmarks.map((l) => l.at);
+      expect([...ats].sort()).toEqual(ats);
+      expect(ats[2]).toBeLessThan(1);
     }
+  });
+
+  it('moves the visitor forward with typing and keeps their eyes above the ground', () => {
+    for (const site of HERITAGE_SITES) {
+      const walk = WALKS[site.id];
+      const curve = walkCurve(walk);
+      let last = -1;
+      let travelled = 0;
+      let previous = viewAt(walk, curve, 0).position;
+      for (let u = 0; u <= 1.0001; u += 0.05) {
+        const view = viewAt(walk, curve, u);
+        for (const v of [view.position, view.target]) expect(Number.isFinite(v.x + v.y + v.z)).toBe(true);
+        if (walk.ground) expect(view.position.y).toBeGreaterThan(walk.ground(view.position.x, view.position.z));
+        expect(view.reached).toBeGreaterThanOrEqual(last);
+        last = view.reached;
+        travelled += view.position.distanceTo(previous);
+        previous = view.position;
+      }
+      expect(last).toBe(2);
+      expect(travelled).toBeGreaterThan(8);
+    }
+  });
+
+  it('takes the visitor down into the Lalibela trench and through the door of Bete Giyorgis', () => {
+    const walk = WALKS.lalibela;
+    const end = viewAt(walk, walkCurve(walk), 1).position;
+    expect(end.y).toBeLessThan(-1.5);
+    expect(Math.abs(end.x)).toBeLessThan(0.8);
+    expect(end.z).toBeLessThan(2.6);
+  });
+
+  it('climbs the Konso terraces to the town on top', () => {
+    const walk = WALKS.konso;
+    const curve = walkCurve(walk);
+    expect(viewAt(walk, curve, 0).position.y).toBeLessThan(1);
+    expect(viewAt(walk, curve, 1).position.y).toBeGreaterThan(konsoHeight(0, 0));
   });
 
   it('shapes the Simien land as a high tableland over a valley, flat at the rim', () => {
