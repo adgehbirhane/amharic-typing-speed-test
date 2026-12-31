@@ -6,7 +6,8 @@ import {
   isSiteOpen,
   journeyPoints,
   saveJourneyRun,
-  starsFor,
+  evaluateRun,
+  passRule,
   totalStars,
 } from './heritage';
 import { STORAGE_KEYS } from '@/lib/storage';
@@ -44,13 +45,27 @@ describe('heritage journey data', () => {
   });
 });
 
-describe('stars and points', () => {
-  it('gives three stars only for clean typing at the target speed', () => {
-    expect(starsFor(40, 99, 'hard')).toBe(3);
-    expect(starsFor(30, 99, 'hard')).toBe(2);
-    expect(starsFor(30, 90, 'hard')).toBe(1);
-    expect(starsFor(16, 97, 'easy')).toBe(3);
-    expect(starsFor(5, 100, 'easy')).toBe(1);
+describe('pass rules, stars and points', () => {
+  it('asks more speed along the route and more accuracy every second place, with a lower speed for Amharic', () => {
+    expect(passRule(0, 'easy', 'english')).toEqual({ wpm: 10, accuracy: 85 });
+    expect(passRule(0, 'medium', 'english')).toEqual({ wpm: 20, accuracy: 90 });
+    expect(passRule(0, 'hard', 'english')).toEqual({ wpm: 30, accuracy: 94 });
+    expect(passRule(0, 'medium', 'amharic')).toEqual({ wpm: 12, accuracy: 90 });
+    expect(passRule(7, 'medium', 'english')).toEqual({ wpm: 27, accuracy: 93 });
+    expect(passRule(7, 'hard', 'english').accuracy).toBe(97);
+    for (let i = 1; i < HERITAGE_SITES.length; i++) {
+      expect(passRule(i, 'hard', 'english').wpm).toBeGreaterThanOrEqual(passRule(i - 1, 'hard', 'english').wpm);
+    }
+  });
+
+  it('passes only when both goals are met, and gives stars above the goal', () => {
+    expect(evaluateRun(0, 20, 90, 'medium', 'english')).toMatchObject({ passed: true, stars: 1 });
+    expect(evaluateRun(0, 25, 95, 'medium', 'english')).toMatchObject({ passed: true, stars: 2 });
+    expect(evaluateRun(0, 32, 98, 'medium', 'english')).toMatchObject({ passed: true, stars: 3 });
+    expect(evaluateRun(0, 40, 89, 'medium', 'english')).toMatchObject({ passed: false, stars: 0, short: { wpm: 0, accuracy: 1 } });
+    expect(evaluateRun(0, 15, 100, 'medium', 'english')).toMatchObject({ passed: false, stars: 0, short: { wpm: 5, accuracy: 0 } });
+    // Rounded the way the end screen shows them, so 19.6 WPM at 89.5% counts as 20 at 90%.
+    expect(evaluateRun(0, 19.6, 89.5, 'medium', 'english').passed).toBe(true);
   });
 
   it('scores net speed', () => {
@@ -63,20 +78,28 @@ describe('stars and points', () => {
 describe('journey progress', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('opens the first place only, then the next one after a stamp', () => {
+  it('opens the first place only, then the next one after a pass', () => {
     expect(isSiteOpen(0, {})).toBe(true);
     expect(isSiteOpen(1, {})).toBe(false);
-    const run = saveJourneyRun('aksum', 12, 95, 'easy');
+    const missed = saveJourneyRun('aksum', 5, 95, 'easy', 'english');
+    expect(missed).toMatchObject({ passed: false, stars: 0, opened: null, next: null });
+    expect(isSiteOpen(1, getJourneyProgress())).toBe(false);
+    const run = saveJourneyRun('aksum', 13, 95, 'easy', 'english');
     expect(run.stars).toBe(2);
     expect(run.gained).toBe(2);
     expect(run.opened?.id).toBe('simien');
+    expect(run.next?.id).toBe('simien');
     expect(isSiteOpen(1, getJourneyProgress())).toBe(true);
+  });
+
+  it('has no next place after the last one', () => {
+    expect(saveJourneyRun('konso', 60, 100, 'easy', 'english')).toMatchObject({ passed: true, next: null });
   });
 
   it('keeps the best stars and counts plays', () => {
     saveJourneyRun('aksum', 30, 100, 'easy');
     const worse = saveJourneyRun('aksum', 5, 80, 'easy');
-    expect(worse.stars).toBe(1);
+    expect(worse.stars).toBe(0);
     expect(worse.gained).toBe(0);
     expect(worse.opened).toBeNull();
     const progress = getJourneyProgress();

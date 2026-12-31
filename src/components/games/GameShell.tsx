@@ -67,6 +67,14 @@ export interface GameSummary {
   tip?: Notice | string;
   /** Streak or daily goal news. */
   notice?: Notice | string | null;
+  /** A heading in place of "Game over" or "New best score", such as "Place passed". */
+  headline?: string;
+  /** Whether the headline reports a miss, shown in the error colour. */
+  missed?: boolean;
+  /** Extra content above the buttons, such as a countdown to the next level. */
+  extra?: React.ReactNode;
+  /** A label for the main button in place of "Play again". */
+  againLabel?: string;
 }
 
 interface GameShellProps {
@@ -249,7 +257,9 @@ function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: 
   );
   return (
     <div className="w-full max-w-lg text-center" data-testid="game-over" aria-live="polite">
-      {summary.isNewBest ? (
+      {summary.headline ? (
+        <p className={`text-lg font-semibold ${summary.missed ? 'text-error' : 'text-main'}`}>{summary.headline}</p>
+      ) : summary.isNewBest ? (
         <p className="text-lg font-semibold text-main">
           <span className="inline-flex items-center gap-2">
             <Icon name="party" size={24} motion="enter" />
@@ -297,9 +307,10 @@ function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: 
           <NoticeText notice={summary.tip} iconSize={18} />
         </p>
       )}
+      {summary.extra}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button type="button" onClick={onStart} className="btn-primary">
-          {T.again} <kbd className="kbd">Enter</kbd>
+          {summary.againLabel ?? T.again} <kbd className="kbd">Enter</kbd>
         </button>
         <Link href="/games" className="btn-secondary">
           {T.other}

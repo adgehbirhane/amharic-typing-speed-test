@@ -104,8 +104,39 @@ describe('heritage journey game', () => {
     // Without 3D, the landmarks are still counted from the typing.
     const marks = screen.getByRole('list', { name: 'የተጎበኙ ምልክቶች' }).querySelectorAll('li.bg-main');
     expect(marks).toHaveLength(3);
-    expect(screen.getByText(/ሰሜን ተራሮች ተከፍቷል/)).toBeInTheDocument();
     expect(screen.getByTestId('journey-map').querySelectorAll('button')[1]).not.toBeDisabled();
+    expect(screen.getByText(/አክሱምን አልፈዋል/)).toBeInTheDocument();
+    // The next place starts by itself after a short countdown, which the person can hold.
+    expect(screen.getByTestId('heritage-advance')).toHaveTextContent('ሰሜን ተራሮች በ6 ሰከንድ ይጀምራል');
+    fireEvent.click(screen.getByTestId('heritage-advance-toggle'));
+    await wait(1200);
+    expect(screen.getByTestId('heritage-advance')).toHaveTextContent('ቀጣዩ ቦታ: ሰሜን ተራሮች');
+    fireEvent.click(screen.getByTestId('heritage-advance-toggle'));
+    await wait(6300);
+    expect(screen.queryByTestId('game-over')).not.toBeInTheDocument();
+    expect(screen.getAllByText('ሰሜን ተራሮች').length).toBeGreaterThan(0);
+    vi.restoreAllMocks();
+  }, 30000);
+
+  it('says what was missing after a slow run and offers a retry, without opening the next place', async () => {
+    render(<HeritageJourney />);
+    await act(async () => {});
+    expect(screen.getByTestId('heritage-goal')).toHaveTextContent('WPM');
+    fireEvent.click(screen.getByRole('button', { name: /ጀምር/ }));
+    await wait(3200);
+    const input = screen.getByTestId('typing-input') as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const text = (document.querySelector('.typing-text')?.textContent ?? '').replace(/\u00A0/g, ' ');
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 30 * 60_000);
+    fireEvent.change(input, { target: { value: text } });
+    expect(await screen.findByTestId('game-over')).toBeInTheDocument();
+    expect(screen.getByText('ገና አላለፉም')).toBeInTheDocument();
+    expect(screen.getByText(/ለማለፍ .* WPM እና .*% ትክክለኛነት ያስፈልጋል፤/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /እንደገና ሞክር/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('heritage-advance')).not.toBeInTheDocument();
+    expect(getJourneyProgress().aksum?.stars ?? 0).toBe(0);
+    expect(screen.getByTestId('journey-map').querySelectorAll('button')[1]).toBeDisabled();
     vi.restoreAllMocks();
   }, 20000);
 

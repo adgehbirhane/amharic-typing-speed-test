@@ -16,6 +16,7 @@ import {
   heritagePassage,
   isSiteOpen,
   journeyPoints,
+  passRule,
   saveJourneyRun,
   totalStars,
   type HeritageSite,
@@ -48,20 +49,33 @@ const TEXT = defineText(
     time: 'ጊዜ',
     sec: (n: number) => `${n}ሰ`,
     built: 'ተገንብቷል',
-    opened: (name: string) => `${name} ተከፍቷል፤ ከላይ ካለው ካርታ ይምረጡት።`,
     allDone: 'ስምንቱንም ቦታዎች ጎብኝተዋል። ሦስት ኮከብ ለማግኘት እንደገና ይሞክሩ።',
     tooFast: 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም።',
     i1: 'ከካርታው ቦታ ይምረጡ። ስለ ቦታው ያለውን ጽሑፍ ሲተይቡ በቦታው ውስጥ ይጓዛሉ፤ እያንዳንዱ ትክክለኛ ፊደል ወደፊት ያራምድዎታል።',
     i2: 'ስህተት ሲሠሩ እስኪያርሙት ድረስ ይቆማሉ። በትክክል እና በቋሚ ፍጥነት መተየብ እስከ ሦስት ኮከብ ያስገኛል።',
     fix: 'ለመቀጠል ስህተቱን ያርሙ',
     landmarks: 'የተጎበኙ ምልክቶች',
-    i3: 'እያንዳንዱ ማኅተም በጉዞው ላይ ቀጣዩን ቦታ ይከፍታል።',
+    i3: 'የቦታውን የፍጥነት እና የትክክለኛነት ግብ ሲያሟሉ ማኅተም ያገኛሉ፤ ቀጣዩ ቦታም በራሱ ይጀምራል። ግቡ በየቦታው ትንሽ ይጨምራል።',
     noWebgl: 'ይህ መሣሪያ 3D ማሳየት አይችልም፤ ጨዋታው ግን እንደተለመደው ይሠራል።',
     loading: 'ቦታው እየተዘጋጀ ነው…',
     view: (name: string) => `${name}፣ በ3D የተሠራ ሞዴል`,
     stamp: 'ማኅተም',
     source: 'ምንጭ',
     fullscreen: 'ሙሉ ገጽ',
+    passed: (name: string) => `${name}ን አልፈዋል!`,
+    notPassed: 'ገና አላለፉም',
+    goal: 'ለማለፍ',
+    goalValue: (wpm: number, acc: number) => `${wpm} WPM · ${acc}%`,
+    goalLine: (wpm: number, acc: number) => `ይህን ቦታ ለማለፍ ቢያንስ ${wpm} WPM እና ${acc}% ትክክለኛነት ያስፈልጋል።`,
+    missing: (wpm: number, acc: number, gotWpm: number, gotAcc: number) => `ለማለፍ ${wpm} WPM እና ${acc}% ትክክለኛነት ያስፈልጋል፤ እርስዎ ${gotWpm} WPM በ${gotAcc}% ተይበዋል። እንደገና ይሞክሩ።`,
+    nextIn: (name: string, n: number) => `ቀጣዩ ቦታ ${name} በ${n} ሰከንድ ይጀምራል`,
+    nextPaused: (name: string) => `ቀጣዩ ቦታ: ${name}`,
+    goNow: 'ቀጣዩ ቦታ',
+    pause: 'ቆይ',
+    resumeNext: 'ቀጥል',
+    replay: 'ይህን ቦታ እንደገና',
+    retry: 'እንደገና ሞክር',
+    finale: 'ጉዞውን ጨርሰዋል! ስምንቱንም ቦታዎች አልፈዋል።',
     exitFullscreen: 'ከሙሉ ገጽ ውጣ',
     soundOn: 'የቦታውን ድምፅ አጥፋ',
     soundOff: 'የቦታውን ድምፅ አብራ',
@@ -78,20 +92,33 @@ const TEXT = defineText(
     time: 'Time',
     sec: (n: number) => `${n}s`,
     built: 'built',
-    opened: (name: string) => `${name} is now open. Choose it on the map above.`,
     allDone: 'You have visited all eight places. Go back for three stars on each.',
     tooFast: 'This result was faster than a person can type, so it was not saved.',
     i1: 'Choose a place on the map, then type its passage. You travel through the place as you type: every correct letter takes you further.',
     i2: 'A mistake stops you until you fix it. Clean, steady typing earns up to three stars.',
     fix: 'Fix the mistake to keep going',
     landmarks: 'Landmarks reached',
-    i3: 'Each stamp opens the next place on the journey.',
+    i3: 'Meet the place’s speed and accuracy goal to earn its stamp, and the next place starts by itself. The goal rises a little at each place.',
     noWebgl: 'This device cannot show 3D, but the game works as usual.',
     loading: 'Preparing the place…',
     view: (name: string) => `${name}, a 3D model`,
     stamp: 'Stamp',
     source: 'Source',
     fullscreen: 'Fullscreen',
+    passed: (name: string) => `${name} passed!`,
+    notPassed: 'Not passed yet',
+    goal: 'To pass',
+    goalValue: (wpm: number, acc: number) => `${wpm} WPM · ${acc}%`,
+    goalLine: (wpm: number, acc: number) => `To pass this place you need at least ${wpm} WPM and ${acc}% accuracy.`,
+    missing: (wpm: number, acc: number, gotWpm: number, gotAcc: number) => `To pass you need ${wpm} WPM and ${acc}% accuracy. You typed ${gotWpm} WPM at ${gotAcc}%. Try again.`,
+    nextIn: (name: string, n: number) => `${name} starts in ${n} seconds`,
+    nextPaused: (name: string) => `Next place: ${name}`,
+    goNow: 'Next place',
+    pause: 'Wait',
+    resumeNext: 'Continue',
+    replay: 'Replay this place',
+    retry: 'Try again',
+    finale: 'You finished the journey and passed all eight places!',
     exitFullscreen: 'Exit fullscreen',
     soundOn: 'Turn off the sounds of the place',
     soundOff: 'Turn on the sounds of the place',
@@ -226,6 +253,48 @@ function Poster({ site, loc }: { site: HeritageSite; loc: Locale }) {
 }
 
 /** The passport stamp that lands on the view when a place is finished. */
+/** The countdown to the next place after a pass, with a way to wait or play this place again. */
+function AdvancePanel({
+  text,
+  left,
+  paused,
+  reduced,
+  onToggle,
+  onReplay,
+  toggleLabel,
+  replayLabel,
+}: {
+  text: string;
+  left: number;
+  paused: boolean;
+  reduced: boolean;
+  onToggle: () => void;
+  onReplay: () => void;
+  toggleLabel: string;
+  replayLabel: string;
+}) {
+  const share = Math.max(0, Math.min(1, left / ADVANCE_SECONDS));
+  return (
+    <div className="mt-5 rounded-xl border border-sub-alt bg-sub-alt/30 p-3 text-left" data-testid="heritage-advance" aria-live="polite">
+      <p className="text-sm font-medium text-text">{text}</p>
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-sub-alt" aria-hidden="true">
+        <div
+          className={`h-full rounded-full bg-main ${reduced ? '' : 'transition-[width] duration-1000 ease-linear'}`}
+          style={{ width: `${(paused ? share : Math.max(0, (left - 1) / ADVANCE_SECONDS)) * 100}%` }}
+        />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={onToggle} className="config-button text-sm" data-testid="heritage-advance-toggle" aria-pressed={paused}>
+          {toggleLabel}
+        </button>
+        <button type="button" onClick={onReplay} className="config-button text-sm" data-testid="heritage-replay">
+          {replayLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Stamp({ site, stars, loc }: { site: HeritageSite; stars: number; loc: Locale }) {
   const T = useText(TEXT);
   return (
@@ -252,6 +321,8 @@ function firstSite(progress: JourneyProgress): HeritageSiteId {
 
 const COUNTDOWN = 3;
 const SOUND_KEY = 'amharic-typing-heritage-sound';
+/** Seconds before the next place starts by itself after a pass. */
+const ADVANCE_SECONDS = 6;
 
 export function HeritageJourney() {
   const T = useText(TEXT);
@@ -266,6 +337,11 @@ export function HeritageJourney() {
   const [countdown, setCountdown] = useState(COUNTDOWN);
   const [summary, setSummary] = useState<GameSummary | null>(null);
   const [lastStars, setLastStars] = useState(0);
+  const [pendingNext, setPendingNext] = useState<HeritageSite | null>(null);
+  const [advanceLeft, setAdvanceLeft] = useState(ADVANCE_SECONDS);
+  const [advancePaused, setAdvancePaused] = useState(false);
+  const pendingRef = useRef<HeritageSite | null>(null);
+  pendingRef.current = pendingNext;
   const [fresh, setFresh] = useState<HeritageSiteId | null>(null);
   const [runKey, setRunKey] = useState(0);
   const [landmark, setLandmark] = useState(-1);
@@ -325,6 +401,7 @@ export function HeritageJourney() {
   }, []);
 
   const site = useMemo(() => HERITAGE_SITES.find((s) => s.id === siteId) ?? HERITAGE_SITES[0], [siteId]);
+  const goal = passRule(HERITAGE_SITES.findIndex((x) => x.id === site.id), settings.difficulty, settings.language);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const siteRef = useRef(site);
@@ -338,7 +415,7 @@ export function HeritageJourney() {
       const human = isHumanResult(result);
       const notice = human ? recordPractice(result.elapsedMs / 1000, { language: settingsRef.current.language, ...details }) : null;
       const score = journeyPoints(result.wpm, result.accuracy);
-      const outcome = human ? saveJourneyRun(current.id, result.wpm, result.accuracy, settingsRef.current.difficulty) : null;
+      const outcome = human ? saveJourneyRun(current.id, result.wpm, result.accuracy, settingsRef.current.difficulty, settingsRef.current.language) : null;
       const saved = human
         ? saveGameResult('heritage-journey', { score, wpm: Math.round(result.wpm), accuracy: Math.round(result.accuracy) })
         : { previousBest: getGameBests()['heritage-journey']?.score ?? null, isNewBest: false };
@@ -346,7 +423,11 @@ export function HeritageJourney() {
       setProgress(journey);
       setFresh(outcome?.opened?.id ?? null);
       setLastStars(outcome?.stars ?? 0);
-      if (outcome) playChime(volumeRef.current);
+      if (outcome?.passed) playChime(volumeRef.current);
+      setPendingNext(outcome?.next ?? null);
+      setAdvanceLeft(ADVANCE_SECONDS);
+      setAdvancePaused(false);
+      const loc = T.loc as Locale;
       const allStamped = HERITAGE_SITES.every((s) => (journey[s.id]?.stars ?? 0) > 0);
       setSummary({
         score,
@@ -354,19 +435,23 @@ export function HeritageJourney() {
         accuracy: result.accuracy,
         previousBest: saved.previousBest,
         isNewBest: saved.isNewBest,
+        headline: outcome ? (outcome.passed ? T.passed(siteName(current, loc)) : T.notPassed) : undefined,
+        missed: outcome ? !outcome.passed : undefined,
+        againLabel: outcome && !outcome.passed ? T.retry : undefined,
         details: [
-          { label: T.place, value: siteName(current, T.loc as Locale) },
+          { label: T.place, value: siteName(current, loc) },
+          ...(outcome ? [{ label: T.goal, value: T.goalValue(outcome.rule.wpm, outcome.rule.accuracy) }] : []),
           { label: T.stars, value: <Stars count={outcome?.stars ?? 0} /> },
           { label: T.passport, value: `${totalStars(journey)}/${HERITAGE_SITES.length * 3}` },
           { label: T.time, value: T.sec(Math.round(result.elapsedMs / 1000)) },
         ],
         tip: !human
           ? T.tooFast
-          : outcome?.opened
-            ? { icon: 'party', text: T.opened(siteName(outcome.opened, T.loc as Locale)) }
-            : allStamped && outcome?.stars !== 3
-              ? T.allDone
-              : improvementTip(result.accuracy, result.wpm, T.loc as Locale),
+          : outcome && !outcome.passed
+            ? T.missing(outcome.rule.wpm, outcome.rule.accuracy, Math.round(result.wpm), Math.round(result.accuracy))
+            : outcome?.passed && !outcome.next
+              ? { icon: 'trophy', text: allStamped ? T.finale : T.allDone }
+              : improvementTip(result.accuracy, result.wpm, loc),
         notice,
       });
       setStatus('over');
@@ -398,7 +483,8 @@ export function HeritageJourney() {
   const statusRef = useRef(status);
   statusRef.current = status;
 
-  const begin = useCallback(() => {
+  const replay = useCallback(() => {
+    setPendingNext(null);
     setSummary(null);
     setLandmark(-1);
     setFresh(null);
@@ -407,13 +493,46 @@ export function HeritageJourney() {
     setStatus('countdown');
   }, []);
 
+  /** Travels on to the next place and starts it after the usual 3, 2, 1. */
+  const goNext = useCallback(() => {
+    const next = pendingRef.current;
+    if (!next) return;
+    setPendingNext(null);
+    setSiteId(next.id);
+    setSummary(null);
+    setLandmark(-1);
+    setFresh(null);
+    setRunKey((k) => k + 1);
+    setCountdown(COUNTDOWN);
+    setStatus('countdown');
+  }, []);
+
+  // Enter, or the main button, goes on to the next place after a pass; otherwise it plays again.
+  const begin = useCallback(() => {
+    if (statusRef.current === 'over' && pendingRef.current) goNext();
+    else replay();
+  }, [goNext, replay]);
+
+  // After a pass, the next place starts by itself unless the person waits.
+  useEffect(() => {
+    if (status !== 'over' || !pendingNext || advancePaused) return;
+    if (advanceLeft <= 0) {
+      goNext();
+      return;
+    }
+    const id = window.setTimeout(() => setAdvanceLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [status, pendingNext, advancePaused, advanceLeft, goNext]);
+
   const giveUp = useCallback(() => {
+    setPendingNext(null);
     setStatus('ready');
     setRunKey((k) => k + 1);
   }, []);
 
   const choose = (id: HeritageSiteId) => {
     if (id === siteId && status === 'ready') return;
+    setPendingNext(null);
     setLandmark(-1);
     setSiteId(id);
     setSummary(null);
@@ -504,7 +623,26 @@ export function HeritageJourney() {
       }
       hud={immersive && (status === 'playing' || status === 'countdown') ? null : <JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
       instructions={[T.i1, T.i2, T.i3]}
-      summary={summary}
+      summary={
+        summary && pendingNext && status === 'over'
+          ? {
+              ...summary,
+              againLabel: T.goNow,
+              extra: (
+                <AdvancePanel
+                  text={advancePaused ? T.nextPaused(siteName(pendingNext, loc)) : T.nextIn(siteName(pendingNext, loc), advanceLeft)}
+                  left={advanceLeft}
+                  paused={advancePaused}
+                  reduced={reduced}
+                  onToggle={() => setAdvancePaused((p) => !p)}
+                  onReplay={replay}
+                  toggleLabel={advancePaused ? T.resumeNext : T.pause}
+                  replayLabel={T.replay}
+                />
+              ),
+            }
+          : summary
+      }
       onStart={begin}
       onPause={giveUp}
       onResume={begin}
@@ -536,6 +674,11 @@ export function HeritageJourney() {
           <div className="min-w-0">
             <p className="truncate text-lg font-semibold drop-shadow sm:text-xl">{siteName(site, loc)}</p>
             <p className="truncate text-xs text-white/80 sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
+            {status === 'ready' && (
+              <p className="mt-1 truncate text-xs font-medium text-white/90 sm:text-sm" data-testid="heritage-goal">
+                {T.goalLine(goal.wpm, goal.accuracy)}
+              </p>
+            )}
             <ol className="mt-2 flex items-center gap-1.5" aria-label={T.landmarks}>
               {marks.map((l, i) => (
                 <li

@@ -174,8 +174,60 @@ export const HERITAGE_SITES: HeritageSite[] = [
   },
 ];
 
-export const STAR_TARGET_WPM: Record<Difficulty, number> = { easy: 15, medium: 25, hard: 35 };
+/**
+ * Pass rules for each place, modelled on how established typing tutors grade a lesson:
+ * Typing.com gives one star for finishing and more at 90% and 95% accuracy; TypingClub sets a
+ * speed goal and a minimum accuracy for every lesson, weighs errors more than speed, and needs
+ * at least one star to move on; Keybr opens the next step only once a target speed is reached.
+ * Here a place is passed when both the speed and the accuracy goal are met.
+ */
+export const PASS_RULES: Record<Difficulty, { wpm: number; accuracy: number }> = {
+  easy: { wpm: 10, accuracy: 85 },
+  medium: { wpm: 20, accuracy: 90 },
+  hard: { wpm: 30, accuracy: 94 },
+};
+
+/**
+ * Most fidel take about two keys each with a phonetic keyboard (k + a gives ካ), so the same
+ * effort shows as fewer characters, and so fewer words, a minute in Amharic.
+ */
+export const AMHARIC_SPEED_FACTOR = 0.6;
+
+/** The most a place ever asks for accuracy, so the last places stay fair. */
+const MAX_ACCURACY = 97;
+
 const FACT_COUNT: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3 };
+
+/** What a place asks for: a little more speed at every stop and more accuracy every second one. */
+export function passRule(index: number, difficulty: Difficulty, language: Language): { wpm: number; accuracy: number } {
+  const base = PASS_RULES[difficulty];
+  const speed = base.wpm * (1 + 0.05 * Math.max(0, index)) * (language === 'amharic' ? AMHARIC_SPEED_FACTOR : 1);
+  return { wpm: Math.max(1, Math.round(speed)), accuracy: Math.min(MAX_ACCURACY, base.accuracy + Math.floor(Math.max(0, index) / 2)) };
+}
+
+export interface RunResult {
+  passed: boolean;
+  /** 0 when not passed; 1 for a pass, 2 at 95% and a quarter above the speed goal, 3 at 98% and 60% above it. */
+  stars: 0 | 1 | 2 | 3;
+  rule: { wpm: number; accuracy: number };
+  /** How far short of each goal the run was (0 when met), in the same rounded numbers shown. */
+  short: { wpm: number; accuracy: number };
+}
+
+/** Grades a finished place against its pass rule. */
+export function evaluateRun(index: number, wpm: number, accuracy: number, difficulty: Difficulty, language: Language): RunResult {
+  const rule = passRule(index, difficulty, language);
+  const shownWpm = Math.round(wpm);
+  const shownAccuracy = Math.round(accuracy);
+  const passed = shownWpm >= rule.wpm && shownAccuracy >= rule.accuracy;
+  let stars: RunResult['stars'] = 0;
+  if (passed) {
+    stars = 1;
+    if (shownAccuracy >= 95 && shownWpm >= rule.wpm * 1.25) stars = 2;
+    if (shownAccuracy >= 98 && shownWpm >= rule.wpm * 1.6) stars = 3;
+  }
+  return { passed, stars, rule, short: { wpm: Math.max(0, rule.wpm - shownWpm), accuracy: Math.max(0, rule.accuracy - shownAccuracy) } };
+}
 
 export function siteById(id: string): HeritageSite | undefined {
   return HERITAGE_SITES.find((s) => s.id === id);
@@ -185,14 +237,6 @@ export function siteById(id: string): HeritageSite | undefined {
 export function heritagePassage(site: HeritageSite, language: Language, difficulty: Difficulty): string {
   const facts = language === 'english' ? site.facts.en : site.facts.am;
   return facts.slice(0, FACT_COUNT[difficulty]).join(' ');
-}
-
-/** One star for finishing, two for a clean steady run, three for clean and on target. */
-export function starsFor(wpm: number, accuracy: number, difficulty: Difficulty): 1 | 2 | 3 {
-  const target = STAR_TARGET_WPM[difficulty];
-  if (accuracy >= 97 && wpm >= target) return 3;
-  if (accuracy >= 92 && wpm >= target * 0.6) return 2;
-  return 1;
 }
 
 /** Points for a run: net speed, so accuracy counts as much as pace. */
@@ -232,31 +276,32 @@ export function totalStars(progress: JourneyProgress): number {
   return HERITAGE_SITES.reduce((sum, s) => sum + (progress[s.id]?.stars ?? 0), 0);
 }
 
-export interface JourneyRunOutcome {
-  stars: 1 | 2 | 3;
-  /** Stars this run added to the site's best. */
+export interface JourneyRunOutcome extends RunResult {
+  /** Stars this run added to the place's best. */
   gained: number;
-  /** The site this run opened, if any. */
+  /** The place this run opened, if any. */
   opened: HeritageSite | null;
+  /** The next place on the route, when this run passed and there is one. */
+  next: HeritageSite | null;
   progress: JourneyProgress;
 }
 
-/** Saves a finished site and says what it earned. */
-export function saveJourneyRun(id: HeritageSiteId, wpm: number, accuracy: number, difficulty: Difficulty): JourneyRunOutcome {
+/** Saves a finished place and says what it earned. A place without a pass earns no stamp. */
+export function saveJourneyRun(id: HeritageSiteId, wpm: number, accuracy: number, difficulty: Difficulty, language: Language = 'amharic'): JourneyRunOutcome {
   const before = getJourneyProgress();
-  const stars = starsFor(wpm, accuracy, difficulty);
+  const index = HERITAGE_SITES.findIndex((s) => s.id === id);
+  const result = evaluateRun(index, wpm, accuracy, difficulty, language);
   const previous = before[id];
   const next: JourneyProgress = {
     ...before,
     [id]: {
-      stars: Math.max(stars, previous?.stars ?? 0),
+      stars: Math.max(result.stars, previous?.stars ?? 0),
       bestWpm: Math.max(Math.round(wpm), previous?.bestWpm ?? 0),
       plays: (previous?.plays ?? 0) + 1,
     },
   };
   writeStored(STORAGE_KEYS.heritage, next);
-  const index = HERITAGE_SITES.findIndex((s) => s.id === id);
-  const following = HERITAGE_SITES[index + 1];
+  const following = HERITAGE_SITES[index + 1] ?? null;
   const opened = following && !isSiteOpen(index + 1, before) && isSiteOpen(index + 1, next) ? following : null;
-  return { stars, gained: Math.max(0, stars - (previous?.stars ?? 0)), opened, progress: next };
+  return { ...result, gained: Math.max(0, result.stars - (previous?.stars ?? 0)), opened, next: result.passed ? following : null, progress: next };
 }
