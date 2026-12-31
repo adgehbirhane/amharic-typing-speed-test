@@ -304,7 +304,7 @@
   position: fixed;
   inset-inline: 0;
   bottom: 0;
-  height: min(32vh, 300px);
+  height: min(24vh, 230px);
   z-index: -1;
   pointer-events: none;
   transition: opacity 1.2s ease;
@@ -323,6 +323,7 @@
 .scenery .sc-mid { fill: color-mix(in srgb, var(--sub-color) 20%, var(--bg-color)); }
 .scenery .sc-near { fill: color-mix(in srgb, var(--sub-color) 30%, var(--bg-color)); }
 .scenery .sc-accent { fill: color-mix(in srgb, var(--main-color) 42%, var(--bg-color)); }
+.scenery .sc-base .sc-accent { fill: color-mix(in srgb, var(--sub-color) 24%, var(--bg-color)); }
 .scenery .sc-accent-soft { fill: color-mix(in srgb, var(--main-color) 22%, var(--bg-color)); }
 .scenery .sc-line { fill: none; stroke: color-mix(in srgb, var(--sub-color) 34%, var(--bg-color)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .scenery .sc-fine { fill: none; stroke: color-mix(in srgb, var(--sub-color) 14%, var(--bg-color)); stroke-width: 1; }
