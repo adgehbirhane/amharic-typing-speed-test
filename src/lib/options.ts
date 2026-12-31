@@ -3,12 +3,14 @@ import { readStored, STORAGE_KEYS, writeStored } from '@/lib/storage';
 export const KEY_SOUNDS = ['off', 'click', 'typewriter', 'soft'] as const;
 export const CARET_STYLES = ['line', 'block', 'underline', 'off'] as const;
 export const TEXT_SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
-export const TYPING_FONTS = ['abyssinica', 'noto'] as const;
+export const TYPING_FONTS = ['abyssinica', 'noto', 'noto-serif', 'menbere'] as const;
+export const LATIN_FONTS = ['match', 'jetbrains', 'roboto-mono', 'plex-mono', 'system'] as const;
 
 export type KeySound = (typeof KEY_SOUNDS)[number];
 export type CaretStyle = (typeof CARET_STYLES)[number];
 export type TextSize = (typeof TEXT_SIZES)[number];
 export type TypingFont = (typeof TYPING_FONTS)[number];
+export type LatinFont = (typeof LATIN_FONTS)[number];
 
 /** How the person likes the app to behave and look. Kept on this device only. */
 export interface Options {
@@ -27,6 +29,8 @@ export interface Options {
   smoothCaret: boolean;
   textSize: TextSize;
   typingFont: TypingFont;
+  /** Font for English and other Latin text in the passage; "match" uses the Amharic font's own Latin letters. */
+  latinFont: LatinFont;
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -39,6 +43,7 @@ export const DEFAULT_OPTIONS: Options = {
   smoothCaret: true,
   textSize: 'medium',
   typingFont: 'abyssinica',
+  latinFont: 'match',
 };
 
 const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
@@ -46,6 +51,7 @@ const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
   caretStyle: CARET_STYLES,
   textSize: TEXT_SIZES,
   typingFont: TYPING_FONTS,
+  latinFont: LATIN_FONTS,
 };
 
 export function getOptions(): Options {
@@ -81,6 +87,7 @@ export function lookAttributes(options: Options): Record<string, string> {
     'data-smooth-caret': options.smoothCaret ? 'on' : 'off',
     'data-text-size': options.textSize,
     'data-typing-font': options.typingFont,
+    'data-latin-font': options.latinFont,
   };
 }
 
@@ -88,4 +95,4 @@ export function lookAttributes(options: Options): Record<string, string> {
  * Runs before the page paints (see layout.tsx), so the chosen caret, size and
  * font apply at once with no jump.
  */
-export const lookInitScript = `(function(){try{var o=JSON.parse(localStorage.getItem('${STORAGE_KEYS.options}')||'{}')||{};var d=document.documentElement;var pick=function(v,a,f){return a.indexOf(v)>=0?v:f};d.setAttribute('data-caret',pick(o.caretStyle,${JSON.stringify(CARET_STYLES)},'line'));d.setAttribute('data-smooth-caret',o.smoothCaret===false?'off':'on');d.setAttribute('data-text-size',pick(o.textSize,${JSON.stringify(TEXT_SIZES)},'medium'));d.setAttribute('data-typing-font',pick(o.typingFont,${JSON.stringify(TYPING_FONTS)},'abyssinica'));}catch(e){}})();`;
+export const lookInitScript = `(function(){try{var o=JSON.parse(localStorage.getItem('${STORAGE_KEYS.options}')||'{}')||{};var d=document.documentElement;var pick=function(v,a,f){return a.indexOf(v)>=0?v:f};d.setAttribute('data-caret',pick(o.caretStyle,${JSON.stringify(CARET_STYLES)},'line'));d.setAttribute('data-smooth-caret',o.smoothCaret===false?'off':'on');d.setAttribute('data-text-size',pick(o.textSize,${JSON.stringify(TEXT_SIZES)},'medium'));d.setAttribute('data-typing-font',pick(o.typingFont,${JSON.stringify(TYPING_FONTS)},'abyssinica'));d.setAttribute('data-latin-font',pick(o.latinFont,${JSON.stringify(LATIN_FONTS)},'match'));}catch(e){}})();`;

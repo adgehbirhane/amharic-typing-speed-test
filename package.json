@@ -12,6 +12,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/menbere": "^5.3.1",
+    "@fontsource/noto-serif-ethiopic": "^5.3.1",
+    "@fontsource/roboto-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
     "framer-motion": "^12.23.24",
     "lucide-react": "^0.545.0",

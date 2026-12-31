@@ -225,14 +225,12 @@
 @layer components {
   /* Amharic text styling */
   .amharic-text {
-    font-family: var(--font-amharic), var(--font-ethiopic), monospace;
     font-feature-settings: "liga" 1, "calt" 1;
     text-rendering: optimizeLegibility;
   }
 
   /* Typing passage */
   .typing-text {
-    font-family: var(--font-amharic), var(--font-ethiopic), monospace;
     font-size: var(--typing-font-size);
     line-height: var(--typing-line-height);
     letter-spacing: 0.02em;
@@ -322,8 +320,46 @@
     --typing-scale: 1.45;
   }
 
-  [data-typing-font='noto'] .typing-text {
-    font-family: var(--font-ethiopic), var(--font-amharic), sans-serif;
+  /* Typing fonts from the settings page: one for Amharic, one for Latin letters. The
+     Latin font comes first so it takes English letters; Ethiopic letters fall through. */
+  :root {
+    --typing-ethiopic: var(--font-amharic);
+    --typing-latin: ;
+  }
+
+  [data-typing-font='noto'] {
+    --typing-ethiopic: var(--font-ethiopic);
+  }
+
+  [data-typing-font='noto-serif'] {
+    --typing-ethiopic: 'Noto Serif Ethiopic';
+  }
+
+  [data-typing-font='menbere'] {
+    --typing-ethiopic: 'Menbere';
+  }
+
+  [data-latin-font='jetbrains'] {
+    --typing-latin: 'JetBrains Mono',;
+  }
+
+  [data-latin-font='roboto-mono'] {
+    --typing-latin: 'Roboto Mono',;
+  }
+
+  [data-latin-font='plex-mono'] {
+    --typing-latin: 'IBM Plex Mono',;
+  }
+
+  [data-latin-font='system'] {
+    --typing-latin: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial,;
+  }
+
+  .typing-text,
+  .game-input,
+  .game-word,
+  .amharic-text {
+    font-family: var(--typing-latin) var(--typing-ethiopic), var(--font-amharic), sans-serif;
   }
 
   .typing-input {
@@ -594,7 +630,6 @@
   }
 
   .game-input {
-    font-family: var(--font-amharic), var(--font-ethiopic), sans-serif;
     font-size: max(16px, 1.5rem);
   }
 
@@ -617,7 +652,6 @@
   }
 
   .game-word {
-    font-family: var(--font-amharic), var(--font-ethiopic), sans-serif;
     white-space: nowrap;
   }
 

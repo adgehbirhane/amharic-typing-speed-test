@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import '@fontsource/noto-serif-ethiopic/ethiopic-400.css';
+import '@fontsource/menbere/ethiopic-400.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/roboto-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
 import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import { LookSettings } from '@/components/app/LookSettings';
