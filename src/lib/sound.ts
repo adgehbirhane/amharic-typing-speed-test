@@ -78,3 +78,24 @@ export function playError(volume: number) {
   if (!ctx) return;
   tone(ctx, 0.3 * (volume / 100) ** 1.5, 180, 120, 0.12, 'triangle');
 }
+
+/** A short rising chime for a finished goal, such as a stamp in the heritage journey. */
+export function playChime(volume: number) {
+  if (volume <= 0) return;
+  const ctx = audio();
+  if (!ctx) return;
+  const v = 0.22 * (volume / 100) ** 1.5;
+  [523.25, 659.25, 783.99].forEach((hz, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    const amp = ctx.createGain();
+    const t = ctx.currentTime + i * 0.11;
+    osc.frequency.setValueAtTime(hz, t);
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(v, t + 0.02);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.52);
+  });
+}

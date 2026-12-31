@@ -76,6 +76,8 @@ interface GameShellProps {
   status: PlayStatus;
   countdown: number;
   hud?: React.ReactNode;
+  /** Shown between the score bar and the play area, never covered by the start and end screens. */
+  stage?: React.ReactNode;
   instructions: string[];
   summary: GameSummary | null;
   onStart: () => void;
@@ -98,6 +100,7 @@ export function GameShell({
   status,
   countdown,
   hud,
+  stage,
   instructions,
   summary,
   onStart,
@@ -180,6 +183,8 @@ export function GameShell({
       </div>
 
       <div className="mb-3 min-h-8">{hud}</div>
+
+      {stage && <div className="mb-4">{stage}</div>}
 
       <div className="relative">
         {children}

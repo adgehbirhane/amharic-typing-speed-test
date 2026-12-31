@@ -1,0 +1,451 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { GameShell, improvementTip, type GameSummary } from '../GameShell';
+import { TypingArea, type TypingAreaHandle } from '@/components/typing/TypingArea';
+import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
+import type { PlayStatus } from '@/hooks/useWordGame';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useOptions } from '@/hooks/useOptions';
+import { gameById } from '@/lib/games/registry';
+import {
+  HERITAGE_SITES,
+  getJourneyProgress,
+  heritagePassage,
+  isSiteOpen,
+  journeyPoints,
+  saveJourneyRun,
+  totalStars,
+  type HeritageSite,
+  type HeritageSiteId,
+  type JourneyProgress,
+} from '@/lib/games/heritage';
+import { getGameBests, getGameSettings, saveGameResult, saveGameSettings, type GameSettings } from '@/lib/storage';
+import { isHumanResult } from '@/lib/typing/metrics';
+import { recordPractice } from '@/lib/progress';
+import { playChime } from '@/lib/sound';
+import type { TypingResult } from '@/lib/typing/types';
+import { Icon } from '@/components/icons/Icon';
+import { defineText, useText } from '@/hooks/useText';
+import { correctPrefix } from '../CarRace';
+
+const HeritageScene = dynamic(() => import('./HeritageScene'), { ssr: false, loading: () => <SceneLoading /> });
+
+const TEXT = defineText(
+  {
+    loc: 'am',
+    map: 'የጉዞ ካርታ',
+    passport: 'ፓስፖርት',
+    locked: (name: string) => `${name}ን ሲጨርሱ ይከፈታል`,
+    listed: (year: number) => `ዩኔስኮ ${year}`,
+    biosphere: (year: number) => `የዩኔስኮ ባዮስፌር ${year}`,
+    place: 'ቦታ',
+    stars: 'ኮከቦች',
+    time: 'ጊዜ',
+    sec: (n: number) => `${n}ሰ`,
+    built: 'ተገንብቷል',
+    opened: (name: string) => `${name} ተከፍቷል፤ ከላይ ካለው ካርታ ይምረጡት።`,
+    allDone: 'ስምንቱንም ቦታዎች ጎብኝተዋል። ሦስት ኮከብ ለማግኘት እንደገና ይሞክሩ።',
+    tooFast: 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም።',
+    i1: 'ከካርታው ቦታ ይምረጡ፤ ስለዚያ ቦታ ያለውን ጽሑፍ ሲተይቡ ቦታው በ3D ይገነባል።',
+    i2: 'ስህተት ሲሠሩ እስኪያርሙት ድረስ ግንባታው ይቆማል። በትክክል እና በቋሚ ፍጥነት መተየብ እስከ ሦስት ኮከብ ያስገኛል።',
+    i3: 'እያንዳንዱ ማኅተም በጉዞው ላይ ቀጣዩን ቦታ ይከፍታል።',
+    noWebgl: 'ይህ መሣሪያ 3D ማሳየት አይችልም፤ ጨዋታው ግን እንደተለመደው ይሠራል።',
+    loading: 'ቦታው እየተዘጋጀ ነው…',
+    view: (name: string) => `${name}፣ በ3D የተሠራ ሞዴል`,
+    stamp: 'ማኅተም',
+    source: 'ምንጭ',
+  },
+  {
+    loc: 'en',
+    map: 'Journey map',
+    passport: 'Passport',
+    locked: (name: string) => `Opens when you finish ${name}`,
+    listed: (year: number) => `UNESCO ${year}`,
+    biosphere: (year: number) => `UNESCO Biosphere ${year}`,
+    place: 'Place',
+    stars: 'Stars',
+    time: 'Time',
+    sec: (n: number) => `${n}s`,
+    built: 'built',
+    opened: (name: string) => `${name} is now open. Choose it on the map above.`,
+    allDone: 'You have visited all eight places. Go back for three stars on each.',
+    tooFast: 'This result was faster than a person can type, so it was not saved.',
+    i1: 'Choose a place on the map, then type its passage. The place builds itself in 3D as you type.',
+    i2: 'A mistake pauses the building until you fix it. Clean, steady typing earns up to three stars.',
+    i3: 'Each stamp opens the next place on the journey.',
+    noWebgl: 'This device cannot show 3D, but the game works as usual.',
+    loading: 'Preparing the place…',
+    view: (name: string) => `${name}, a 3D model`,
+    stamp: 'Stamp',
+    source: 'Source',
+  },
+);
+
+type Locale = 'am' | 'en';
+
+function canUseWebGL(): boolean {
+  if (typeof window === 'undefined' || typeof WebGLRenderingContext === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+/** Phones and older laptops get the scene without shadows and at a lower resolution. */
+function isLiteDevice(): boolean {
+  const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || Boolean(n.connection?.saveData);
+}
+
+function SceneLoading() {
+  return <div className="absolute inset-0 animate-pulse bg-sub-alt/40" aria-hidden="true" />;
+}
+
+function Stars({ count, size = 14, label }: { count: number; size?: number; label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={label ?? `${count}/3`}>
+      {[0, 1, 2].map((i) => (
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={i < count ? 'text-main' : 'text-sub/40'}>
+          <path
+            d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"
+            fill={i < count ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+function siteName(site: HeritageSite, loc: Locale) {
+  return loc === 'en' ? site.name.en : site.name.am;
+}
+
+/** The route across the country: one stop per place, with its stars or a lock. */
+function JourneyMap({
+  selected,
+  progress,
+  onSelect,
+  disabled,
+  fresh,
+}: {
+  selected: HeritageSiteId;
+  progress: JourneyProgress;
+  onSelect: (id: HeritageSiteId) => void;
+  disabled: boolean;
+  fresh: HeritageSiteId | null;
+}) {
+  const T = useText(TEXT);
+  const loc = T.loc as Locale;
+  return (
+    <nav aria-label={T.map} className="flex items-center gap-3">
+      <ol className="flex min-w-0 flex-1 snap-x items-stretch gap-1 overflow-x-auto pb-1" data-testid="journey-map">
+        {HERITAGE_SITES.map((site, i) => {
+          const open = isSiteOpen(i, progress);
+          const stars = progress[site.id]?.stars ?? 0;
+          const active = site.id === selected;
+          return (
+            <li key={site.id} className="relative flex shrink-0 snap-start items-center">
+              {i > 0 && <span className={`mx-0.5 h-px w-3 sm:w-5 ${open ? 'bg-main/50' : 'bg-sub/25'}`} aria-hidden="true" />}
+              <button
+                type="button"
+                disabled={!open || disabled}
+                onClick={() => onSelect(site.id)}
+                aria-current={active ? 'step' : undefined}
+                title={open ? siteName(site, loc) : T.locked(siteName(HERITAGE_SITES[i - 1], loc))}
+                className={`journey-stop group flex min-w-[4.75rem] flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-xs transition-colors ${
+                  active ? 'bg-main/12 text-main' : open ? 'text-text hover:bg-sub-alt/60' : 'text-sub/60'
+                } ${!open ? 'cursor-not-allowed' : ''} disabled:hover:bg-transparent`}
+              >
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border text-[0.7rem] font-semibold tabular-nums ${
+                    active ? 'border-main bg-main text-bg' : stars ? 'border-main/60 text-main' : 'border-sub/40'
+                  } ${fresh === site.id ? 'journey-fresh' : ''}`}
+                  aria-hidden="true"
+                >
+                  {open ? (
+                    i + 1
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <rect x="5" y="11" width="14" height="9" rx="2" />
+                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                    </svg>
+                  )}
+                </span>
+                <span className="max-w-[5.5rem] truncate font-medium">{siteName(site, loc)}</span>
+                <Stars count={stars} size={10} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="hidden shrink-0 flex-col items-end text-xs sm:flex" data-testid="passport-total">
+        <span className="text-sub">{T.passport}</span>
+        <span className="text-base font-semibold tabular-nums text-main">
+          {totalStars(progress)}
+          <span className="text-sub">/{HERITAGE_SITES.length * 3}</span>
+        </span>
+      </div>
+    </nav>
+  );
+}
+
+/** A 2D card in place of the 3D view where the device cannot draw it. */
+function Poster({ site, loc }: { site: HeritageSite; loc: Locale }) {
+  const T = useText(TEXT);
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-main/10 to-transparent p-6 text-center" data-testid="heritage-poster">
+      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-main/12 text-main">
+        <Icon name="stela" size={36} motion="enter" strokeWidth={1.5} />
+      </span>
+      <p className="text-xl font-semibold text-text">{siteName(site, loc)}</p>
+      <p className="max-w-sm text-sm text-sub">{T.noWebgl}</p>
+    </div>
+  );
+}
+
+/** The passport stamp that lands on the view when a place is finished. */
+function Stamp({ site, stars, loc }: { site: HeritageSite; stars: number; loc: Locale }) {
+  const T = useText(TEXT);
+  return (
+    <div className="journey-stamp pointer-events-none absolute right-3 top-3 flex h-28 w-28 flex-col items-center justify-center rounded-full border-[3px] border-double border-main text-center text-main sm:right-5 sm:top-5 sm:h-32 sm:w-32" aria-hidden="true">
+      <span className="text-[0.6rem] font-semibold uppercase tracking-[0.2em]">{T.stamp}</span>
+      <span className="mt-0.5 max-w-[5.5rem] text-sm font-bold leading-tight">{siteName(site, loc)}</span>
+      <span className="mt-1">
+        <Stars count={stars} size={12} />
+      </span>
+    </div>
+  );
+}
+
+function firstSite(progress: JourneyProgress): HeritageSiteId {
+  // The furthest open place that still has no stamp, or the last open one.
+  let pick: HeritageSiteId = HERITAGE_SITES[0].id;
+  for (let i = 0; i < HERITAGE_SITES.length; i++) {
+    if (!isSiteOpen(i, progress)) break;
+    pick = HERITAGE_SITES[i].id;
+    if (!progress[pick]) break;
+  }
+  return pick;
+}
+
+const COUNTDOWN = 3;
+
+export function HeritageJourney() {
+  const T = useText(TEXT);
+  const loc = T.loc as Locale;
+  const game = gameById('heritage-journey');
+  const options = useOptions();
+  const reduced = usePrefersReducedMotion();
+  const [settings, setSettings] = useState<GameSettings>({ difficulty: 'easy', language: 'amharic' });
+  const [progress, setProgress] = useState<JourneyProgress>({});
+  const [siteId, setSiteId] = useState<HeritageSiteId>(HERITAGE_SITES[0].id);
+  const [status, setStatus] = useState<PlayStatus>('ready');
+  const [countdown, setCountdown] = useState(COUNTDOWN);
+  const [summary, setSummary] = useState<GameSummary | null>(null);
+  const [lastStars, setLastStars] = useState(0);
+  const [fresh, setFresh] = useState<HeritageSiteId | null>(null);
+  const [runKey, setRunKey] = useState(0);
+  const [view, setView] = useState<{ webgl: boolean; lite: boolean } | null>(null);
+  const areaRef = useRef<TypingAreaHandle>(null);
+
+  useEffect(() => {
+    const saved = getJourneyProgress();
+    setSettings(getGameSettings());
+    setProgress(saved);
+    setSiteId(firstSite(saved));
+    setView({ webgl: canUseWebGL(), lite: isLiteDevice() });
+  }, []);
+
+  const site = useMemo(() => HERITAGE_SITES.find((s) => s.id === siteId) ?? HERITAGE_SITES[0], [siteId]);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const siteRef = useRef(site);
+  siteRef.current = site;
+  const volumeRef = useRef(options.volume);
+  volumeRef.current = options.volume;
+
+  const handleFinish = useCallback(
+    (result: TypingResult, details: FinishDetails) => {
+      const current = siteRef.current;
+      const human = isHumanResult(result);
+      const notice = human ? recordPractice(result.elapsedMs / 1000, { language: settingsRef.current.language, ...details }) : null;
+      const score = journeyPoints(result.wpm, result.accuracy);
+      const outcome = human ? saveJourneyRun(current.id, result.wpm, result.accuracy, settingsRef.current.difficulty) : null;
+      const saved = human
+        ? saveGameResult('heritage-journey', { score, wpm: Math.round(result.wpm), accuracy: Math.round(result.accuracy) })
+        : { previousBest: getGameBests()['heritage-journey']?.score ?? null, isNewBest: false };
+      const journey = outcome?.progress ?? getJourneyProgress();
+      setProgress(journey);
+      setFresh(outcome?.opened?.id ?? null);
+      setLastStars(outcome?.stars ?? 0);
+      if (outcome) playChime(volumeRef.current);
+      const allStamped = HERITAGE_SITES.every((s) => (journey[s.id]?.stars ?? 0) > 0);
+      setSummary({
+        score,
+        wpm: result.wpm,
+        accuracy: result.accuracy,
+        previousBest: saved.previousBest,
+        isNewBest: saved.isNewBest,
+        details: [
+          { label: T.place, value: siteName(current, T.loc as Locale) },
+          { label: T.stars, value: <Stars count={outcome?.stars ?? 0} /> },
+          { label: T.passport, value: `${totalStars(journey)}/${HERITAGE_SITES.length * 3}` },
+          { label: T.time, value: T.sec(Math.round(result.elapsedMs / 1000)) },
+        ],
+        tip: !human
+          ? T.tooFast
+          : outcome?.opened
+            ? { icon: 'party', text: T.opened(siteName(outcome.opened, T.loc as Locale)) }
+            : allStamped && outcome?.stars !== 3
+              ? T.allDone
+              : improvementTip(result.accuracy, result.wpm, T.loc as Locale),
+        notice,
+      });
+      setStatus('over');
+    },
+    [T],
+  );
+
+  const createText = useCallback(
+    () => heritagePassage(site, settings.language, settings.difficulty),
+    // A fresh session for each run, even of the same place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [site, settings.language, settings.difficulty, runKey],
+  );
+
+  const session = useTypingSession({
+    createText,
+    language: settings.language,
+    configKey: `${site.id}-${settings.language}-${settings.difficulty}-${runKey}`,
+    startOnType: false,
+    requireCorrect: true,
+    onFinish: handleFinish,
+  });
+
+  const changeSettings = (next: GameSettings) => {
+    setSettings(next);
+    saveGameSettings(next);
+  };
+
+  const statusRef = useRef(status);
+  statusRef.current = status;
+
+  const begin = useCallback(() => {
+    setSummary(null);
+    setFresh(null);
+    if (statusRef.current === 'over') setRunKey((k) => k + 1);
+    setCountdown(COUNTDOWN);
+    setStatus('countdown');
+  }, []);
+
+  const giveUp = useCallback(() => {
+    setStatus('ready');
+    setRunKey((k) => k + 1);
+  }, []);
+
+  const choose = (id: HeritageSiteId) => {
+    if (id === siteId && status === 'ready') return;
+    setSiteId(id);
+    setSummary(null);
+    setStatus('ready');
+    setRunKey((k) => k + 1);
+  };
+
+  const startSession = session.start;
+  useEffect(() => {
+    if (status !== 'countdown') return;
+    if (countdown <= 0) {
+      startSession();
+      setStatus('playing');
+      return;
+    }
+    const id = window.setTimeout(() => setCountdown((c) => c - 1), 700);
+    return () => window.clearTimeout(id);
+  }, [status, countdown, startSession]);
+
+  useEffect(() => {
+    if (status === 'playing') requestAnimationFrame(() => areaRef.current?.focus());
+  }, [status]);
+
+  const typed = session.text.length ? correctPrefix(session.text, session.input) / session.text.length : 0;
+  const built = status === 'over' ? 1 : status === 'playing' ? typed : 0;
+  const yearLabel = site.id === 'tana' ? T.biosphere(site.listed) : T.listed(site.listed);
+
+  return (
+    <GameShell
+      game={game}
+      settings={settings}
+      onSettingsChange={changeSettings}
+      status={status}
+      countdown={countdown}
+      canPause={false}
+      hud={<JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
+      stage={
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sub-alt bg-sub-alt/20 sm:aspect-[16/9] lg:aspect-[2.1/1]" data-testid="heritage-stage">
+          {view === null ? (
+            <SceneLoading />
+          ) : view.webgl ? (
+            <HeritageScene siteId={site.id} progress={built} done={status === 'over'} reduced={reduced} lite={view.lite} label={T.view(siteName(site, loc))} />
+          ) : (
+            <Poster site={site} loc={loc} />
+          )}
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-bg/70 to-transparent p-3 sm:p-4">
+            <div className="min-w-0">
+              <p className="truncate text-lg font-semibold text-text sm:text-xl">{siteName(site, loc)}</p>
+              <p className="truncate text-xs text-sub sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
+            </div>
+            {!(status === 'over' && lastStars > 0) && (
+              <span className="shrink-0 rounded-md border border-sub/30 bg-bg/60 px-2 py-0.5 text-[0.7rem] font-medium text-sub">{yearLabel}</span>
+            )}
+          </div>
+          {status === 'over' && lastStars > 0 && <Stamp site={site} stars={lastStars} loc={loc} />}
+          {status === 'playing' && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-4">
+              <div className="flex items-center justify-between text-xs text-sub">
+                <span>
+                  <span className="font-semibold tabular-nums text-main">{Math.round(typed * 100)}%</span> {T.built}
+                </span>
+                <span>
+                  <span className="font-semibold tabular-nums text-main">{Math.round(session.liveWpm)}</span> WPM · {T.sec(Math.floor(session.elapsedMs / 1000))}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-sub/20">
+                <div className="h-full rounded-full bg-main transition-[width] duration-200" style={{ width: `${typed * 100}%` }} />
+              </div>
+            </div>
+          )}
+        </div>
+      }
+      instructions={[T.i1, T.i2, T.i3]}
+      summary={summary}
+      onStart={begin}
+      onPause={giveUp}
+      onResume={begin}
+    >
+      <div className="min-h-[22rem] rounded-2xl border border-sub-alt p-3 sm:min-h-[19rem] sm:p-4">
+        <TypingArea
+          ref={areaRef}
+          text={session.text}
+          input={session.input}
+          language={settings.language}
+          onInput={session.handleInput}
+          disabled={status !== 'playing'}
+          lines={3}
+        />
+        <p className="mt-3 text-right text-xs text-sub">
+          {T.source}:{' '}
+          <a href={site.source} target="_blank" rel="noreferrer" className="underline decoration-sub/40 underline-offset-2 hover:text-text">
+            UNESCO
+          </a>
+        </p>
+      </div>
+    </GameShell>
+  );
+}

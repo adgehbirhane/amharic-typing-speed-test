@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
   settings: 'amharic-typing-settings',
   gameBests: 'amharic-typing-game-bests',
   gameSettings: 'amharic-typing-game-settings',
+  /** Heritage journey: stars and best speed for each place. */
+  heritage: 'amharic-typing-heritage',
   charStats: 'amharic-typing-char-stats',
   activity: 'amharic-typing-activity',
   goal: 'amharic-typing-daily-goal',
@@ -325,6 +327,7 @@ export function clearAllData(): void {
     const keys = [
       STORAGE_KEYS.history,
       STORAGE_KEYS.gameBests,
+      STORAGE_KEYS.heritage,
       STORAGE_KEYS.charStats,
       STORAGE_KEYS.activity,
       STORAGE_KEYS.daily,

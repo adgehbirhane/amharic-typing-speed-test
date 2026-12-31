@@ -1186,3 +1186,21 @@
     to { transform: translateY(0) scale(1); opacity: 1; }
   }
 }
+
+/* Heritage journey: the newly opened stop and the passport stamp. */
+@layer components {
+  .journey-fresh { animation: journey-fresh 1.6s ease-out 3; }
+  .journey-stamp { animation: journey-stamp 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; transform: rotate(-12deg); background: color-mix(in srgb, var(--bg-color) 70%, transparent); }
+  @keyframes journey-fresh {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--main-color) 60%, transparent); }
+    100% { box-shadow: 0 0 0 10px transparent; }
+  }
+  @keyframes journey-stamp {
+    from { transform: rotate(-24deg) scale(1.8); opacity: 0; }
+    to { transform: rotate(-12deg) scale(1); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .journey-fresh,
+    .journey-stamp { animation: none; }
+  }
+}

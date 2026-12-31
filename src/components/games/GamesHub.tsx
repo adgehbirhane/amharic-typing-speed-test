@@ -71,7 +71,14 @@ export function GamesHub() {
                   <Icon name={game.icon} size={30} motion="enter hover" strokeWidth={1.75} />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold text-main">{text.title}</h2>
+                  <h2 className="flex items-center gap-2 text-lg font-semibold text-main">
+                    {text.title}
+                    {game.badge && (
+                      <span className="rounded-md border border-main/50 px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wider text-main" aria-label={`${game.badge} game`}>
+                        {game.badge}
+                      </span>
+                    )}
+                  </h2>
                   {T.loc === 'am' && <p className="text-xs text-sub">{game.englishTitle}</p>}
                 </div>
               </div>

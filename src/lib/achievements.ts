@@ -13,6 +13,7 @@ import {
   type GameBest,
 } from '@/lib/storage';
 import type { HistoryEntry } from '@/lib/typing/types';
+import { HERITAGE_SITES, getJourneyProgress } from '@/lib/games/heritage';
 
 /**
  * Levels and badges, worked out from what the person has actually done (tests,
@@ -27,6 +28,8 @@ export interface AchievementData {
   gameBests: Record<string, GameBest>;
   dailyDays: number;
   lessonFamilies: number;
+  /** Heritage journey places with a stamp. */
+  heritageStamps?: number;
 }
 
 export function readAchievementData(): AchievementData {
@@ -38,6 +41,7 @@ export function readAchievementData(): AchievementData {
     gameBests: getGameBests(),
     dailyDays: daily && typeof daily === 'object' ? Object.keys(daily).length : 0,
     lessonFamilies: getLessonState().unlocked,
+    heritageStamps: Object.values(getJourneyProgress()).filter((p) => (p?.stars ?? 0) > 0).length,
   };
 }
 
@@ -134,6 +138,13 @@ export const BADGES: Badge[] = [
     description: 'አራቱንም ጨዋታዎች ተጫውተዋል።',
     earned: (d) => ['car-race', 'word-rain', 'balloon-pop', 'typing-defense'].every((g) => (d.gameBests[g]?.plays ?? 0) > 0),
   },
+  {
+    id: 'heritage-all',
+    icon: 'stela',
+    title: 'የቅርስ ተጓዥ',
+    description: 'በቅርስ ጉዞው ስምንቱንም ቦታዎች ጎብኝተዋል።',
+    earned: (d) => (d.heritageStamps ?? 0) >= HERITAGE_SITES.length,
+  },
   { id: 'lessons-10', icon: 'trend', title: 'ፊደል ተማሪ', description: '10 የፊደል ቤተሰቦችን ከፍተዋል።', earned: (d) => d.lessonFamilies >= 10 },
   { id: 'lessons-20', icon: 'trend', title: 'ፊደል አዋቂ', description: '20 የፊደል ቤተሰቦችን ከፍተዋል።', earned: (d) => d.lessonFamilies >= 20 },
   { id: 'lessons-all', icon: 'trophy', title: 'የፊደል ሊቅ', description: 'ሁሉንም የፊደል ቤተሰቦች ከፍተዋል።', earned: (d) => d.lessonFamilies >= LADDER.length },
@@ -198,6 +209,7 @@ const BADGES_EN: Record<string, { title: string; description: string }> = {
   'daily-1': { title: 'Daily player', description: 'You took your first daily challenge.' },
   'daily-7': { title: 'Daily regular', description: 'You took 7 daily challenges.' },
   'all-games': { title: 'Gamer', description: 'You played all four games.' },
+  'heritage-all': { title: 'Heritage traveller', description: 'You visited all eight places on the heritage journey.' },
   'lessons-10': { title: 'Letter student', description: 'You unlocked 10 letter families.' },
   'lessons-20': { title: 'Letter expert', description: 'You unlocked 20 letter families.' },
   'lessons-all': { title: 'Fidel master', description: 'You unlocked every letter family.' },
