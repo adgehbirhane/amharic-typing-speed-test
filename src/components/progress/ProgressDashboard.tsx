@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useStoredValue } from '@/hooks/useStoredValue';
-import { GAMES } from '@/lib/games/registry';
+import { GAMES, gameText } from '@/lib/games/registry';
 import {
   clearAllData,
   currentStreak,
@@ -490,7 +490,7 @@ export function ProgressDashboard() {
                   return (
                     <li key={g.id} className="flex items-center justify-between py-2">
                       <Link href={`/games/${g.id}`} className="icon-trigger inline-flex items-center gap-2 text-text hover:text-main">
-                        <Icon name={g.icon} size={18} motion="hover" className="text-main" /> {g.title}
+                        <Icon name={g.icon} size={18} motion="hover" className="text-main" /> {gameText(g, T.loc as Locale).title}
                       </Link>
                       <span className="tabular-nums text-sub">
                         {best ? (

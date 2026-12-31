@@ -2,13 +2,41 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { GAMES } from '@/lib/games/registry';
+import { GAMES, gameText } from '@/lib/games/registry';
 import { getGameBests, type GameBest } from '@/lib/storage';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { Icon } from '@/components/icons/Icon';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    loc: 'am',
+    live: 'የቀጥታ ውድድር',
+    liveText: 'ከሌሎች ሰዎች ወይም ከጓደኞችዎ ጋር በቀጥታ ይወዳደሩ።',
+    race: 'ተወዳደር →',
+    trains: 'የሚያለማምደው:',
+    best: 'ምርጥ:',
+    plays: (n: number) => `${n} ጊዜ ተጫውተዋል`,
+    never: 'ገና አልተጫወቱም',
+    play: 'ተጫወት →',
+  },
+  {
+    loc: 'en',
+    live: 'Live race',
+    liveText: 'Race other people or your friends live.',
+    race: 'Race →',
+    trains: 'Trains:',
+    best: 'Best:',
+    plays: (n: number) => `played ${n} times`,
+    never: 'Not played yet',
+    play: 'Play →',
+  },
+);
+
 
 export function GamesHub() {
+  const T = useText(TEXT);
   const bests = useStoredValue(getGameBests, {} as Record<string, GameBest>);
 
   return (
@@ -23,14 +51,15 @@ export function GamesHub() {
           <Icon name="swords" size={30} motion="enter hover" strokeWidth={1.75} />
         </span>
         <span className="flex-1">
-          <span className="block text-lg font-semibold text-main">የቀጥታ ውድድር</span>
-          <span className="block text-sm text-text">ከሌሎች ሰዎች ወይም ከጓደኞችዎ ጋር በቀጥታ ይወዳደሩ።</span>
+          <span className="block text-lg font-semibold text-main">{T.live}</span>
+          <span className="block text-sm text-text">{T.liveText}</span>
         </span>
-        <span className="font-medium text-main">ተወዳደር →</span>
+        <span className="font-medium text-main">{T.race}</span>
       </Link>
       <div className="grid gap-4 sm:grid-cols-2">
         {GAMES.map((game) => {
           const best = bests[game.id];
+          const text = gameText(game, T.loc as 'am' | 'en');
           return (
             <Link
               key={game.id}
@@ -42,24 +71,24 @@ export function GamesHub() {
                   <Icon name={game.icon} size={30} motion="enter hover" strokeWidth={1.75} />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold text-main">{game.title}</h2>
-                  <p className="text-xs text-sub">{game.englishTitle}</p>
+                  <h2 className="text-lg font-semibold text-main">{text.title}</h2>
+                  {T.loc === 'am' && <p className="text-xs text-sub">{game.englishTitle}</p>}
                 </div>
               </div>
-              <p className="mt-3 flex-1 text-sm text-text">{game.description}</p>
-              <p className="mt-3 text-xs text-sub">የሚያለማምደው: {game.skill}</p>
+              <p className="mt-3 flex-1 text-sm text-text">{text.description}</p>
+              <p className="mt-3 text-xs text-sub">{T.trains} {text.skill}</p>
               <div className="mt-3 flex items-center justify-between text-sm">
                 <span className="text-sub">
                   {best ? (
                     <>
-                      ምርጥ: <span className="font-semibold text-main">{best.score}</span>
-                      {game.id === 'car-race' ? ' WPM' : ''} · {best.plays} ጊዜ ተጫውተዋል
+                      {T.best} <span className="font-semibold text-main">{best.score}</span>
+                      {game.id === 'car-race' ? ' WPM' : ''} · {T.plays(best.plays)}
                     </>
                   ) : (
-                    'ገና አልተጫወቱም'
+                    T.never
                   )}
                 </span>
-                <span className="font-medium text-main">ተጫወት →</span>
+                <span className="font-medium text-main">{T.play}</span>
               </div>
             </Link>
           );

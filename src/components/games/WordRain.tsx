@@ -6,6 +6,33 @@ import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } fr
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
 import { Icon } from '@/components/icons/Icon';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    score: 'ነጥብ',
+    level: 'ደረጃ',
+    combo: 'ተከታታይ',
+    bestCombo: 'ረጅም ተከታታይ',
+    caught: 'የተያዙ ቃላት',
+    i1: 'የሚወድቀውን ቃል ይተይቡ፤ ሲጨርሱ ቃሉ ይጠፋል።',
+    i2: 'መሬት የነካ ቃል አንድ ልብ ያሳጣዎታል። 5 ልብ አለዎት።',
+    i3: 'በየ20 ሰከንዱ ደረጃው ከፍ ይላል፤ ዝናቡ ይፈጥናል።',
+    i4: 'ያለ ስህተት በተከታታይ መተየብ ነጥብዎን እስከ እጥፍ ያሳድጋል። ወርቃማ ቃላት ሦስት እጥፍ ናቸው።',
+  },
+  {
+    score: 'Score',
+    level: 'Level',
+    combo: 'Combo',
+    bestCombo: 'Best combo',
+    caught: 'Words caught',
+    i1: 'Type a falling word; it disappears when you finish it.',
+    i2: 'A word that hits the ground costs a heart. You have 5 hearts.',
+    i3: 'The level goes up every 20 seconds and the rain speeds up.',
+    i4: 'Typing in a row without mistakes doubles your points. Golden words score triple.',
+  },
+);
+
 
 const LIVES = 5;
 const LANES = 6;
@@ -85,12 +112,13 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
 }
 
 function Hud(state: WordGameState) {
+  const T = useText(TEXT);
   const { wpm } = gameStats(state);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-      <HudItem label="ነጥብ" value={state.score} />
-      <HudItem label="ደረጃ" value={state.level} />
-      <HudItem label="ተከታታይ" value={`×${state.combo}`} />
+      <HudItem label={T.score} value={state.score} />
+      <HudItem label={T.level} value={state.level} />
+      <HudItem label={T.combo} value={`×${state.combo}`} />
       <HudItem label="WPM" value={Math.round(wpm)} />
       <Hearts lives={state.lives ?? 0} max={LIVES} />
     </div>
@@ -98,23 +126,24 @@ function Hud(state: WordGameState) {
 }
 
 export function WordRain() {
+  const T = useText(TEXT);
   const details = useCallback(
     (s: WordGameState) => [
-      { label: 'ደረጃ', value: s.level },
-      { label: 'የተያዙ ቃላት', value: s.hits },
-      { label: 'ረጅም ተከታታይ', value: s.bestCombo },
+      { label: T.level, value: s.level },
+      { label: T.caught, value: s.hits },
+      { label: T.bestCombo, value: s.bestCombo },
     ],
-    [],
+    [T],
   );
   return (
     <WordGamePlayer
       gameId="word-rain"
       buildConfig={wordRainConfig}
       instructions={[
-        'የሚወድቀውን ቃል ይተይቡ፤ ሲጨርሱ ቃሉ ይጠፋል።',
-        'መሬት የነካ ቃል አንድ ልብ ያሳጣዎታል። 5 ልብ አለዎት።',
-        'በየ20 ሰከንዱ ደረጃው ከፍ ይላል፤ ዝናቡ ይፈጥናል።',
-        'ያለ ስህተት በተከታታይ መተየብ ነጥብዎን እስከ እጥፍ ያሳድጋል። ወርቃማ ቃላት ሦስት እጥፍ ናቸው።',
+        T.i1,
+        T.i2,
+        T.i3,
+        T.i4,
       ]}
       renderField={(props) => <Field {...props} />}
       renderHud={Hud}

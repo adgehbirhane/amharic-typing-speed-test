@@ -12,6 +12,51 @@ import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { racePassage } from '@/lib/typing/text';
 import { recordPractice } from '@/lib/progress';
 import type { Difficulty, TypingResult } from '@/lib/typing/types';
+import { defineText, useText } from '@/hooks/useText';
+
+const BOT_KEYS: Record<string, 'Abebe' | 'Selam' | 'Kebede'> = { አበበ: 'Abebe', ሰላም: 'Selam', ከበደ: 'Kebede' };
+
+const TEXT = defineText(
+  {
+    loc: 'am',
+    yourBest: 'የእርስዎ ምርጥ',
+    place: 'ደረጃ',
+    placeOf: (p: number, n: number) => `${p}ኛ ከ${n}`,
+    time: 'ጊዜ',
+    sec: (n: number) => `${n}ሰ`,
+    fixed: 'የታረሙ ስህተቶች',
+    tooFast: 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ካለ ያጥፉት።',
+    won: 'አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።',
+    distance: 'ርቀት',
+    i1: 'ከታች ያለውን አንቀጽ ይተይቡ። መኪናዎ የሚሄደው በትክክል ሲተይቡ ብቻ ነው።',
+    i2: 'ስህተት ከሠሩ እስኪያርሙት ድረስ መኪናዎ ይቆማል።',
+    i3: 'ከሦስት ተወዳዳሪዎች ጋር ይወዳደራሉ፤ ምርጥ ውጤትዎም እንደ ጥላ መኪና አብሮ ይሮጣል።',
+    you: 'እርስዎ',
+    Abebe: 'አበበ',
+    Selam: 'ሰላም',
+    Kebede: 'ከበደ',
+  },
+  {
+    loc: 'en',
+    yourBest: 'Your best',
+    place: 'Place',
+    placeOf: (p: number, n: number) => `${p} of ${n}`,
+    time: 'Time',
+    sec: (n: number) => `${n}s`,
+    fixed: 'Corrected',
+    tooFast: 'This result was faster than a person can type, so it was not saved. Turn off autocomplete if it is on.',
+    won: 'You won! Try the next difficulty.',
+    distance: 'Distance',
+    i1: 'Type the passage below. Your car moves only when you type correctly.',
+    i2: 'If you make a mistake, your car stops until you fix it.',
+    i3: 'You race three rivals, and your best result runs along as a ghost car.',
+    you: 'You',
+    Abebe: 'Abebe',
+    Selam: 'Selam',
+    Kebede: 'Kebede',
+  },
+);
+
 
 export interface Racer {
   name: string;
@@ -101,6 +146,7 @@ export function Lane({ name, progress, color, you, ghost, wpm }: { name: string;
 }
 
 export function CarRace() {
+  const T = useText(TEXT);
   const game = gameById('car-race');
   const [settings, setSettings] = useState<GameSettings>({ difficulty: 'easy', language: 'amharic' });
   const [status, setStatus] = useState<PlayStatus>('ready');
@@ -116,11 +162,11 @@ export function CarRace() {
   }, []);
 
   const racers = useMemo<Racer[]>(() => {
-    const bots = BOTS[settings.difficulty];
+    const bots = BOTS[settings.difficulty].map((b) => ({ ...b, name: T[BOT_KEYS[b.name] ?? 'you'] }));
     return ghostWpm && ghostWpm > 0
-      ? [...bots, { name: 'የእርስዎ ምርጥ', wpm: ghostWpm, color: PLAYER_COLOR, ghost: true }]
+      ? [...bots, { name: T.yourBest, wpm: ghostWpm, color: PLAYER_COLOR, ghost: true }]
       : bots;
-  }, [settings.difficulty, ghostWpm]);
+  }, [settings.difficulty, ghostWpm, T]);
 
   const racersRef = useRef(racers);
   racersRef.current = racers;
@@ -146,20 +192,20 @@ export function CarRace() {
         previousBest: saved.previousBest,
         isNewBest: saved.isNewBest,
         details: [
-          { label: 'ደረጃ', value: `${place}ኛ ከ${racersRef.current.length + 1}` },
-          { label: 'ጊዜ', value: `${Math.round(result.elapsedMs / 1000)}ሰ` },
-          { label: 'የታረሙ ስህተቶች', value: result.mistakes },
+          { label: T.place, value: T.placeOf(place, racersRef.current.length + 1) },
+          { label: T.time, value: T.sec(Math.round(result.elapsedMs / 1000)) },
+          { label: T.fixed, value: result.mistakes },
         ],
         tip: !human
-          ? 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ካለ ያጥፉት።'
+          ? T.tooFast
           : place === 1
-            ? { icon: 'trophy', text: 'አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።' }
-            : improvementTip(result.accuracy, result.wpm),
+            ? { icon: 'trophy', text: T.won }
+            : improvementTip(result.accuracy, result.wpm, T.loc as 'am' | 'en'),
         notice,
       });
       setStatus('over');
     },
-    [],
+    [T],
   );
 
   const createText = useCallback(
@@ -232,14 +278,14 @@ export function CarRace() {
       hud={
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <HudItem label="WPM" value={Math.round(session.liveWpm)} />
-          <HudItem label="ጊዜ" value={`${Math.floor(elapsed / 1000)}ሰ`} />
-          <HudItem label="ርቀት" value={`${Math.round(playerProgress * 100)}%`} />
+          <HudItem label={T.time} value={T.sec(Math.floor(elapsed / 1000))} />
+          <HudItem label={T.distance} value={`${Math.round(playerProgress * 100)}%`} />
         </div>
       }
       instructions={[
-        'ከታች ያለውን አንቀጽ ይተይቡ። መኪናዎ የሚሄደው በትክክል ሲተይቡ ብቻ ነው።',
-        'ስህተት ከሠሩ እስኪያርሙት ድረስ መኪናዎ ይቆማል።',
-        'ከሦስት ተወዳዳሪዎች ጋር ይወዳደራሉ፤ ምርጥ ውጤትዎም እንደ ጥላ መኪና አብሮ ይሮጣል።',
+        T.i1,
+        T.i2,
+        T.i3,
       ]}
       summary={summary}
       onStart={begin}
@@ -247,7 +293,7 @@ export function CarRace() {
       onResume={begin}
     >
       <div className="space-y-2 rounded-2xl border border-sub-alt p-3 sm:p-4" data-testid="race-track">
-        <Lane name="እርስዎ" progress={playerProgress} color={PLAYER_COLOR} you />
+        <Lane name={T.you} progress={playerProgress} color={PLAYER_COLOR} you />
         {racers.map((r, i) => (
           <Lane
             key={r.name + r.wpm}

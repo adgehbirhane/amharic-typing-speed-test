@@ -8,6 +8,8 @@ export interface GameInfo {
   description: string;
   /** What the game trains, shown on its card. */
   skill: string;
+  englishDescription: string;
+  englishSkill: string;
   /** Icon from the animated icon set. */
   icon: IconName;
 }
@@ -19,6 +21,8 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Car Race',
     description: 'አንቀጹን ይተይቡ፤ መኪናዎ በትክክል በሚተይቡት መጠን ይፈጥናል። ከሦስት ተወዳዳሪዎች እና ከራስዎ ምርጥ ውጤት ጋር ይወዳደሩ።',
     skill: 'ረጅም ጽሑፍ በቋሚ ፍጥነት መተየብ',
+    englishDescription: 'Type the passage; your car speeds up as you type correctly. Race three rivals and your own best.',
+    englishSkill: 'Typing long text at a steady speed',
     icon: 'car',
   },
   {
@@ -27,6 +31,8 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Word Rain',
     description: 'ቃላት ከላይ ይዘንባሉ። መሬት ከመንካታቸው በፊት ይተይቧቸው። ዝናቡ ቀስ በቀስ ይበረታል።',
     skill: 'ቃላትን በፍጥነት ማወቅ እና መተየብ',
+    englishDescription: 'Words fall from the sky. Type them before they hit the ground. The rain gets heavier as you go.',
+    englishSkill: 'Reading and typing words quickly',
     icon: 'rain',
   },
   {
@@ -35,6 +41,8 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Balloon Pop',
     description: 'በ60 ሰከንድ ውስጥ በተቻለ መጠን ብዙ ፊኛዎችን ያፈንዱ። ወርቃማ ፊኛዎች ሦስት እጥፍ ነጥብ አላቸው።',
     skill: 'በጊዜ ገደብ ውስጥ ትክክለኛነት',
+    englishDescription: 'Pop as many balloons as you can in 60 seconds. Golden balloons score three times as much.',
+    englishSkill: 'Accuracy against the clock',
     icon: 'balloon',
   },
   {
@@ -43,6 +51,8 @@ export const GAMES: GameInfo[] = [
     englishTitle: 'Typing Defense',
     description: 'ቃላት ወደ ምሽግዎ ይጓዛሉ። እያንዳንዱን ቃል በመተየብ ያስቁሙ። ማዕበሎቹ እየበዙ እና እየፈጠኑ ይመጣሉ።',
     skill: 'ጫና ውስጥ ሆኖ ረጋ ብሎ መተየብ',
+    englishDescription: 'Words march toward your fort. Stop each one by typing it. The waves grow bigger and faster.',
+    englishSkill: 'Staying calm while typing under pressure',
     icon: 'castle',
   },
 ];
@@ -51,4 +61,11 @@ export function gameById(id: GameId): GameInfo {
   const game = GAMES.find((g) => g.id === id);
   if (!game) throw new Error(`Unknown game ${id}`);
   return game;
+}
+
+/** A game's name, description and skill in the interface language. */
+export function gameText(game: GameInfo, locale: 'am' | 'en'): { title: string; description: string; skill: string } {
+  return locale === 'en'
+    ? { title: game.englishTitle, description: game.englishDescription, skill: game.englishSkill }
+    : { title: game.title, description: game.description, skill: game.skill };
 }

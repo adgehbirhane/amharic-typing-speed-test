@@ -4,14 +4,56 @@ import React, { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Pause, Play } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
-import { DIFFICULTY_LABELS, LANGUAGE_LABELS } from '@/lib/typing/labels';
-import type { GameInfo } from '@/lib/games/registry';
+import { difficultyLabel, LANGUAGE_LABELS } from '@/lib/typing/labels';
+import { gameText, type GameInfo } from '@/lib/games/registry';
 import type { GameSettings } from '@/lib/storage';
 import type { Difficulty, Language } from '@/lib/typing/types';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { Icon } from '@/components/icons/Icon';
 import { NoticeText, type Notice } from '@/components/ui/NoticeText';
 import { cardChips, ShareImageButton, SITE_HOST } from '@/components/share/ShareImageButton';
+import { defineText, useText } from '@/hooks/useText';
+import type { Locale } from '@/lib/i18n/messages';
+
+const TEXT = defineText(
+  {
+    loc: 'am',
+    allGames: 'ሁሉም ጨዋታዎች',
+    quit: 'ተወው',
+    start: 'ጀምር',
+    go: 'ጀምር!',
+    paused: 'ቆሟል',
+    resume: 'ቀጥል',
+    newBest: 'አዲስ ምርጥ ውጤት',
+    previous: (n: number) => ` (የበፊቱ ${n})`,
+    over: 'ጨዋታው አልቋል',
+    score: 'ነጥብ',
+    wpm: 'ቃላት በደቂቃ',
+    accuracy: 'ትክክለኛነት',
+    best: 'ምርጥ:',
+    again: 'እንደገና ተጫወት',
+    other: 'ሌላ ጨዋታ',
+  },
+  {
+    loc: 'en',
+    allGames: 'All games',
+    quit: 'Quit',
+    start: 'Start',
+    go: 'Go!',
+    paused: 'Paused',
+    resume: 'Resume',
+    newBest: 'New best score',
+    previous: (n: number) => ` (was ${n})`,
+    over: 'Game over',
+    score: 'Score',
+    wpm: 'WPM',
+    accuracy: 'Accuracy',
+    best: 'Best:',
+    again: 'Play again',
+    other: 'Other games',
+  },
+);
+
 
 export interface GameSummary {
   score: number;
@@ -65,6 +107,7 @@ export function GameShell({
   children,
   input,
 }: GameShellProps) {
+  const T = useText(TEXT);
   // Escape pauses and resumes; Enter starts from the start and end screens.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -90,15 +133,15 @@ export function GameShell({
     <div className="page page-gutter">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/games" className="config-button flex items-center p-2" aria-label="All games" title="ሁሉም ጨዋታዎች">
+          <Link href="/games" className="config-button flex items-center p-2" aria-label="All games" title={T.allGames}>
             <ArrowLeft size={18} />
           </Link>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-main/12 text-main" aria-hidden="true">
             <Icon name={game.icon} size={22} motion="enter" strokeWidth={1.75} />
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold leading-tight text-text sm:text-2xl">{game.title}</h1>
-            <p className="text-xs text-sub">{game.englishTitle}</p>
+            <h1 className="truncate text-xl font-semibold leading-tight text-text sm:text-2xl">{gameText(game, T.loc as Locale).title}</h1>
+            {T.loc === 'am' && <p className="text-xs text-sub">{game.englishTitle}</p>}
           </div>
         </div>
         {idle ? (
@@ -108,7 +151,7 @@ export function GameShell({
               options={DIFFICULTIES}
               value={settings.difficulty}
               onChange={(difficulty) => onSettingsChange({ ...settings, difficulty })}
-              format={(d) => DIFFICULTY_LABELS[d]}
+              format={(d) => difficultyLabel(T.loc as Locale, d)}
             />
             <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
             <OptionGroup
@@ -121,7 +164,7 @@ export function GameShell({
           </div>
         ) : !canPause ? (
           <button type="button" onClick={onPause} className="config-button flex items-center gap-1">
-            ተወው <span className="text-xs">Esc</span>
+            {T.quit} <span className="text-xs">Esc</span>
           </button>
         ) : (
           <button
@@ -145,31 +188,31 @@ export function GameShell({
           <div className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-bg/80 p-4 backdrop-blur-sm">
             {status === 'ready' && (
               <div className="max-w-md text-center" data-testid="game-ready">
-                <p className="text-text">{game.description}</p>
+                <p className="text-text">{gameText(game, T.loc as Locale).description}</p>
                 <ul className="mt-4 space-y-1 text-left text-sm text-sub">
                   {instructions.map((line) => (
                     <li key={line}>• {line}</li>
                   ))}
                 </ul>
                 <button type="button" onClick={onStart} className="btn-primary mt-6">
-                  ጀምር <kbd className="kbd">Enter</kbd>
+                  {T.start} <kbd className="kbd">Enter</kbd>
                 </button>
               </div>
             )}
             {status === 'countdown' && (
               <div className="text-7xl font-bold text-main tabular-nums" aria-live="assertive">
-                {countdown > 0 ? countdown : 'ጀምር!'}
+                {countdown > 0 ? countdown : T.go}
               </div>
             )}
             {status === 'paused' && (
               <div className="text-center">
-                <p className="text-2xl font-semibold text-main">ቆሟል</p>
+                <p className="text-2xl font-semibold text-main">{T.paused}</p>
                 <button type="button" onClick={onResume} className="btn-primary mt-4">
-                  ቀጥል <kbd className="kbd">Esc</kbd>
+                  {T.resume} <kbd className="kbd">Esc</kbd>
                 </button>
               </div>
             )}
-            {status === 'over' && summary && <GameOver summary={summary} onStart={onStart} title={game.title} />}
+            {status === 'over' && summary && <GameOver summary={summary} onStart={onStart} title={gameText(game, T.loc as Locale).title} />}
           </div>
         )}
       </div>
@@ -180,17 +223,18 @@ export function GameShell({
 }
 
 function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: () => void; title: string }) {
+  const T = useText(TEXT);
   const { score, wpm, isNewBest } = summary;
   const getCardData = useCallback(
     () => ({
       headline: title,
-      highlight: isNewBest ? 'አዲስ ምርጥ ውጤት' : undefined,
-      main: { value: String(score), label: 'ነጥብ' },
-      second: { value: String(Math.round(wpm)), label: 'ቃላት በደቂቃ' },
+      highlight: isNewBest ? T.newBest : undefined,
+      main: { value: String(score), label: T.score },
+      second: { value: String(Math.round(wpm)), label: T.wpm },
       chips: cardChips(),
       url: SITE_HOST,
     }),
-    [title, score, wpm, isNewBest],
+    [title, score, wpm, isNewBest, T],
   );
   return (
     <div className="w-full max-w-lg text-center" data-testid="game-over" aria-live="polite">
@@ -198,24 +242,24 @@ function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: 
         <p className="text-lg font-semibold text-main">
           <span className="inline-flex items-center gap-2">
             <Icon name="party" size={24} motion="enter" />
-            አዲስ ምርጥ ውጤት!{summary.previousBest !== null && ` (የበፊቱ ${summary.previousBest})`}
+            {T.newBest}!{summary.previousBest !== null && T.previous(summary.previousBest)}
           </span>
         </p>
       ) : (
-        <p className="text-lg font-semibold text-main">ጨዋታው አልቋል</p>
+        <p className="text-lg font-semibold text-main">{T.over}</p>
       )}
       <div className="mt-4 grid grid-cols-3 gap-3">
         <div>
           <div className="text-4xl font-bold tabular-nums text-main">{summary.score}</div>
-          <div className="text-xs text-sub">ነጥብ</div>
+          <div className="text-xs text-sub">{T.score}</div>
         </div>
         <div>
           <div className="text-4xl font-bold tabular-nums text-main">{Math.round(summary.wpm)}</div>
-          <div className="text-xs text-sub">ቃላት በደቂቃ</div>
+          <div className="text-xs text-sub">{T.wpm}</div>
         </div>
         <div>
           <div className="text-4xl font-bold tabular-nums text-main">{Math.round(summary.accuracy)}%</div>
-          <div className="text-xs text-sub">ትክክለኛነት</div>
+          <div className="text-xs text-sub">{T.accuracy}</div>
         </div>
       </div>
       <dl className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
@@ -227,7 +271,7 @@ function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: 
         ))}
         {!summary.isNewBest && summary.previousBest !== null && (
           <div className="flex gap-1">
-            <dt className="text-sub">ምርጥ:</dt>
+            <dt className="text-sub">{T.best}</dt>
             <dd className="font-medium text-text">{summary.previousBest}</dd>
           </div>
         )}
@@ -244,10 +288,10 @@ function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: 
       )}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button type="button" onClick={onStart} className="btn-primary">
-          እንደገና ተጫወት <kbd className="kbd">Enter</kbd>
+          {T.again} <kbd className="kbd">Enter</kbd>
         </button>
         <Link href="/games" className="btn-secondary">
-          ሌላ ጨዋታ
+          {T.other}
         </Link>
         {summary.score > 0 && <ShareImageButton getData={getCardData} fileName="typeamharic-game.png" />}
       </div>
@@ -256,9 +300,10 @@ function GameOver({ summary, onStart, title }: { summary: GameSummary; onStart: 
 }
 
 /** A tip based on how the game went, aimed at real improvement. */
-export function improvementTip(accuracy: number, wpm: number): string {
-  if (accuracy < 85) return 'ምክር: ቀስ ብለው በትክክል ይተይቡ። ስህተት ጥምርታዎን (combo) ያቋርጣል።';
-  if (wpm < 15) return 'ምክር: ጣቶችዎን በቤት ቁልፎች ላይ ያኑሩ እና ቁልፍ ሰሌዳውን ሳያዩ ይሞክሩ።';
-  if (wpm < 30) return 'ምክር: ቃሉን ሙሉ በሙሉ አንብበው ከዚያ በአንድ ጊዜ ይተይቡት።';
-  return 'ምክር: በጣም ጥሩ! ከፍ ያለ የክብደት ደረጃ ይሞክሩ።';
+export function improvementTip(accuracy: number, wpm: number, locale: Locale = 'am'): string {
+  const en = locale === 'en';
+  if (accuracy < 85) return en ? 'Tip: slow down and type accurately. A mistake breaks your combo.' : 'ምክር: ቀስ ብለው በትክክል ይተይቡ። ስህተት ጥምርታዎን (combo) ያቋርጣል።';
+  if (wpm < 15) return en ? 'Tip: rest your fingers on the home keys and try not to look at the keyboard.' : 'ምክር: ጣቶችዎን በቤት ቁልፎች ላይ ያኑሩ እና ቁልፍ ሰሌዳውን ሳያዩ ይሞክሩ።';
+  if (wpm < 30) return en ? 'Tip: read the whole word first, then type it in one go.' : 'ምክር: ቃሉን ሙሉ በሙሉ አንብበው ከዚያ በአንድ ጊዜ ይተይቡት።';
+  return en ? 'Tip: great work! Try a harder level.' : 'ምክር: በጣም ጥሩ! ከፍ ያለ የክብደት ደረጃ ይሞክሩ።';
 }

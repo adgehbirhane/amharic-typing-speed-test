@@ -6,6 +6,41 @@ import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } fr
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
 import { Icon } from '@/components/icons/Icon';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    score: 'ነጥብ',
+    level: 'ደረጃ',
+    combo: 'ተከታታይ',
+    bestCombo: 'ረጅም ተከታታይ',
+    held: (n: number) => `ማዕበል ${n} ተመከተ! ቀጣዩ ማዕበል እየመጣ ነው…`,
+    wave: 'ማዕበል',
+    fort: 'ምሽግ',
+    reached: 'የደረሱበት ማዕበል',
+    stopped: 'የቆሙ ቃላት',
+    i1: 'ቃላት ከቀኝ ወደ ምሽግዎ ይጓዛሉ። ቃሉን በመተየብ ያስቁሙት።',
+    i2: (n: number) => `ምሽጉ ${n} ጥንካሬ አለው። ምሽጉ የደረሰ ቃል 1 ይቀንሳል፤ ጋሻ ያላቸው ቃላት 2 ይቀንሳሉ።`,
+    i3: 'እያንዳንዱ ማዕበል ከበፊቱ የበለጠ እና ፈጣን ነው።',
+    i4: 'ጋሻ ያላቸው ቃላት ሦስት እጥፍ ነጥብ ይሰጣሉ።',
+  },
+  {
+    score: 'Score',
+    level: 'Level',
+    combo: 'Combo',
+    bestCombo: 'Best combo',
+    held: (n: number) => `Wave ${n} held off! The next wave is coming…`,
+    wave: 'Wave',
+    fort: 'Fort',
+    reached: 'Wave reached',
+    stopped: 'Words stopped',
+    i1: 'Words march from the right toward your fort. Stop each one by typing it.',
+    i2: (n: number) => `The fort has ${n} strength. A word that reaches it takes 1; shielded words take 2.`,
+    i3: 'Each wave is bigger and faster than the last.',
+    i4: 'Shielded words score triple.',
+  },
+);
+
 
 const LANES = 5;
 export const CASTLE_HP = 10;
@@ -30,6 +65,7 @@ export function defenseConfig({ difficulty, language }: GameSettings): WordGameC
 }
 
 function Field({ state, effects, typed, focusId }: FieldProps) {
+  const T = useText(TEXT);
   const hp = state.lives ?? CASTLE_HP;
   return (
     <div
@@ -100,7 +136,7 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
       {state.waveBreak > 0 && (
         <div className="absolute inset-0 flex items-center justify-center">
           <p className="rounded-xl bg-bg/80 px-4 py-2 text-xl font-semibold text-main">
-            ማዕበል {state.level} ተመከተ! ቀጣዩ ማዕበል እየመጣ ነው…
+            {T.held(state.level)}
           </p>
         </div>
       )}
@@ -109,36 +145,38 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
 }
 
 function Hud(state: WordGameState) {
+  const T = useText(TEXT);
   const { wpm } = gameStats(state);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-      <HudItem label="ማዕበል" value={state.level} />
-      <HudItem label="ነጥብ" value={state.score} />
-      <HudItem label="ምሽግ" value={`${state.lives ?? CASTLE_HP}/${CASTLE_HP}`} />
-      <HudItem label="ተከታታይ" value={`×${state.combo}`} />
+      <HudItem label={T.wave} value={state.level} />
+      <HudItem label={T.score} value={state.score} />
+      <HudItem label={T.fort} value={`${state.lives ?? CASTLE_HP}/${CASTLE_HP}`} />
+      <HudItem label={T.combo} value={`×${state.combo}`} />
       <HudItem label="WPM" value={Math.round(wpm)} />
     </div>
   );
 }
 
 export function TypingDefense() {
+  const T = useText(TEXT);
   const details = useCallback(
     (s: WordGameState) => [
-      { label: 'የደረሱበት ማዕበል', value: s.level },
-      { label: 'የቆሙ ቃላት', value: s.hits },
-      { label: 'ረጅም ተከታታይ', value: s.bestCombo },
+      { label: T.reached, value: s.level },
+      { label: T.stopped, value: s.hits },
+      { label: T.bestCombo, value: s.bestCombo },
     ],
-    [],
+    [T],
   );
   return (
     <WordGamePlayer
       gameId="typing-defense"
       buildConfig={defenseConfig}
       instructions={[
-        'ቃላት ከቀኝ ወደ ምሽግዎ ይጓዛሉ። ቃሉን በመተየብ ያስቁሙት።',
-        `ምሽጉ ${CASTLE_HP} ጥንካሬ አለው። ምሽጉ የደረሰ ቃል 1 ይቀንሳል፤ ጋሻ ያላቸው ቃላት 2 ይቀንሳሉ።`,
-        'እያንዳንዱ ማዕበል ከበፊቱ የበለጠ እና ፈጣን ነው።',
-        'ጋሻ ያላቸው ቃላት ሦስት እጥፍ ነጥብ ይሰጣሉ።',
+        T.i1,
+        T.i2(CASTLE_HP),
+        T.i3,
+        T.i4,
       ]}
       renderField={(props) => <Field {...props} />}
       renderHud={Hud}
