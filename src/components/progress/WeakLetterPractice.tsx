@@ -10,6 +10,7 @@ import { LANGUAGE_LABELS } from '@/lib/typing/labels';
 import { practiceText } from '@/lib/typing/practice';
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { Language, TypingResult } from '@/lib/typing/types';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 const LANGUAGES: Language[] = ['amharic', 'english'];
 
@@ -46,17 +47,18 @@ export function WeakLetterPractice() {
   if (weak === null) return null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-semibold text-main">የደካማ ፊደላት ልምምድ</h1>
-        <p className="mt-2 text-sm text-sub">ብዙ ጊዜ የሚሳሳቱባቸውን ፊደላት የያዙ ቃላት። ከእያንዳንዱ ዙር በኋላ ዝርዝሩ ይዘምናል።</p>
-        <div className="mt-4 flex justify-center">
-          <OptionGroup label="Language" options={LANGUAGES} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} />
-        </div>
+    <div className="page page-gutter">
+      <PageHeader
+        icon="target"
+        title="የደካማ ፊደላት ልምምድ"
+        subtitle="ብዙ ጊዜ የሚሳሳቱባቸውን ፊደላት የያዙ ቃላት። ከእያንዳንዱ ዙር በኋላ ዝርዝሩ ይዘምናል።"
+        actions={<div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Language" options={LANGUAGES} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} /></div>}
+      />
+      <div className="mb-6">
       </div>
 
       {weak.length === 0 ? (
-        <div className="mx-auto max-w-lg rounded-xl bg-sub-alt/40 p-6 text-center">
+        <div className="mx-auto max-w-lg panel text-center">
           <p className="text-text">ደካማ ፊደላትዎን ለማወቅ ገና በቂ መረጃ የለም። ጥቂት ፈተናዎችን ይውሰዱ፤ ከዚያ እዚህ ይመለሱ።</p>
           <p className="mt-2 text-sm text-sub">እስከዚያው ድረስ የተለመዱ ቃላትን መለማመድ ይችላሉ።</p>
           <Link href="/" className="btn-primary mt-4">

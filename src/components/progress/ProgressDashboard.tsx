@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { GAMES } from '@/lib/games/registry';
@@ -27,6 +27,17 @@ import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icon } from '@/components/icons/Icon';
 import { AchievementsSection } from '@/components/achievements/AchievementsSection';
 import { InstallAppCard, ReminderCard } from '@/components/app/AppCards';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Tabs } from '@/components/ui/Tabs';
+import { KeyHeatmap } from './KeyHeatmap';
+
+type ProgressTab = 'overview' | 'letters' | 'records' | 'badges';
+const PROGRESS_TABS: { id: ProgressTab; label: string }[] = [
+  { id: 'overview', label: 'አጠቃላይ' },
+  { id: 'letters', label: 'የፊደል ካርታ' },
+  { id: 'records', label: 'ክብረ ወሰኖችና ታሪክ' },
+  { id: 'badges', label: 'ደረጃና ባጆች' },
+];
 
 export function describeTest(entry: HistoryEntry): string {
   const parts: string[] = [];
@@ -51,7 +62,7 @@ function formatDuration(seconds: number): string {
 
 function Card({ title, children, className = '' }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl bg-sub-alt/40 p-4 sm:p-5 ${className}`}>
+    <section className={`panel ${className}`}>
       {title && <h2 className="mb-3 font-semibold text-main">{title}</h2>}
       {children}
     </section>
@@ -60,7 +71,7 @@ function Card({ title, children, className = '' }: { title?: string; children: R
 
 function Big({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-sub-alt/40 p-4 text-center">
+    <div className="panel text-center">
       <div className="text-3xl font-semibold tabular-nums text-main">{value}</div>
       <div className="mt-1 text-xs text-sub sm:text-sm">{label}</div>
       {sub && <div className="mt-1 text-xs text-sub">{sub}</div>}
@@ -196,6 +207,24 @@ export function ProgressDashboard() {
   const amharicStats = useStoredValue(() => getCharStats('amharic'), {} as CharStats);
   const englishStats = useStoredValue(() => getCharStats('english'), {} as CharStats);
   const [letterLanguage, setLetterLanguage] = useState<Language>('amharic');
+  const [tab, setTab] = useState<ProgressTab>('overview');
+
+  // Links such as /progress#achievements open the matching tab.
+  useEffect(() => {
+    const fromHash = () => {
+      const hash = window.location.hash.slice(1);
+      if (hash === 'achievements' || hash === 'badges') setTab('badges');
+      else if (hash === 'records') setTab('records');
+      else if (hash === 'letters') setTab('letters');
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
+  const chooseTab = (next: ProgressTab) => {
+    setTab(next);
+    window.history.replaceState(null, '', next === 'overview' ? window.location.pathname : `#${next === 'badges' ? 'achievements' : next}`);
+  };
 
   const summary = useMemo(() => {
     const totalSeconds = Object.values(activity).reduce((a, b) => a + b, 0);
@@ -221,11 +250,8 @@ export function ProgressDashboard() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-8">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold text-main">የእርስዎ እድገት</h1>
-        <p className="mt-2 text-sm text-sub">ሁሉም ውጤቶች የሚቀመጡት በዚህ መሣሪያ ላይ ብቻ ነው።</p>
-      </div>
+    <div className="page page-gutter space-y-6">
+      <PageHeader icon="trend" title="የእርስዎ እድገት" subtitle="ሁሉም ውጤቶች የሚቀመጡት በዚህ መሣሪያ ላይ ብቻ ነው።" />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Big
@@ -253,11 +279,14 @@ export function ProgressDashboard() {
         <Big label="የተጠናቀቁ ፈተናዎች" value={history.length} sub={`በአጠቃላይ ${formatDuration(summary.totalSeconds)}`} />
       </div>
 
-      <AchievementsSection />
 
-      <InstallAppCard />
       <ReminderCard />
 
+
+      <Tabs tabs={PROGRESS_TABS} value={tab} onChange={chooseTab} label="Progress" />
+
+      {tab === 'overview' && (
+        <div className="space-y-6" role="tabpanel">
       <Card title="የዛሬ ግብ">
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-48 flex-1">
@@ -279,8 +308,8 @@ export function ProgressDashboard() {
           </div>
         </div>
       </Card>
-
-      {!hasAnything ? (
+      <InstallAppCard />
+          {!hasAnything ? (
         <Card>
           <div className="py-6 text-center">
             <p className="text-text">ገና ምንም ውጤት የለም። የመጀመሪያ ፈተናዎን ይውሰዱ፤ እድገትዎ እዚህ ይታያል።</p>
@@ -294,8 +323,8 @@ export function ProgressDashboard() {
             </div>
           </div>
         </Card>
-      ) : (
-        <>
+          ) : (
+            <>
           <Card title="ፍጥነትና ትክክለኛነት በጊዜ ሂደት">
             <TrendChart history={history} />
           </Card>
@@ -318,6 +347,35 @@ export function ProgressDashboard() {
             </Card>
           </div>
 
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'letters' && (
+        <div role="tabpanel">
+          <KeyHeatmap amharic={amharicStats} english={englishStats} />
+        </div>
+      )}
+
+      {tab === 'records' && (
+        <div className="space-y-6" role="tabpanel">
+          {!hasAnything ? (
+        <Card>
+          <div className="py-6 text-center">
+            <p className="text-text">ገና ምንም ውጤት የለም። የመጀመሪያ ፈተናዎን ይውሰዱ፤ እድገትዎ እዚህ ይታያል።</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Link href="/" className="btn-primary">
+                ፈተና ውሰድ
+              </Link>
+              <Link href="/daily" className="btn-secondary">
+                ዕለታዊ ፈተና
+              </Link>
+            </div>
+          </div>
+        </Card>
+          ) : (
+            <>
           <div className="grid gap-6 md:grid-cols-2">
             <Card title="የግል ክብረ ወሰኖች">
               <ul className="divide-y divide-sub-alt text-sm">
@@ -392,7 +450,15 @@ export function ProgressDashboard() {
               ታሪክ አጽዳ
             </button>
           </div>
-        </>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'badges' && (
+        <div role="tabpanel">
+      <AchievementsSection />
+        </div>
       )}
     </div>
   );

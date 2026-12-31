@@ -8,12 +8,19 @@ import type { TestSettings, TypingResult } from '@/lib/typing/types';
 import { Icon } from '@/components/icons/Icon';
 import { NoticeText, type Notice } from '@/components/ui/NoticeText';
 import { cardChips, ShareImageButton, SITE_HOST } from '@/components/share/ShareImageButton';
+import { TOPICS, topicApplies } from '@/lib/topics/texts';
 
 export function settingsLabel(settings: TestSettings): string {
   return [
     MODE_LABELS[settings.mode],
     settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
-    settings.mode !== 'zen' ? DIFFICULTY_LABELS[settings.difficulty] : null,
+    topicApplies(settings.language, settings.mode) && settings.topic && settings.topic !== 'general'
+      ? TOPICS.find((t) => t.id === settings.topic)?.label
+      : settings.mode !== 'zen'
+        ? DIFFICULTY_LABELS[settings.difficulty]
+        : null,
+    settings.mode === 'words' && settings.punctuation ? 'ሥርዓተ ነጥብ' : null,
+    settings.mode === 'words' && settings.numbers ? 'ቁጥሮች' : null,
     LANGUAGE_LABELS[settings.language],
   ]
     .filter(Boolean)
@@ -28,6 +35,8 @@ interface TestResultsProps {
   notice?: Notice | string | null;
   /** Extra buttons, such as Share. */
   actions?: React.ReactNode;
+  /** A line under the test type, such as today's rank on the shared board. */
+  footer?: React.ReactNode;
   /** Best WPM for this kind of test before this one, if any. */
   previousBest: number | null;
   /** True when the text came in faster than a person can type, so nothing was saved. */
@@ -38,10 +47,18 @@ interface TestResultsProps {
 }
 
 function Stat({ label, value, hint, big = false }: { label: string; value: React.ReactNode; hint?: string; big?: boolean }) {
+  if (big) {
+    return (
+      <div className="flex flex-col gap-1.5" title={hint}>
+        <div className="text-sm text-sub">{label}</div>
+        <div className="text-5xl font-semibold leading-none text-main tabular-nums sm:text-6xl">{value}</div>
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-col items-center gap-1 text-center" title={hint}>
-      <div className={`${big ? 'text-5xl sm:text-6xl' : 'text-2xl'} font-semibold leading-none text-main tabular-nums`}>{value}</div>
-      <div className="text-xs text-sub sm:text-sm">{label}</div>
+    <div className="flex flex-col gap-1 rounded-xl bg-sub-alt/45 px-3 py-2.5" title={hint}>
+      <div className="text-xs text-sub">{label}</div>
+      <div className="text-xl font-semibold leading-none text-text tabular-nums">{value}</div>
     </div>
   );
 }
@@ -55,7 +72,7 @@ export function performanceMessage(wpm: number, accuracy: number): string {
   return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
 }
 
-export function TestResults({ result, kindLabel, notice, actions, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
+export function TestResults({ result, kindLabel, notice, actions, footer, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
   const isNewBest = !rejected && previousBest !== null && wpm > previousBest;
   const accuracyText = `${Math.round(result.accuracy)}%`;
@@ -121,7 +138,7 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-3 gap-4 sm:grid-cols-6">
+      <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="ጥሬ ፍጥነት" value={Math.round(result.rawWpm)} hint="Raw WPM: everything typed, mistakes included" />
         <Stat label="ፊደል በደቂቃ" value={Math.round(result.cpm)} hint="Correct characters per minute" />
         <Stat label="ወጥነት" value={`${Math.round(result.consistency)}%`} hint="Consistency: how steady your speed was" />
@@ -130,11 +147,12 @@ export function TestResults({ result, kindLabel, notice, actions, previousBest, 
         <Stat label="ጊዜ" value={`${seconds}ሰ`} />
       </div>
 
-      <p className="mt-6 text-center text-sm text-sub">
-        {testKind}
-        {!isFirst && !isNewBest && previousBest !== null && <> · ምርጥ: {previousBest}</>}
+      <p className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-sub">
+        <span className="rounded-full bg-sub-alt/60 px-3 py-1 text-text">{testKind}</span>
+        {!isFirst && !isNewBest && previousBest !== null && <span>ምርጥ: {previousBest}</span>}
       </p>
       {!rejected && <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>}
+      {!rejected && footer}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {onNext ? (

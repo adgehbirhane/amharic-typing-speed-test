@@ -16,6 +16,10 @@ export interface TestSettings {
   language: Language;
   /** Topic of the passage for Amharic timed and quote tests. */
   topic?: import('@/lib/topics/texts').TopicId;
+  /** Words mode: add sentence marks. */
+  punctuation?: boolean;
+  /** Words mode: mix in numbers. */
+  numbers?: boolean;
 }
 
 /** One per-second sample, used for the results chart and consistency. */

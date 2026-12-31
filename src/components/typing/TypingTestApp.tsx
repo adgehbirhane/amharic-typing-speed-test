@@ -23,6 +23,8 @@ import {
 } from '@/lib/typing/types';
 import type { Notice } from '@/components/ui/NoticeText';
 import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
+import { RankLine } from '@/components/leaderboard/RankLine';
+import { rankedScore } from '@/lib/speedLeaderboard';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -31,6 +33,8 @@ export const DEFAULT_SETTINGS: TestSettings = {
   difficulty: 'medium',
   language: 'amharic',
   topic: 'general',
+  punctuation: false,
+  numbers: false,
 };
 
 /** Accept saved settings only when every value is still a valid option. */
@@ -43,6 +47,8 @@ function sanitizeSettings(saved: Partial<TestSettings>): TestSettings {
     difficulty: ['easy', 'medium', 'hard'].includes(s.difficulty) ? s.difficulty : DEFAULT_SETTINGS.difficulty,
     language: ['amharic', 'english'].includes(s.language) ? s.language : DEFAULT_SETTINGS.language,
     topic: isTopicId(s.topic) ? s.topic : 'general',
+    punctuation: s.punctuation === true,
+    numbers: s.numbers === true,
   };
 }
 
@@ -75,8 +81,11 @@ export function TypingTestApp() {
     () =>
       topic
         ? topicText(topic, settings.mode === 'time' ? 3 : 1)
-        : generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount),
-    [topic, settings.mode, settings.language, settings.difficulty, settings.wordCount],
+        : generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount, Math.random, {
+            punctuation: settings.punctuation,
+            numbers: settings.numbers,
+          }),
+    [topic, settings.mode, settings.language, settings.difficulty, settings.wordCount, settings.punctuation, settings.numbers],
   );
   const extendText = useCallback(
     (last: string) => (topic ? topicText(topic, 2, Math.random, last) : continuationText(settings.language, settings.difficulty, last)),
@@ -194,7 +203,7 @@ export function TypingTestApp() {
   const running = status === 'running';
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col px-4 pb-10 pt-4 sm:px-8 sm:pt-8">
+    <div className="page page-gutter flex flex-col">
       <div className={`transition-opacity duration-200 ${running ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
         {status !== 'finished' && (
           <>
@@ -255,9 +264,6 @@ export function TypingTestApp() {
               )}
               <p className="text-center text-xs text-sub">
                 <kbd className="kbd">Tab</kbd> ወይም <kbd className="kbd">Esc</kbd> አዲስ ፈተና
-                {settings.language === 'amharic' && (
-                  <span className="mt-1 block">የአማርኛ ቁልፍ ሰሌዳ (Amharic keyboard) ያብሩ</span>
-                )}
               </p>
             </div>
           </motion.div>
@@ -271,6 +277,7 @@ export function TypingTestApp() {
               rejected={rejected}
               onRetry={restartSame}
               onNext={restartNew}
+              footer={<RankLine score={rejected ? null : rankedScore(settings, session.result)} />}
             />
           </motion.div>
         ) : null}

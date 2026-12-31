@@ -21,10 +21,18 @@ describe('per-letter stats', () => {
   it('counts attempts and mistakes per letter, skipping spaces and punctuation', () => {
     recordCharStats('amharic', 'ሰላም ነው።', 'ሰላም ነው።', new Set([1]));
     const stats = getCharStats('amharic');
-    expect(stats['ላ']).toEqual({ attempts: 1, mistakes: 1 });
-    expect(stats['ሰ']).toEqual({ attempts: 1, mistakes: 0 });
+    expect(stats['ላ']).toMatchObject({ attempts: 1, mistakes: 1 });
+    expect(stats['ሰ']).toMatchObject({ attempts: 1, mistakes: 0 });
     expect(stats[' ']).toBeUndefined();
     expect(stats['።']).toBeUndefined();
+  });
+
+  it('adds up letter times and leaves long pauses out', () => {
+    recordCharStats('amharic', 'ሰላም', 'ሰላም', new Set(), new Map([[1, 400], [2, 9000]]));
+    recordCharStats('amharic', 'ሰላም', 'ሰላም', new Set(), new Map([[1, 200]]));
+    const stats = getCharStats('amharic');
+    expect(stats['ላ']).toMatchObject({ attempts: 2, timed: 2, totalMs: 600 });
+    expect(stats['ም']).toMatchObject({ attempts: 2, timed: 0, totalMs: 0 });
   });
 
   it('ranks the weakest letters, ignoring letters seen only a few times', () => {

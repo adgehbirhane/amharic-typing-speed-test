@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 export const metadata: Metadata = {
   title: 'ስለ ፈተናው',
@@ -8,8 +9,8 @@ export const metadata: Metadata = {
 
 function Card({ id, title, subtitle, children }: { id?: string; title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-8 rounded-xl bg-sub-alt/40 p-6">
-      <h2 className="text-lg font-semibold text-main">{title}</h2>
+    <section id={id} className="panel scroll-mt-8">
+      <h2 className="text-lg font-semibold text-text">{title}</h2>
       {subtitle && <p className="text-sm text-sub">{subtitle}</p>}
       <div className="mt-3 space-y-3 leading-relaxed text-text">{children}</div>
     </section>
@@ -18,11 +19,8 @@ function Card({ id, title, subtitle, children }: { id?: string; title: string; s
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-8">
-      <div className="mb-4 text-center">
-        <h1 className="text-2xl font-semibold text-main">የአማርኛ መተየብ ፍጥነት ፈተና</h1>
-        <p className="text-sub">Amharic Typing Speed Test</p>
-      </div>
+    <div className="page page-gutter page-narrow space-y-6">
+      <PageHeader icon="keyboard" title="የአማርኛ መተየብ ፍጥነት ፈተና" subtitle="Amharic Typing Speed Test" />
 
       <Card title="ስለ ፈተናው" subtitle="About">
         <p>

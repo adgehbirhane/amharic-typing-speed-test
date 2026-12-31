@@ -51,7 +51,7 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
   if (!board.available || name === null) return null;
 
   return (
-    <section className="mx-auto mt-12 max-w-xl rounded-xl bg-sub-alt/40 p-4" data-testid="daily-board">
+    <section className="mx-auto mt-12 max-w-xl panel" data-testid="daily-board">
       <h2 className="mb-3 flex items-center gap-2 font-semibold text-main">
         <Icon name="trophy" motion="enter" size={18} /> የዛሬው የጋራ ሰንጠረዥ
       </h2>

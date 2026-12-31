@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import { LookSettings } from '@/components/app/LookSettings';
+import { AccountSync } from '@/components/account/AccountSync';
 import { lookInitScript } from '@/lib/options';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f5' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f4f5' },
     { media: '(prefers-color-scheme: dark)', color: '#323437' },
   ],
 };
@@ -57,14 +58,23 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className={`${abyssinicaSIL.variable} ${notoSansEthiopic.variable} antialiased`}>
         <ThemeProvider>
+          <a
+            href="#main"
+            className="sr-only z-50 rounded-lg bg-main px-4 py-2 text-bg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          >
+            ወደ ዋናው ይዘት ይሂዱ
+          </a>
           <div className="flex min-h-screen flex-col">
             <Header />
-            <main className="flex-1">{children}</main>
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+              {children}
+            </main>
             <Footer />
           </div>
           <AchievementToaster />
           <ServiceWorker />
           <LookSettings />
+          <AccountSync />
         </ThemeProvider>
       </body>
     </html>

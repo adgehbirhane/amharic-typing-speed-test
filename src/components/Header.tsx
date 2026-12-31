@@ -1,26 +1,38 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { Menu, Moon, Settings, Sun, UserRound, X } from 'lucide-react';
+import { useAccount } from '@/components/account/useAccount';
+import { accountsAvailable } from '@/lib/sync/account';
 import { useTheme } from '@/components/ThemeProvider';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
-import { Icon } from '@/components/icons/Icon';
+import { Icon, type IconName } from '@/components/icons/Icon';
 import { LevelPill } from '@/components/achievements/LevelPill';
 
 function readStreak() {
   return currentStreak(getActivity());
 }
 
-export const NAV_LINKS = [
-  { href: '/', label: 'ፈተና' },
-  { href: '/lessons', label: 'ትምህርት' },
-  { href: '/daily', label: 'ዕለታዊ' },
-  { href: '/games', label: 'ጨዋታዎች' },
-  { href: '/progress', label: 'እድገት' },
+/** The main sections, in the order people use them. */
+export const NAV_LINKS: { href: string; label: string; icon: IconName }[] = [
+  { href: '/', label: 'ፈተና', icon: 'keyboard' },
+  { href: '/lessons', label: 'ትምህርት', icon: 'trend' },
+  { href: '/daily', label: 'ዕለታዊ', icon: 'calendar' },
+  { href: '/race', label: 'ውድድር', icon: 'swords' },
+  { href: '/leaderboard', label: 'ሰንጠረዥ', icon: 'trophy' },
+  { href: '/games', label: 'ጨዋታዎች', icon: 'car' },
+  { href: '/progress', label: 'እድገት', icon: 'target' },
+];
+
+/** Shown in the phone menu, under the main sections. */
+const MORE_LINKS = [
+  { href: '/account', label: 'አካውንት' },
+  { href: '/settings', label: 'ቅንብሮች' },
+  { href: '/keyboard', label: 'የኪቦርድ መመሪያ' },
   { href: '/about', label: 'ስለ ፈተናው' },
 ];
 
@@ -33,59 +45,86 @@ export function Header() {
   const pathname = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const streak = useStoredValue(readStreak, 0);
+  const account = useAccount();
+
+  // Close the phone menu after moving to another page.
+  useEffect(() => setOpen(false), [pathname]);
 
   return (
-    <header className="w-full px-4 pt-4 sm:px-8">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="group flex items-center gap-2" onClick={() => setOpen(false)}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sub-alt text-lg font-bold text-main">አ</span>
-              <span className="flex flex-col">
-                <span className="text-lg font-medium text-main transition-opacity group-hover:opacity-80">አማርኛን እንጻፍ</span>
-                <span className="-mt-1 hidden text-xs text-sub sm:block">አማርኛን በፍጥነት እንጻፍ</span>
+    <header className="w-full pt-3 sm:pt-5">
+      <div className="page-gutter">
+        <div className="flex h-12 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-4 xl:gap-8">
+            <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="አማርኛን እንጻፍ, home">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-main text-xl font-bold leading-none text-bg">አ</span>
+              <span className="flex flex-col leading-tight">
+                <span className="text-[1.05rem] font-semibold text-text transition-colors group-hover:text-main">አማርኛን እንጻፍ</span>
+                <span className="hidden text-[0.7rem] tracking-wide text-sub sm:block">AMHARIC TYPING TEST</span>
               </span>
             </Link>
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`config-button ${isActive(pathname, link.href) ? 'active' : ''}`}
-                  aria-current={isActive(pathname, link.href) ? 'page' : undefined}
-                >
-                  {link.label}
-                </Link>
-              ))}
+            <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
+              {NAV_LINKS.map((link) => {
+                const active = isActive(pathname, link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`nav-link ${active ? 'active' : ''}`}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             <LevelPill />
             {streak > 0 && (
               <Link href="/progress" className="config-button flex items-center gap-1 px-2" title="ተከታታይ የልምምድ ቀናት" aria-label={`${streak} day streak`}>
-                <Icon name="flame" size={16} motion="enter loop" className="text-main" />
-                <span className="tabular-nums">{streak}</span>
+                <Icon name="flame" size={17} motion="enter loop" className="text-main" />
+                <span className="text-sm tabular-nums">{streak}</span>
               </Link>
             )}
             <Link
               href="/settings"
-              className={`config-button flex items-center p-2 ${isActive(pathname, '/settings') ? 'active' : ''}`}
+              className={`config-button hidden p-2 sm:flex ${isActive(pathname, '/settings') ? 'text-main' : ''}`}
               aria-label="Settings"
               title="ቅንብሮች"
             >
-              <Settings size={16} />
+              <Settings size={18} />
             </Link>
-            <button type="button" onClick={toggleTheme} className="config-button flex items-center gap-2" aria-label="Toggle theme">
-              {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-              <span className="hidden sm:inline">{theme === 'light' ? 'ጨለማ' : 'ብሩህ'}</span>
+            {accountsAvailable() && (
+              <Link
+                href="/account"
+                className={`config-button flex items-center p-2 ${isActive(pathname, '/account') ? 'text-main' : ''}`}
+                aria-label={account ? `Account: ${account.email}` : 'Sign in'}
+                title={account ? account.email : 'ይግቡ'}
+              >
+                {account ? (
+                  <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-main text-xs font-semibold uppercase text-bg">{account.email[0]}</span>
+                ) : (
+                  <UserRound size={18} />
+                )}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="config-button flex p-2"
+              aria-label="Toggle theme"
+              title={theme === 'light' ? 'ጨለማ ገጽታ' : 'ብሩህ ገጽታ'}
+            >
+              {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              className="config-button p-2 md:hidden"
+              className="config-button flex p-2 lg:hidden"
               aria-label="Menu"
               aria-expanded={open}
+              aria-controls="phone-menu"
             >
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -95,21 +134,34 @@ export function Header() {
         <AnimatePresence>
           {open && (
             <motion.nav
+              id="phone-menu"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
-              className="mt-3 overflow-hidden border-t border-sub-alt md:hidden"
+              className="mt-2 overflow-hidden rounded-2xl border border-sub-alt bg-bg lg:hidden"
               aria-label="Main"
             >
-              <div className="flex flex-col py-2">
-                {NAV_LINKS.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`config-button py-3 text-left ${isActive(pathname, link.href) ? 'active' : ''}`}
-                    onClick={() => setOpen(false)}
-                  >
+              <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3">
+                {NAV_LINKS.map((link) => {
+                  const active = isActive(pathname, link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-3 text-[0.95rem] transition-colors ${active ? 'bg-main/12 text-main' : 'text-text hover:bg-sub-alt/60'}`}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => setOpen(false)}
+                    >
+                      <Icon name={link.icon} size={18} motion="enter" className={active ? 'text-main' : 'text-sub'} />
+                      {link.label}
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-1 border-t border-sub-alt px-2 py-2">
+                {MORE_LINKS.map((link) => (
+                  <Link key={link.href} href={link.href} className="config-button text-sm" onClick={() => setOpen(false)}>
                     {link.label}
                   </Link>
                 ))}
