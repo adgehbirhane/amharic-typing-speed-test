@@ -30,6 +30,7 @@ import { Icon } from '@/components/icons/Icon';
 import { defineText, useText } from '@/hooks/useText';
 import { correctPrefix } from '../CarRace';
 import { LANDMARKS } from './landmarks';
+import { startAmbience, type Ambience } from './ambience';
 
 const HeritageScene = dynamic(() => import('./HeritageScene'), { ssr: false, loading: () => <SceneLoading /> });
 
@@ -59,6 +60,8 @@ const TEXT = defineText(
     view: (name: string) => `${name}፣ በ3D የተሠራ ሞዴል`,
     stamp: 'ማኅተም',
     source: 'ምንጭ',
+    soundOn: 'የቦታውን ድምፅ አጥፋ',
+    soundOff: 'የቦታውን ድምፅ አብራ',
   },
   {
     loc: 'en',
@@ -85,6 +88,8 @@ const TEXT = defineText(
     view: (name: string) => `${name}, a 3D model`,
     stamp: 'Stamp',
     source: 'Source',
+    soundOn: 'Turn off the sounds of the place',
+    soundOff: 'Turn on the sounds of the place',
   },
 );
 
@@ -241,6 +246,7 @@ function firstSite(progress: JourneyProgress): HeritageSiteId {
 }
 
 const COUNTDOWN = 3;
+const SOUND_KEY = 'amharic-typing-heritage-sound';
 
 export function HeritageJourney() {
   const T = useText(TEXT);
@@ -261,6 +267,25 @@ export function HeritageJourney() {
   const [view, setView] = useState<{ webgl: boolean; lite: boolean } | null>(null);
   const areaRef = useRef<TypingAreaHandle>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [soundOn, setSoundOn] = useState(true);
+  const ambience = useRef<Ambience | null>(null);
+  useEffect(() => {
+    try {
+      setSoundOn(window.localStorage.getItem(SOUND_KEY) !== 'off');
+    } catch {
+      // Private mode: keep the default.
+    }
+  }, []);
+  const toggleSound = () => {
+    setSoundOn((on) => {
+      try {
+        window.localStorage.setItem(SOUND_KEY, on ? 'off' : 'on');
+      } catch {
+        // Not saved; it still applies now.
+      }
+      return !on;
+    });
+  };
 
   useEffect(() => {
     const saved = getJourneyProgress();
@@ -399,6 +424,25 @@ export function HeritageJourney() {
   const passed = marks.reduce((last, l, i) => (walked >= l.at - 0.02 ? i : last), -1);
   const reachedMark = view?.webgl ? landmark : status === 'playing' || status === 'over' ? passed : -1;
 
+  // The sounds of the place play during a walk, once the person has pressed Start.
+  const audible = soundOn && options.volume > 0 && (status === 'countdown' || status === 'playing' || status === 'over');
+  useEffect(() => {
+    if (!audible) return;
+    ambience.current = startAmbience(site.id, options.volume);
+    return () => {
+      ambience.current?.stop();
+      ambience.current = null;
+    };
+  }, [audible, site.id, options.volume]);
+
+  // A footstep (or a paddle stroke on the lake) for every word typed correctly.
+  const words = session.text.slice(0, correct).split(' ').length - 1;
+  const lastWords = useRef(0);
+  useEffect(() => {
+    if (words > lastWords.current && status === 'playing') ambience.current?.step();
+    lastWords.current = words;
+  }, [words, status]);
+
   return (
     <GameShell
       game={game}
@@ -451,6 +495,20 @@ export function HeritageJourney() {
               ))}
             </ol>
           </div>
+          <button
+            type="button"
+            onClick={toggleSound}
+            className="pointer-events-auto order-last ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/35 text-white/90 transition-colors hover:bg-black/55"
+            aria-label={soundOn ? T.soundOn : T.soundOff}
+            aria-pressed={soundOn}
+            title={soundOn ? T.soundOn : T.soundOff}
+            data-testid="heritage-sound"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" />
+              {soundOn ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+            </svg>
+          </button>
           {status === 'playing' ? (
             <div className="shrink-0 text-right text-xs text-white/85 drop-shadow">
               <span className="text-lg font-semibold tabular-nums text-white">{Math.round(session.liveWpm)}</span> WPM
