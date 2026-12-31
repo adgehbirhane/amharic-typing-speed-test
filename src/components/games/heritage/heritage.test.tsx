@@ -101,6 +101,9 @@ describe('heritage journey game', () => {
     expect(await screen.findByTestId('game-over')).toBeInTheDocument();
     expect(getJourneyProgress().aksum?.stars).toBeGreaterThan(0);
     expect(getGameBests()['heritage-journey']?.plays).toBe(1);
+    // Without 3D, the landmarks are still counted from the typing.
+    const marks = screen.getByRole('list', { name: 'የተጎበኙ ምልክቶች' }).querySelectorAll('li.bg-main');
+    expect(marks).toHaveLength(3);
     expect(screen.getByText(/ሰሜን ተራሮች ተከፍቷል/)).toBeInTheDocument();
     expect(screen.getByTestId('journey-map').querySelectorAll('button')[1]).not.toBeDisabled();
     vi.restoreAllMocks();

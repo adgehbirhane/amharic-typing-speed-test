@@ -260,6 +260,7 @@ export function HeritageJourney() {
   const [landmark, setLandmark] = useState(-1);
   const [view, setView] = useState<{ webgl: boolean; lite: boolean } | null>(null);
   const areaRef = useRef<TypingAreaHandle>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const saved = getJourneyProgress();
@@ -384,7 +385,9 @@ export function HeritageJourney() {
 
   useEffect(() => {
     if (status === 'playing') requestAnimationFrame(() => areaRef.current?.focus());
-  }, [status]);
+    // Bring the whole scene, with the passage at its foot, into view for the walk.
+    if (status === 'countdown') stageRef.current?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+  }, [status, reduced]);
 
   const correct = correctPrefix(session.text, session.input);
   const typed = session.text.length ? correct / session.text.length : 0;
@@ -392,6 +395,9 @@ export function HeritageJourney() {
   const mistake = status === 'playing' && session.input.length > correct;
   const yearLabel = site.id === 'tana' ? T.biosphere(site.listed) : T.listed(site.listed);
   const marks = LANDMARKS[site.id];
+  // Without the 3D view, landmarks are counted from the typing itself.
+  const passed = marks.reduce((last, l, i) => (walked >= l.at - 0.02 ? i : last), -1);
+  const reachedMark = view?.webgl ? landmark : status === 'playing' || status === 'over' ? passed : -1;
 
   return (
     <GameShell
@@ -409,8 +415,9 @@ export function HeritageJourney() {
       onResume={begin}
     >
       <div
-        className={`heritage-stage relative h-[min(78vh,40rem)] min-h-[30rem] w-full overflow-hidden rounded-2xl border bg-sub-alt/20 ${mistake ? 'border-error/70' : 'border-sub-alt'}`}
+        className={`heritage-stage relative h-[min(68vh,38rem)] min-h-[24rem] w-full overflow-hidden rounded-2xl border bg-sub-alt/20 ${mistake ? 'border-error/70' : 'border-sub-alt'}`}
         data-testid="heritage-stage"
+        ref={stageRef}
       >
         {view === null ? (
           <SceneLoading />
@@ -438,7 +445,7 @@ export function HeritageJourney() {
               {marks.map((l, i) => (
                 <li
                   key={i}
-                  className={`h-1.5 w-6 rounded-full transition-colors ${i <= landmark && status !== 'ready' ? 'bg-main' : 'bg-white/35'}`}
+                  className={`h-1.5 w-6 rounded-full transition-colors ${i <= reachedMark && status !== 'ready' ? 'bg-main' : 'bg-white/35'}`}
                   title={loc === 'en' ? l.en : l.am}
                 />
               ))}
@@ -455,9 +462,9 @@ export function HeritageJourney() {
         </div>
 
         {/* A landmark just reached. */}
-        {status === 'playing' && landmark >= 0 && (
-          <div key={landmark} className="heritage-reached pointer-events-none absolute left-1/2 top-[22%] -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-sm font-medium text-white backdrop-blur" aria-live="polite">
-            {loc === 'en' ? marks[landmark].en : marks[landmark].am}
+        {status === 'playing' && reachedMark >= 0 && (
+          <div key={reachedMark} className="heritage-reached pointer-events-none absolute left-1/2 top-[22%] -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-sm font-medium text-white backdrop-blur" aria-live="polite">
+            {loc === 'en' ? marks[reachedMark].en : marks[reachedMark].am}
           </div>
         )}
 
