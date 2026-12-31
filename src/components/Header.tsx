@@ -117,13 +117,17 @@ export function Header() {
             <button
               type="button"
               onClick={() => setOptions({ locale: locale === 'am' ? 'en' : 'am' })}
-              className="config-button flex h-9 min-w-9 items-center justify-center px-2 text-xs font-semibold"
+              className="lang-switch"
               aria-label={locale === 'am' ? 'Switch to English' : 'ወደ አማርኛ ቀይር'}
               title={locale === 'am' ? 'English' : 'አማርኛ'}
-              lang={locale === 'am' ? 'en' : 'am'}
               data-testid="language-switch"
             >
-              {locale === 'am' ? 'EN' : 'አማ'}
+              <span className={locale === 'am' ? 'is-on' : ''} lang="am">
+                አማ
+              </span>
+              <span className={locale === 'en' ? 'is-on' : ''} lang="en">
+                EN
+              </span>
             </button>
             <button
               type="button"
