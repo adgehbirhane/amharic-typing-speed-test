@@ -28,6 +28,7 @@ const PAGES = [
   '/custom',
   '/keyboard',
   '/progress',
+  '/leaderboard',
   '/settings',
   '/account',
   '/about',

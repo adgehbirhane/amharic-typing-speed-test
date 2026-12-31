@@ -86,9 +86,9 @@ function appPages(): string[] {
 }
 
 describe('offline service worker', () => {
-  it('saves every page of the site (the old /leaderboard address only redirects)', () => {
+  it('saves every page of the site', () => {
     const { sw } = loadWorker(async () => new Response(''));
-    const pages = appPages().filter((p) => p !== '/leaderboard');
+    const pages = appPages();
     expect([...(sw.PAGES as string[])].sort()).toEqual(pages.sort());
   });
 
