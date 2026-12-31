@@ -49,20 +49,96 @@ export function seeded(seed: number) {
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 
-/** One flat-shaded material per colour, shared by every part that uses it. */
-export function mat(color: string, extra?: { emissive?: string; roughness?: number; metalness?: number; opacity?: number }): THREE.MeshStandardMaterial {
-  const key = `${color}|${extra?.emissive ?? ''}|${extra?.roughness ?? ''}|${extra?.metalness ?? ''}|${extra?.opacity ?? ''}`;
+let grain: THREE.DataTexture | null = null;
+
+/**
+ * A tileable grain made here in the browser (no download): soft value noise in a few
+ * octaves, like weathered stone, packed earth or old plaster.
+ */
+export function grainTexture(): THREE.DataTexture {
+  if (grain) return grain;
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  const rand = seeded(97);
+  const lattice = (n: number) => Array.from({ length: n * n }, () => rand());
+  const octaves = [4, 8, 16, 32].map((n) => ({ n, v: lattice(n) }));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let value = 0;
+      let weight = 0;
+      octaves.forEach(({ n, v }, o) => {
+        const fx = (x / size) * n;
+        const fy = (y / size) * n;
+        const x0 = Math.floor(fx);
+        const y0 = Math.floor(fy);
+        const tx = smooth(fx - x0);
+        const ty = smooth(fy - y0);
+        const at = (i: number, j: number) => v[((j % n) * n + (i % n)) % (n * n)];
+        const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx;
+        const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx;
+        const w = 1 / (o + 1);
+        value += (top + (bottom - top) * ty) * w;
+        weight += w;
+      });
+      const g = Math.round((value / weight) * 255);
+      data.set([g, g, g, 255], (y * size + x) * 4);
+    }
+  }
+  grain = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  grain.magFilter = THREE.LinearFilter;
+  grain.minFilter = THREE.LinearMipmapLinearFilter;
+  grain.generateMipmaps = true;
+  grain.needsUpdate = true;
+  return grain;
+}
+
+/**
+ * Adds surface grain to a standard material, mapped by world position on all three axes so
+ * it never stretches over a tall stela or a long wall, at two scales for near and far detail.
+ */
+export function withGrain<T extends THREE.MeshStandardMaterial>(material: T, strength = 0.16): T {
+  const texture = grainTexture();
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrain = { value: texture };
+    shader.uniforms.uGrainStrength = { value: strength };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGrainPos;\nvarying vec3 vGrainNormal;')
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvGrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvGrainNormal = normalize(mat3(modelMatrix) * objectNormal);',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrain;\nuniform float uGrainStrength;\nvarying vec3 vGrainPos;\nvarying vec3 vGrainNormal;\nfloat grainAt(vec3 p, vec3 w) { return texture2D(uGrain, p.yz).r * w.x + texture2D(uGrain, p.xz).r * w.y + texture2D(uGrain, p.xy).r * w.z; }')
+      .replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\nvec3 gw = abs(vGrainNormal); gw /= max(gw.x + gw.y + gw.z, 0.0001);\nfloat gFine = grainAt(vGrainPos * 1.6, gw);\nfloat gCoarse = grainAt(vGrainPos * 0.22, gw);\ndiffuseColor.rgb *= 1.0 + uGrainStrength * ((gFine - 0.5) * 1.2 + (gCoarse - 0.5) * 0.9);',
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (gFine - 0.5) * 0.25, 0.04, 1.0);',
+      );
+  };
+  material.customProgramCacheKey = () => `grain-${strength}`;
+  return material;
+}
+
+/** One material per colour, shared by every part that uses it, with a weathered surface. */
+export function mat(color: string, extra?: { emissive?: string; roughness?: number; metalness?: number; opacity?: number; flat?: boolean }): THREE.MeshStandardMaterial {
+  const key = `${color}|${extra?.emissive ?? ''}|${extra?.roughness ?? ''}|${extra?.metalness ?? ''}|${extra?.opacity ?? ''}|${extra?.flat ?? ''}`;
   let m = materials.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({
       color,
-      flatShading: true,
-      roughness: extra?.roughness ?? 0.92,
+      flatShading: extra?.flat ?? false,
+      roughness: extra?.roughness ?? 0.9,
       metalness: extra?.metalness ?? 0,
       emissive: extra?.emissive ?? '#000000',
       transparent: extra?.opacity !== undefined,
       opacity: extra?.opacity ?? 1,
     });
+    if (!extra?.emissive) withGrain(m);
     materials.set(key, m);
   }
   return m;
@@ -254,4 +330,94 @@ export function Horizon({ seed, color, height = 6, from = 26, to = 46, count = 2
       ))}
     </>
   );
+}
+
+/**
+ * Tufts of grass that sway in the wind, drawn as one instanced mesh so a few thousand
+ * cost about as much as a single object. `where` keeps them off paths and buildings.
+ */
+export function Grass({
+  seed,
+  count,
+  radius,
+  color,
+  where,
+  ground,
+  height = 0.32,
+}: {
+  seed: number;
+  count: number;
+  radius: number;
+  color: string;
+  where?: (x: number, z: number) => boolean;
+  ground?: (x: number, z: number) => number;
+  height?: number;
+}) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const state = useSceneState();
+  const geometry = useMemo(() => {
+    // Three crossed blades, narrow at the tip.
+    const g = new THREE.BufferGeometry();
+    const verts: number[] = [];
+    for (let b = 0; b < 3; b++) {
+      const a = (b / 3) * Math.PI;
+      const dx = Math.cos(a) * 0.06;
+      const dz = Math.sin(a) * 0.06;
+      const lean = (b - 1) * 0.05;
+      verts.push(-dx, 0, -dz, dx, 0, dz, lean, 1, lean * 0.5);
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const time = useRef({ value: 0 });
+  const material = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, roughness: 0.95 });
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time.current;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvec4 grassBase = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\nfloat sway = sin(uTime * 1.6 + grassBase.x * 0.7 + grassBase.z * 0.5) * 0.12 * position.y;\ntransformed.x += sway;\ntransformed.z += sway * 0.5;',
+        );
+    };
+    return m;
+  }, []);
+  const placed = useMemo(() => {
+    const rand = seeded(seed);
+    const out: { x: number; z: number; s: number; r: number; tint: number }[] = [];
+    let tries = 0;
+    while (out.length < count && tries < count * 8) {
+      tries++;
+      const a = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * radius;
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      if (where && !where(x, z)) continue;
+      out.push({ x, z, s: 0.6 + rand() * 0.9, r: rand() * Math.PI, tint: rand() });
+    }
+    return out;
+  }, [seed, count, radius, where]);
+  React.useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const base = new THREE.Color(color);
+    const c = new THREE.Color();
+    placed.forEach((p, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r);
+      m.compose(new THREE.Vector3(p.x, ground ? ground(p.x, p.z) : 0, p.z), q, new THREE.Vector3(p.s, p.s * height, p.s));
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, c.copy(base).offsetHSL(0, 0, (p.tint - 0.5) * 0.12));
+    });
+    mesh.count = placed.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [placed, color, ground, height]);
+  useFrame(() => {
+    time.current.value = state.current.reduced ? 0 : state.current.time;
+  });
+  return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, placed.length)]} receiveShadow />;
 }

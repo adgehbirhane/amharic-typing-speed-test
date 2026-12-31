@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import React, { Suspense, use, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { Cloud, Clouds, Html } from '@react-three/drei';
+import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import * as THREE from 'three';
 import type { HeritageSiteId } from '@/lib/games/heritage';
-import { SceneContext, Sphere, smoothstep, useSceneState, mat, type SceneState } from './kit';
-import { MODELS } from './models';
-import { WALKS, type Walk } from './walks';
+import { Grass, SceneContext, Sphere, smoothstep, useSceneState, mat, type SceneState, type Vec3 } from './kit';
+import { MODELS, distanceToPath, simienHeight } from './models';
+import { WALKS, konsoHeight, type Walk } from './walks';
 
 export interface HeritageSceneProps {
   siteId: HeritageSiteId;
@@ -50,11 +51,10 @@ function Sky() {
 function Lights({ lite }: { lite: boolean }) {
   return (
     <>
-      <hemisphereLight args={['#e6eeff', '#6b5a45', 1.15]} />
-      <ambientLight intensity={0.22} />
+      <hemisphereLight args={['#e6eeff', '#6b5a45', 0.55]} />
       <directionalLight
         position={[9, 15, 7]}
-        intensity={2.4}
+        intensity={2.6}
         color="#fff4e0"
         castShadow={!lite}
         shadow-mapSize={[2048, 2048]}
@@ -67,7 +67,7 @@ function Lights({ lite }: { lite: boolean }) {
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
-      <directionalLight position={[-10, 6, -8]} intensity={0.45} color="#b8c8ff" />
+      <directionalLight position={[-10, 6, -8]} intensity={0.3} color="#b8c8ff" />
     </>
   );
 }
@@ -197,6 +197,69 @@ function Signs({ walk, locale }: { walk: Walk; locale: 'am' | 'en' }) {
   );
 }
 
+/** Where grass grows at each place: its colour and how much, kept off paths and buildings. */
+const GRASS: Partial<Record<HeritageSiteId, { color: string; count: number; radius: number; where?: (x: number, z: number) => boolean; ground?: (x: number, z: number) => number }>> = {
+  aksum: { color: '#9c9a56', count: 2200, radius: 18, where: (x, z) => !(Math.abs(x) < 1.8 && Math.abs(z) < 1.4) },
+  simien: { color: '#86a052', count: 1800, radius: 9.2, ground: simienHeight, where: (x, z) => simienHeight(x, z) < 1.8 },
+  gondar: { color: '#7f9446', count: 2400, radius: 17, where: (x, z) => Math.hypot(x, z) > 8.2 || (Math.hypot(x, z) < 7.1 && !(Math.abs(x) < 3.4 && z > -3.2 && z < 1.4)) },
+  lalibela: { color: '#8f8b52', count: 1600, radius: 15, where: (x, z) => Math.hypot(x, z) > 5.7 },
+  harar: { color: '#9a9656', count: 500, radius: 15, where: (x, z) => Math.hypot(x, z) > 8 },
+  tiya: { color: '#86994a', count: 2600, radius: 16 },
+  konso: {
+    color: '#8aa04a',
+    count: 1600,
+    radius: 8.9,
+    ground: konsoHeight,
+    // Off the stone edges of each terrace.
+    where: (x, z) => {
+      const r = Math.hypot(x, z);
+      return r > 2.2 && r - Math.floor(r) > 0.12 && r - Math.floor(r) < 0.9;
+    },
+  },
+};
+
+function SiteGrass({ siteId, walk, lite }: { siteId: HeritageSiteId; walk: Walk; lite: boolean }) {
+  const config = GRASS[siteId];
+  const where = useMemo(() => {
+    if (!config) return undefined;
+    return (x: number, z: number) => distanceToPath([x, 0, z] as Vec3, walk.points) > 0.55 && (config.where ? config.where(x, z) : true);
+  }, [config, walk]);
+  if (!config) return null;
+  return <Grass seed={siteId.length * 31} count={lite ? Math.round(config.count / 3) : config.count} radius={config.radius} color={config.color} where={where} ground={config.ground} />;
+}
+
+// The sky light and cloud picture load in their own small files, after the scene.
+const skyFile = import('@pmndrs/assets/hdri/sky.exr');
+const cloudFile = import('@pmndrs/assets/textures/cloud.webp');
+
+/** Real sky light (a CC0 Poly Haven sky) for natural shading and reflections. */
+function SkyLight() {
+  const url = use(skyFile).default;
+  const texture = useLoader(EXRLoader, url);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    scene.environment = texture;
+    scene.environmentIntensity = 0.75;
+    return () => {
+      scene.environment = null;
+    };
+  }, [scene, texture]);
+  return null;
+}
+
+/** Soft clouds drifting high over the place. */
+function Sky3DClouds() {
+  const cloudTexture = use(cloudFile).default;
+  return (
+    <Clouds material={THREE.MeshLambertMaterial} texture={cloudTexture} limit={120}>
+      <Cloud seed={3} position={[-18, 22, -30]} bounds={[14, 2, 6]} segments={14} volume={10} color="#ffffff" opacity={0.75} speed={0.06} fade={60} />
+      <Cloud seed={7} position={[22, 26, -20]} bounds={[16, 2, 8]} segments={14} volume={12} color="#f4f6fa" opacity={0.7} speed={0.05} fade={60} />
+      <Cloud seed={11} position={[4, 24, 34]} bounds={[18, 2, 6]} segments={12} volume={10} color="#ffffff" opacity={0.65} speed={0.04} fade={60} />
+    </Clouds>
+  );
+}
+
 /** Redraws a still (reduced motion) scene when the typing moves on. */
 function Redraw({ progress }: { progress: number }) {
   const invalidate = useThree((s) => s.invalidate);
@@ -226,7 +289,7 @@ export default function HeritageScene({ siteId, progress, done, reduced, lite, l
   return (
     <div className="h-full w-full" role="img" aria-label={label} data-testid="heritage-canvas">
       <Canvas
-        shadows={!lite}
+        shadows={lite ? false : 'soft'}
         dpr={lite ? 1 : [1, 1.75]}
         frameloop={reduced ? 'demand' : 'always'}
         camera={{ fov: 58, near: 0.05, far: 200, position: [start[0], start[1] + walk.eye, start[2]] }}
@@ -234,12 +297,17 @@ export default function HeritageScene({ siteId, progress, done, reduced, lite, l
       >
         <SceneContext.Provider value={state}>
           <color attach="background" args={[HORIZON]} />
-          <fog attach="fog" args={[HORIZON, 16, 75]} />
+          <fogExp2 attach="fog" args={[HORIZON, 0.016]} />
           <Sky />
+          <Suspense fallback={null}>
+            <SkyLight />
+            {!lite && <Sky3DClouds />}
+          </Suspense>
           <Lights lite={lite} />
           <WalkRig key={siteId} walk={walk} onLandmark={onLandmark} />
           <group key={siteId}>
             <Model />
+            <SiteGrass siteId={siteId} walk={walk} lite={lite} />
             <Signs walk={walk} locale={locale} />
             {walk.boat && <Bow />}
           </group>
