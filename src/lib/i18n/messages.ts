@@ -24,7 +24,7 @@ export const am = {
   'header.darkTheme': 'ጨለማ ገጽታ',
   'header.lightTheme': 'ብሩህ ገጽታ',
   'header.signIn': 'ይግቡ',
-  'footer.madeBy': 'በ{name} የተሰራ',
+  'footer.brand': 'አማርኛን እንጻፍ',
   'language.label': 'የገጹ ቋንቋ',
   'language.hint': 'የገጹ ጽሑፎች ቋንቋ። የፈተናው ቋንቋ በፈተናው ምርጫዎች ውስጥ ይመረጣል።',
 
@@ -200,7 +200,7 @@ export const en: Record<MessageKey, string> = {
   'header.darkTheme': 'Dark theme',
   'header.lightTheme': 'Light theme',
   'header.signIn': 'Sign in',
-  'footer.madeBy': 'Made by {name}',
+  'footer.brand': 'Amharic Typing Test',
   'language.label': 'Interface language',
   'language.hint': 'The language of the menus and buttons. The test language is chosen in the test options.',
 

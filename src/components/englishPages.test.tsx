@@ -48,3 +48,16 @@ describe('pages in English', () => {
     expect(document.documentElement.getAttribute('lang')).not.toBe('en');
   });
 });
+
+describe('footer', () => {
+  it('shows a plain copyright line and no maker credit in either language', async () => {
+    const { Footer } = await import('@/components/Footer');
+    for (const locale of ['am', 'en'] as const) {
+      setOptions({ locale });
+      const { container, unmount } = render(<Footer />);
+      expect(container.textContent).toContain(`© ${new Date().getFullYear()}`);
+      expect(container.textContent).not.toMatch(/Belay|Netlify|የተሰራ|Made by/i);
+      unmount();
+    }
+  });
+});
