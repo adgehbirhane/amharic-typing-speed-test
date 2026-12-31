@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { THEME_IDS, themeById, type ThemeChoice, type ThemeId, type ThemeScheme } from '@/lib/themes';
+import { THEME_IDS, themeById, type ThemeChoice, type ThemeId, type ThemeScheme, DEFAULT_DARK, DEFAULT_LIGHT } from '@/lib/themes';
 
 /** Kept for older callers: the light or dark side of the current theme. */
 export type Theme = ThemeScheme;
@@ -34,10 +34,10 @@ export function useTheme() {
  * Runs before the page paints (see layout.tsx) so the saved or system theme is
  * applied immediately, without a flash of the wrong colours.
  */
-export const themeInitScript = `(function(){try{var ids=${JSON.stringify(THEME_IDS)};var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(ids.indexOf(t)<0){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
+export const themeInitScript = `(function(){try{var ids=${JSON.stringify(THEME_IDS)};var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(ids.indexOf(t)<0){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'${DEFAULT_DARK}':'${DEFAULT_LIGHT}';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','${DEFAULT_DARK}');}})();`;
 
 function systemTheme(): ThemeId {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? DEFAULT_DARK : DEFAULT_LIGHT;
 }
 
 function readChoice(): ThemeChoice {
@@ -52,7 +52,7 @@ function readChoice(): ThemeChoice {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [choice, setChoice] = useState<ThemeChoice>('system');
-  const [themeId, setThemeId] = useState<ThemeId>('dark');
+  const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_DARK);
 
   const apply = useCallback((next: ThemeChoice) => {
     const id = next === 'system' ? systemTheme() : next;
@@ -89,7 +89,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const scheme = themeById(themeId).scheme;
-  const toggleTheme = useCallback(() => setTheme(scheme === 'light' ? 'dark' : 'light'), [scheme, setTheme]);
+  const toggleTheme = useCallback(() => setTheme(scheme === 'light' ? DEFAULT_DARK : DEFAULT_LIGHT), [scheme, setTheme]);
 
   return <ThemeContext.Provider value={{ choice, themeId, theme: scheme, setTheme, toggleTheme }}>{children}</ThemeContext.Provider>;
 }

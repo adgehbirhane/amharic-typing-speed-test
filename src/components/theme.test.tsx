@@ -18,7 +18,19 @@ describe('theme choice', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('ocean');
     window.localStorage.setItem('amharic-typing-theme', 'neon');
     new Function(themeInitScript)();
-    expect(['dark', 'light']).toContain(document.documentElement.getAttribute('data-theme'));
+    expect(['tilet', 'netela']).toContain(document.documentElement.getAttribute('data-theme'));
+  });
+
+  it('keeps a theme saved before the new defaults', () => {
+    window.localStorage.setItem('amharic-typing-theme', 'dark');
+    new Function(themeInitScript)();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('gives first-time visitors the site’s own look, following the device', () => {
+    window.localStorage.clear();
+    new Function(themeInitScript)();
+    expect(['tilet', 'netela']).toContain(document.documentElement.getAttribute('data-theme'));
   });
 
   it('switches a dark theme to light from the header button', async () => {
@@ -31,6 +43,6 @@ describe('theme choice', () => {
     await act(async () => {});
     expect(screen.getByRole('button').textContent).toBe('forest:dark');
     act(() => screen.getByRole('button').click());
-    expect(screen.getByRole('button').textContent).toBe('light:light');
+    expect(screen.getByRole('button').textContent).toBe('netela:light');
   });
 });
