@@ -13,6 +13,7 @@ import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { TypingResult } from '@/lib/typing/types';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { defineText, useText } from '@/hooks/useText';
+import { SITE_URL } from '@/lib/site';
 
 const TEXT = defineText(
   {
@@ -44,13 +45,12 @@ const TEXT = defineText(
 );
 
 
-const SITE_URL = 'https://typeamharic.netlify.app/daily';
 
 function ShareButton({ result }: { result: Pick<DailyResult, 'day' | 'wpm' | 'accuracy'> }) {
   const T = useText(TEXT);
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const text = shareText(result, SITE_URL, T.loc as 'am' | 'en');
+    const text = shareText(result, `${SITE_URL}/daily`, T.loc as 'am' | 'en');
     try {
       if (navigator.share) {
         await navigator.share({ text });

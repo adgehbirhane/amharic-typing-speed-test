@@ -14,7 +14,7 @@ const data = () => ({
   main: { value: '30', label: 'ቃላት በደቂቃ' },
   second: { value: '95%', label: 'ትክክለኛነት' },
   chips: [],
-  url: 'typeamharic.netlify.app',
+  url: 'typing.belay.et',
 });
 
 describe('share image button', () => {
