@@ -21,7 +21,7 @@ import {
   type CharStats,
   type GameBest,
 } from '@/lib/storage';
-import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
+import { difficultyLabel, LANGUAGE_LABELS, modeLabel } from '@/lib/typing/labels';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { Icon } from '@/components/icons/Icon';
@@ -31,7 +31,92 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs } from '@/components/ui/Tabs';
 import { KeyHeatmap } from './KeyHeatmap';
 import { useT } from '@/hooks/useT';
-import type { MessageKey } from '@/lib/i18n/messages';
+import type { Locale, MessageKey } from '@/lib/i18n/messages';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    loc: 'am',
+    seconds: (n: number) => `${n} ሰከንድ`,
+    hm: (h: number, m: number) => `${h}ሰዓት ${m}ደ`,
+    minutes: (n: number) => `${n} ደቂቃ`,
+    trendEmpty: 'ቢያንስ ሁለት ፈተናዎችን ሲያጠናቅቁ የእድገት መስመርዎ እዚህ ይታያል።',
+    legendTest: '● እያንዳንዱ ፈተና (WPM)',
+    legendAvg: '━ የ10 ፈተናዎች አማካይ',
+    legendAcc: '┄ ትክክለኛነት %',
+    less: 'ያነሰ',
+    more: 'የበዛ',
+    weakEmpty: (lang: string) => `ገና በቂ መረጃ የለም። በ${lang} ጥቂት ፈተናዎችን ሲወስዱ እዚህ ይታያል።`,
+    mistakesOf: (m: number, a: number) => `${m} ስህተት ከ${a}`,
+    tracked: (n: number) => `${n} ፊደላት ተመዝግበዋል። መቶኛው ፊደሉን ምን ያህል ጊዜ እንደተሳሳቱበት ያሳያል።`,
+    practise: 'እነዚህን ፊደላት ተለማመድ',
+    confirmClear: 'ሁሉንም ታሪክዎን፣ ፊደላት መረጃዎን እና የጨዋታ ውጤቶችዎን መሰረዝ እርግጠኛ ነዎት? ይህ ሊመለስ አይችልም።',
+    streak: 'ተከታታይ ቀናት',
+    longest: (n: number) => `ረጅሙ: ${n}`,
+    bestWpm: 'ምርጥ ፍጥነት (WPM)',
+    avg10: 'የመጨረሻ 10 ፈተናዎች አማካይ',
+    vsPrev: 'ከበፊቶቹ 10',
+    tests: 'የተጠናቀቁ ፈተናዎች',
+    total: (d: string) => `በአጠቃላይ ${d}`,
+    goalTitle: 'የዛሬ ግብ',
+    goalDone: 'ዛሬ ግብዎን አሳክተዋል!',
+    goalLabel: 'ዕለታዊ ግብ (ደቂቃ):',
+    empty: 'ገና ምንም ውጤት የለም። የመጀመሪያ ፈተናዎን ይውሰዱ፤ እድገትዎ እዚህ ይታያል።',
+    takeTest: 'ፈተና ውሰድ',
+    daily: 'ዕለታዊ ፈተና',
+    trendTitle: 'ፍጥነትና ትክክለኛነት በጊዜ ሂደት',
+    activityTitle: 'የልምምድ ቀናት (16 ሳምንታት)',
+    weakTitle: 'የሚያስቸግሩ ፊደላት',
+    recordsTitle: 'የግል ክብረ ወሰኖች',
+    gamesTitle: 'የጨዋታ ምርጥ ውጤቶች',
+    recentTitle: 'የቅርብ ጊዜ ፈተናዎች',
+    accuracy: 'ትክክለኛነት',
+    test: 'ፈተና',
+    date: 'ቀን',
+    clear: 'ታሪክ አጽዳ',
+  },
+  {
+    loc: 'en',
+    seconds: (n: number) => `${n} sec`,
+    hm: (h: number, m: number) => `${h}h ${m}m`,
+    minutes: (n: number) => `${n} min`,
+    trendEmpty: 'Your progress line shows here once you finish at least two tests.',
+    legendTest: '● Each test (WPM)',
+    legendAvg: '━ Average of 10 tests',
+    legendAcc: '┄ Accuracy %',
+    less: 'Less',
+    more: 'More',
+    weakEmpty: (lang: string) => `Not enough data yet. It shows here after a few tests in ${lang}.`,
+    mistakesOf: (m: number, a: number) => `${m} mistakes of ${a}`,
+    tracked: (n: number) => `${n} letters tracked. The percentage shows how often you got the letter wrong.`,
+    practise: 'Practise these letters',
+    confirmClear: 'Delete all your history, letter data and game scores? This cannot be undone.',
+    streak: 'Day streak',
+    longest: (n: number) => `Longest: ${n}`,
+    bestWpm: 'Best speed (WPM)',
+    avg10: 'Average of last 10 tests',
+    vsPrev: 'vs the 10 before',
+    tests: 'Tests completed',
+    total: (d: string) => `${d} in total`,
+    goalTitle: 'Today\'s goal',
+    goalDone: 'You reached your goal today!',
+    goalLabel: 'Daily goal (minutes):',
+    empty: 'No results yet. Take your first test and your progress shows here.',
+    takeTest: 'Take a test',
+    daily: 'Daily challenge',
+    trendTitle: 'Speed and accuracy over time',
+    activityTitle: 'Practice days (16 weeks)',
+    weakTitle: 'Problem letters',
+    recordsTitle: 'Personal bests',
+    gamesTitle: 'Best game scores',
+    recentTitle: 'Recent tests',
+    accuracy: 'Accuracy',
+    test: 'Test',
+    date: 'Date',
+    clear: 'Clear history',
+  },
+);
+
 
 type ProgressTab = 'overview' | 'letters' | 'records' | 'badges';
 const PROGRESS_TABS: { id: ProgressTab; label: string }[] = [
@@ -41,12 +126,12 @@ const PROGRESS_TABS: { id: ProgressTab; label: string }[] = [
   { id: 'badges', label: 'ደረጃና ባጆች' },
 ];
 
-export function describeTest(entry: HistoryEntry): string {
+export function describeTest(entry: HistoryEntry, locale: Locale = 'am'): string {
   const parts: string[] = [];
-  if (entry.mode) parts.push(MODE_LABELS[entry.mode]);
-  if (entry.mode === 'time' && entry.length) parts.push(`${entry.length}ሰ`);
+  if (entry.mode) parts.push(modeLabel(locale, entry.mode));
+  if (entry.mode === 'time' && entry.length) parts.push(`${entry.length}${locale === 'en' ? 's' : 'ሰ'}`);
   if (entry.mode === 'words' && entry.length) parts.push(String(entry.length));
-  if (entry.difficulty && entry.mode !== 'zen') parts.push(DIFFICULTY_LABELS[entry.difficulty]);
+  if (entry.difficulty && entry.mode !== 'zen') parts.push(difficultyLabel(locale, entry.difficulty));
   if (entry.language) parts.push(LANGUAGE_LABELS[entry.language]);
   return parts.join(' · ') || '—';
 }
@@ -55,11 +140,11 @@ function formatDate(timestamp: number) {
   return new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function formatDuration(seconds: number): string {
-  if (seconds < 60) return `${Math.round(seconds)} ሰከንድ`;
+function formatDuration(seconds: number, T: (typeof TEXT)['am']): string {
+  if (seconds < 60) return T.seconds(Math.round(seconds));
   const h = Math.floor(seconds / 3600);
   const m = Math.round((seconds % 3600) / 60);
-  return h > 0 ? `${h}ሰዓት ${m}ደ` : `${m} ደቂቃ`;
+  return h > 0 ? T.hm(h, m) : T.minutes(m);
 }
 
 function Card({ title, children, className = '' }: { title?: string; children: React.ReactNode; className?: string }) {
@@ -90,8 +175,9 @@ export function movingAverage(values: number[], size = 10): number[] {
 }
 
 function TrendChart({ history }: { history: HistoryEntry[] }) {
+  const T = useText(TEXT);
   const data = history.slice(-60);
-  if (data.length < 2) return <p className="text-sm text-sub">ቢያንስ ሁለት ፈተናዎችን ሲያጠናቅቁ የእድገት መስመርዎ እዚህ ይታያል።</p>;
+  if (data.length < 2) return <p className="text-sm text-sub">{T.trendEmpty}</p>;
   const W = 600;
   const H = 180;
   const pad = { l: 32, r: 8, t: 8, b: 18 };
@@ -124,9 +210,9 @@ function TrendChart({ history }: { history: HistoryEntry[] }) {
         <path d={line(avg, y)} fill="none" className="stroke-main" strokeWidth={2.5} strokeLinejoin="round" />
       </svg>
       <figcaption className="mt-1 flex flex-wrap justify-center gap-4 text-xs text-sub">
-        <span>● እያንዳንዱ ፈተና (WPM)</span>
-        <span>━ የ10 ፈተናዎች አማካይ</span>
-        <span>┄ ትክክለኛነት %</span>
+        <span>{T.legendTest}</span>
+        <span>{T.legendAvg}</span>
+        <span>{T.legendAcc}</span>
       </figcaption>
     </figure>
   );
@@ -134,6 +220,7 @@ function TrendChart({ history }: { history: HistoryEntry[] }) {
 
 /** The last 16 weeks, one square per day, darker for more practice. */
 function ActivityGrid({ activity }: { activity: Activity }) {
+  const T = useText(TEXT);
   const weeks = 16;
   const today = new Date();
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -154,13 +241,13 @@ function ActivityGrid({ activity }: { activity: Activity }) {
         {columns.map((col) => (
           <div key={col[0].key} className="flex flex-col gap-1">
             {col.map((d) => (
-              <div key={d.key} className={`h-3 w-3 rounded-sm ${shades[level(d.seconds)]}`} title={`${d.key}: ${Math.round(d.seconds / 60)} ደቂቃ`} />
+              <div key={d.key} className={`h-3 w-3 rounded-sm ${shades[level(d.seconds)]}`} title={`${d.key}: ${T.minutes(Math.round(d.seconds / 60))}`} />
             ))}
           </div>
         ))}
       </div>
       <div className="mt-2 flex items-center gap-1 text-xs text-sub">
-        ያነሰ {shades.map((c) => <span key={c} className={`inline-block h-3 w-3 rounded-sm ${c}`} />)} የበዛ
+        {T.less} {shades.map((c) => <span key={c} className={`inline-block h-3 w-3 rounded-sm ${c}`} />)} {T.more}
       </div>
     </div>
   );
@@ -178,30 +265,32 @@ function bestsByKind(history: HistoryEntry[]) {
 }
 
 function WeakLetters({ stats, language }: { stats: CharStats; language: Language }) {
+  const T = useText(TEXT);
   const weak = weakestChars(stats, 12);
   const tracked = Object.keys(stats).length;
   if (weak.length === 0) {
-    return <p className="text-sm text-sub">ገና በቂ መረጃ የለም። በ{LANGUAGE_LABELS[language]} ጥቂት ፈተናዎችን ሲወስዱ እዚህ ይታያል።</p>;
+    return <p className="text-sm text-sub">{T.weakEmpty(LANGUAGE_LABELS[language])}</p>;
   }
   return (
     <div>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         {weak.map((w) => (
-          <div key={w.char} className="rounded-lg bg-bg/60 p-2 text-center" title={`${w.mistakes} ስህተት ከ${w.attempts}`}>
+          <div key={w.char} className="rounded-lg bg-bg/60 p-2 text-center" title={T.mistakesOf(w.mistakes, w.attempts)}>
             <div className="amharic-text text-2xl text-text">{w.char}</div>
             <div className="text-xs font-medium text-error">{Math.round(w.errorRate * 100)}%</div>
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-sub">{tracked} ፊደላት ተመዝግበዋል። መቶኛው ፊደሉን ምን ያህል ጊዜ እንደተሳሳቱበት ያሳያል።</p>
+      <p className="mt-3 text-xs text-sub">{T.tracked(tracked)}</p>
       <Link href="/practice" className="btn-primary mt-4">
-        እነዚህን ፊደላት ተለማመድ
+        {T.practise}
       </Link>
     </div>
   );
 }
 
 export function ProgressDashboard() {
+  const T = useText(TEXT);
   const { t: tProgress } = useT();
   const history = useStoredValue(getHistory, [] as HistoryEntry[]);
   const activity = useStoredValue(getActivity, {} as Activity);
@@ -249,7 +338,7 @@ export function ProgressDashboard() {
   const hasAnything = history.length > 0 || Object.keys(activity).length > 0;
 
   const handleClear = () => {
-    if (window.confirm('ሁሉንም ታሪክዎን፣ ፊደላት መረጃዎን እና የጨዋታ ውጤቶችዎን መሰረዝ እርግጠኛ ነዎት? ይህ ሊመለስ አይችልም።')) clearAllData();
+    if (window.confirm(T.confirmClear)) clearAllData();
   };
 
   return (
@@ -258,28 +347,28 @@ export function ProgressDashboard() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Big
-          label="ተከታታይ ቀናት"
+          label={T.streak}
           value={
             <span className="inline-flex items-center gap-1.5">
               <Icon name="flame" size={26} motion={summary.streak > 0 ? 'enter loop' : 'enter'} />
               {summary.streak}
             </span>
           }
-          sub={`ረጅሙ: ${summary.longest}`}
+          sub={T.longest(summary.longest)}
         />
-        <Big label="ምርጥ ፍጥነት (WPM)" value={summary.bestWpm} />
+        <Big label={T.bestWpm} value={summary.bestWpm} />
         <Big
-          label="የመጨረሻ 10 ፈተናዎች አማካይ"
+          label={T.avg10}
           value={summary.avgRecent}
           sub={
             summary.change === null ? undefined : summary.change >= 0 ? (
-              <span className="text-success">▲ {summary.change} ከበፊቶቹ 10</span>
+              <span className="text-success">▲ {summary.change} {T.vsPrev}</span>
             ) : (
-              <span className="text-error">▼ {Math.abs(summary.change)} ከበፊቶቹ 10</span>
+              <span className="text-error">▼ {Math.abs(summary.change)} {T.vsPrev}</span>
             )
           }
         />
-        <Big label="የተጠናቀቁ ፈተናዎች" value={history.length} sub={`በአጠቃላይ ${formatDuration(summary.totalSeconds)}`} />
+        <Big label={T.tests} value={history.length} sub={T.total(formatDuration(summary.totalSeconds, T))} />
       </div>
 
 
@@ -290,23 +379,23 @@ export function ProgressDashboard() {
 
       {tab === 'overview' && (
         <div className="space-y-6" role="tabpanel">
-      <Card title="የዛሬ ግብ">
+      <Card title={T.goalTitle}>
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-48 flex-1">
             <div className="h-3 overflow-hidden rounded-full bg-bg/60" aria-label={`Daily goal ${Math.round(goalProgress * 100)}%`}>
               <div className="h-full rounded-full bg-main transition-all" style={{ width: `${goalProgress * 100}%` }} />
             </div>
             <p className="mt-2 text-sm text-text">
-              {Math.floor(summary.todaySeconds / 60)} / {goal} ደቂቃ
+              {Math.floor(summary.todaySeconds / 60)} / {T.minutes(goal)}
               {goalProgress >= 1 && (
                 <span className="ml-2 inline-flex items-center gap-1 text-main">
-                  <Icon name="target" size={15} motion="enter loop" /> ዛሬ ግብዎን አሳክተዋል!
+                  <Icon name="target" size={15} motion="enter loop" /> {T.goalDone}
                 </span>
               )}
             </p>
           </div>
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-sub">ዕለታዊ ግብ (ደቂቃ):</span>
+            <span className="text-sub">{T.goalLabel}</span>
             <OptionGroup label="Daily goal in minutes" options={GOAL_OPTIONS} value={goal as (typeof GOAL_OPTIONS)[number]} onChange={setDailyGoalMinutes} />
           </div>
         </div>
@@ -315,28 +404,28 @@ export function ProgressDashboard() {
           {!hasAnything ? (
         <Card>
           <div className="py-6 text-center">
-            <p className="text-text">ገና ምንም ውጤት የለም። የመጀመሪያ ፈተናዎን ይውሰዱ፤ እድገትዎ እዚህ ይታያል።</p>
+            <p className="text-text">{T.empty}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <Link href="/" className="btn-primary">
-                ፈተና ውሰድ
+                {T.takeTest}
               </Link>
               <Link href="/daily" className="btn-secondary">
-                ዕለታዊ ፈተና
+                {T.daily}
               </Link>
             </div>
           </div>
         </Card>
           ) : (
             <>
-          <Card title="ፍጥነትና ትክክለኛነት በጊዜ ሂደት">
+          <Card title={T.trendTitle}>
             <TrendChart history={history} />
           </Card>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <Card title="የልምምድ ቀናት (16 ሳምንታት)">
+            <Card title={T.activityTitle}>
               <ActivityGrid activity={activity} />
             </Card>
-            <Card title="የሚያስቸግሩ ፊደላት">
+            <Card title={T.weakTitle}>
               <div className="mb-3">
                 <OptionGroup
                   label="Language"
@@ -366,13 +455,13 @@ export function ProgressDashboard() {
           {!hasAnything ? (
         <Card>
           <div className="py-6 text-center">
-            <p className="text-text">ገና ምንም ውጤት የለም። የመጀመሪያ ፈተናዎን ይውሰዱ፤ እድገትዎ እዚህ ይታያል።</p>
+            <p className="text-text">{T.empty}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <Link href="/" className="btn-primary">
-                ፈተና ውሰድ
+                {T.takeTest}
               </Link>
               <Link href="/daily" className="btn-secondary">
-                ዕለታዊ ፈተና
+                {T.daily}
               </Link>
             </div>
           </div>
@@ -380,13 +469,13 @@ export function ProgressDashboard() {
           ) : (
             <>
           <div className="grid gap-6 md:grid-cols-2">
-            <Card title="የግል ክብረ ወሰኖች">
+            <Card title={T.recordsTitle}>
               <ul className="divide-y divide-sub-alt text-sm">
                 {bestsByKind(history)
                   .slice(0, 10)
                   .map((h) => (
                     <li key={h.id} className="flex items-center justify-between gap-2 py-2">
-                      <span className="text-sub">{describeTest(h)}</span>
+                      <span className="text-sub">{describeTest(h, T.loc as Locale)}</span>
                       <span className="whitespace-nowrap tabular-nums">
                         <span className="font-semibold text-main">{h.wpm}</span> WPM · {Math.round(h.accuracy)}%
                       </span>
@@ -394,7 +483,7 @@ export function ProgressDashboard() {
                   ))}
               </ul>
             </Card>
-            <Card title="የጨዋታ ምርጥ ውጤቶች">
+            <Card title={T.gamesTitle}>
               <ul className="divide-y divide-sub-alt text-sm">
                 {GAMES.map((g) => {
                   const best = games[g.id];
@@ -420,15 +509,15 @@ export function ProgressDashboard() {
             </Card>
           </div>
 
-          <Card title="የቅርብ ጊዜ ፈተናዎች">
+          <Card title={T.recentTitle}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[460px] text-sm">
                 <thead>
                   <tr className="border-b border-sub-alt text-left text-sub">
                     <th className="px-2 py-2 font-medium">WPM</th>
-                    <th className="px-2 py-2 font-medium">ትክክለኛነት</th>
-                    <th className="px-2 py-2 font-medium">ፈተና</th>
-                    <th className="px-2 py-2 font-medium">ቀን</th>
+                    <th className="px-2 py-2 font-medium">{T.accuracy}</th>
+                    <th className="px-2 py-2 font-medium">{T.test}</th>
+                    <th className="px-2 py-2 font-medium">{T.date}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -439,7 +528,7 @@ export function ProgressDashboard() {
                       <tr key={h.id} className="border-b border-sub-alt/60 last:border-0">
                         <td className="px-2 py-2 font-semibold tabular-nums text-main">{h.wpm}</td>
                         <td className="px-2 py-2 tabular-nums">{Math.round(h.accuracy)}%</td>
-                        <td className="px-2 py-2 text-sub">{describeTest(h)}</td>
+                        <td className="px-2 py-2 text-sub">{describeTest(h, T.loc as Locale)}</td>
                         <td className="px-2 py-2 text-sub">{formatDate(h.timestamp)}</td>
                       </tr>
                     ))}
@@ -450,7 +539,7 @@ export function ProgressDashboard() {
 
           <div className="flex justify-center">
             <button type="button" onClick={handleClear} className="config-button text-error">
-              ታሪክ አጽዳ
+              {T.clear}
             </button>
           </div>
             </>

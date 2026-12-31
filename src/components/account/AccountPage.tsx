@@ -16,14 +16,90 @@ import {
   type LinkResult,
 } from '@/lib/sync/account';
 import { useAccount } from './useAccount';
+import { defineText, useText } from '@/hooks/useText';
 
-const WHAT_SYNCS = ['የፈተና ታሪክና ክብረ ወሰኖች', 'ተከታታይ ቀናትና ዕለታዊ ግብ', 'የፊደል ትምህርት ደረጃ', 'የፊደል ስህተትና ፍጥነት መረጃ', 'የጨዋታ ውጤቶችና ባጆች', 'ቅንብሮች'];
+const TEXT = defineText(
+  {
+    sync1: 'የፈተና ታሪክና ክብረ ወሰኖች',
+    sync2: 'ተከታታይ ቀናትና ዕለታዊ ግብ',
+    sync3: 'የፊደል ትምህርት ደረጃ',
+    sync4: 'የፊደል ስህተትና ፍጥነት መረጃ',
+    sync5: 'የጨዋታ ውጤቶችና ባጆች',
+    sync6: 'ቅንብሮች',
+    now: 'አሁን',
+    minutes: (n: number) => `ከ${n} ደቂቃ በፊት`,
+    hours: (n: number) => `ከ${n} ሰዓት በፊት`,
+    checkMail: 'ኢሜይልዎን ይመልከቱ',
+    sentTo: 'ወደ',
+    sentText: ' የመግቢያ ሊንክ ልከናል። ሊንኩን በዚሁ መሣሪያ ላይ ይክፈቱት። ካላገኙት በSpam አቃፊ ውስጥ ይፈልጉ።',
+    otherEmail: 'ሌላ ኢሜይል ይጠቀሙ',
+    signInTitle: 'ይግቡ ወይም አካውንት ይክፈቱ',
+    signInText: 'የይለፍ ቃል አያስፈልግም፤ ወደ ኢሜይልዎ የመግቢያ ሊንክ እንልካለን። እስከዛሬ በዚህ መሣሪያ ያደረጉት ሁሉ ወደ አካውንትዎ ይገባል።',
+    sending: 'እየላክን ነው…',
+    send: 'የመግቢያ ሊንክ ላክ',
+    offline: 'ለመግባት ከኢንተርኔት ጋር ይገናኙ።',
+    invalid: 'ትክክለኛ የኢሜይል አድራሻ ያስገቡ።',
+    failed: 'ሊንኩን መላክ አልተቻለም። ትንሽ ቆይተው ይሞክሩ።',
+    or: 'ወይም',
+    google: 'በGoogle ይግቡ',
+    syncOffline: 'ከኢንተርኔት ጋር ሲገናኙ ይመሳሰላል',
+    syncing: 'እየተመሳሰለ ነው…',
+    syncFailed: 'ማመሳሰል አልተቻለም',
+    synced: (when: string) => `ተመሳስሏል · ${when}`,
+    notSynced: 'ገና አልተመሳሰለም',
+    syncNow: 'አሁን አመሳስል',
+    signOut: 'ውጣ',
+    everyDevice: 'በዚህ አካውንት የሚገቡበት እያንዳንዱ መሣሪያ ተመሳሳይ እድገት ያሳያል። ከወጡ በኋላም ውጤቶችዎ በዚህ መሣሪያ ላይ ይቆያሉ።',
+    closed: 'አካውንት መክፈት ገና አልተከፈተም።',
+    closedText: 'እስከዚያው ሁሉም ውጤቶችዎ በዚህ መሣሪያ ላይ ደህንነታቸው ተጠብቆ ይቀመጣሉ፤ ያለ አካውንትም ሁሉንም መጠቀም ይችላሉ።',
+    whatSyncs: 'የሚመሳሰሉት',
+    privacy: 'ኢሜይልዎ ለመግቢያ ብቻ ያገለግላል፤ ለሌሎች አይታይም። በሰንጠረዦች ላይ የሚታየው የመረጡት ስም ብቻ ነው።',
+  },
+  {
+    sync1: 'Test history and records',
+    sync2: 'Streak and daily goal',
+    sync3: 'Letter lesson progress',
+    sync4: 'Letter mistakes and speed',
+    sync5: 'Game scores and badges',
+    sync6: 'Settings',
+    now: 'just now',
+    minutes: (n: number) => `${n} min ago`,
+    hours: (n: number) => `${n} h ago`,
+    checkMail: 'Check your email',
+    sentTo: 'We sent a sign-in link to',
+    sentText: '. Open it on this device. If you cannot find it, look in your spam folder.',
+    otherEmail: 'Use another email',
+    signInTitle: 'Sign in or create an account',
+    signInText: 'No password needed: we email you a sign-in link. Everything you have done on this device so far goes into your account.',
+    sending: 'Sending…',
+    send: 'Send sign-in link',
+    offline: 'Connect to the internet to sign in.',
+    invalid: 'Enter a valid email address.',
+    failed: 'Could not send the link. Try again in a little while.',
+    or: 'or',
+    google: 'Sign in with Google',
+    syncOffline: 'Syncs when you are online',
+    syncing: 'Syncing…',
+    syncFailed: 'Could not sync',
+    synced: (when: string) => `Synced · ${when}`,
+    notSynced: 'Not synced yet',
+    syncNow: 'Sync now',
+    signOut: 'Sign out',
+    everyDevice: 'Every device you sign in to with this account shows the same progress. Your results stay on this device after you sign out.',
+    closed: 'Accounts are not open yet.',
+    closedText: 'Until then, all your results are kept safely on this device, and everything works without an account.',
+    whatSyncs: 'What syncs',
+    privacy: 'Your email is used only to sign in and is never shown to others. Leaderboards show only the name you choose.',
+  },
+);
 
-function timeAgo(ms: number): string {
+
+
+function timeAgo(ms: number, T: (typeof TEXT)['am']): string {
   const s = Math.round((Date.now() - ms) / 1000);
-  if (s < 60) return 'አሁን';
-  if (s < 3600) return `ከ${Math.round(s / 60)} ደቂቃ በፊት`;
-  if (s < 86400) return `ከ${Math.round(s / 3600)} ሰዓት በፊት`;
+  if (s < 60) return T.now;
+  if (s < 3600) return T.minutes(Math.round(s / 60));
+  if (s < 86400) return T.hours(Math.round(s / 3600));
   return new Date(ms).toLocaleString();
 }
 
@@ -39,6 +115,7 @@ function GoogleMark() {
 }
 
 function SignedOut() {
+  const T = useText(TEXT);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | LinkResult>('idle');
   const online = useOnline();
@@ -55,12 +132,12 @@ function SignedOut() {
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-main/12 text-main">
           <Mail size={22} />
         </span>
-        <h2 className="mt-3 text-lg font-semibold text-text">ኢሜይልዎን ይመልከቱ</h2>
+        <h2 className="mt-3 text-lg font-semibold text-text">{T.checkMail}</h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-sub">
-          ወደ <span className="text-text">{email.trim()}</span> የመግቢያ ሊንክ ልከናል። ሊንኩን በዚሁ መሣሪያ ላይ ይክፈቱት። ካላገኙት በSpam አቃፊ ውስጥ ይፈልጉ።
+          {T.sentTo} <span className="text-text">{email.trim()}</span>{T.sentText}
         </p>
         <button type="button" className="config-button mt-3 text-sm" onClick={() => setState('idle')}>
-          ሌላ ኢሜይል ይጠቀሙ
+          {T.otherEmail}
         </button>
       </div>
     );
@@ -68,8 +145,8 @@ function SignedOut() {
 
   return (
     <div className="panel">
-      <h2 className="font-semibold text-text">ይግቡ ወይም አካውንት ይክፈቱ</h2>
-      <p className="mt-1 text-sm text-sub">የይለፍ ቃል አያስፈልግም፤ ወደ ኢሜይልዎ የመግቢያ ሊንክ እንልካለን። እስከዛሬ በዚህ መሣሪያ ያደረጉት ሁሉ ወደ አካውንትዎ ይገባል።</p>
+      <h2 className="font-semibold text-text">{T.signInTitle}</h2>
+      <p className="mt-1 text-sm text-sub">{T.signInText}</p>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="account-email">
           Email
@@ -90,21 +167,21 @@ function SignedOut() {
           className="min-w-0 flex-1 rounded-lg border border-sub-alt bg-bg px-3 py-2.5 text-text outline-none focus:border-main"
         />
         <button type="submit" className="btn-primary" disabled={state === 'sending' || !online}>
-          {state === 'sending' ? 'እየላክን ነው…' : 'የመግቢያ ሊንክ ላክ'}
+          {state === 'sending' ? T.sending : T.send}
         </button>
       </form>
       <p className="mt-2 min-h-5 text-sm" aria-live="polite">
-        {!online && <span className="text-sub">ለመግባት ከኢንተርኔት ጋር ይገናኙ።</span>}
-        {online && state === 'invalid' && <span className="text-error">ትክክለኛ የኢሜይል አድራሻ ያስገቡ።</span>}
-        {online && state === 'failed' && <span className="text-error">ሊንኩን መላክ አልተቻለም። ትንሽ ቆይተው ይሞክሩ።</span>}
+        {!online && <span className="text-sub">{T.offline}</span>}
+        {online && state === 'invalid' && <span className="text-error">{T.invalid}</span>}
+        {online && state === 'failed' && <span className="text-error">{T.failed}</span>}
       </p>
       {GOOGLE_SIGN_IN && (
         <>
           <div className="my-4 flex items-center gap-3 text-xs text-sub" aria-hidden="true">
-            <span className="h-px flex-1 bg-sub-alt" /> ወይም <span className="h-px flex-1 bg-sub-alt" />
+            <span className="h-px flex-1 bg-sub-alt" /> {T.or} <span className="h-px flex-1 bg-sub-alt" />
           </div>
           <button type="button" className="btn-secondary w-full" disabled={!online} onClick={() => void signInWithGoogle()}>
-            <GoogleMark /> በGoogle ይግቡ
+            <GoogleMark /> {T.google}
           </button>
         </>
       )}
@@ -113,6 +190,7 @@ function SignedOut() {
 }
 
 function SignedIn({ email }: { email: string }) {
+  const T = useText(TEXT);
   const [synced, setSynced] = useState<number | null>(null);
   const [state, setState] = useState<'idle' | 'syncing' | 'failed'>('idle');
   const online = useOnline();
@@ -141,32 +219,33 @@ function SignedIn({ email }: { email: string }) {
             <p className="truncate font-semibold text-text">{email}</p>
             <p className="text-sm text-sub" aria-live="polite" data-testid="sync-state">
               {!online
-                ? 'ከኢንተርኔት ጋር ሲገናኙ ይመሳሰላል'
+                ? T.syncOffline
                 : state === 'syncing'
-                  ? 'እየተመሳሰለ ነው…'
+                  ? T.syncing
                   : state === 'failed'
-                    ? 'ማመሳሰል አልተቻለም'
+                    ? T.syncFailed
                     : synced
-                      ? `ተመሳስሏል · ${timeAgo(synced)}`
-                      : 'ገና አልተመሳሰለም'}
+                      ? T.synced(timeAgo(synced, T))
+                      : T.notSynced}
             </p>
           </div>
         </div>
         <div className="flex gap-2">
           <button type="button" className="btn-secondary" onClick={sync} disabled={state === 'syncing' || !online}>
-            አሁን አመሳስል
+            {T.syncNow}
           </button>
           <button type="button" className="btn-secondary" onClick={() => void signOut()}>
-            ውጣ
+            {T.signOut}
           </button>
         </div>
       </div>
-      <p className="mt-4 text-sm text-sub">በዚህ አካውንት የሚገቡበት እያንዳንዱ መሣሪያ ተመሳሳይ እድገት ያሳያል። ከወጡ በኋላም ውጤቶችዎ በዚህ መሣሪያ ላይ ይቆያሉ።</p>
+      <p className="mt-4 text-sm text-sub">{T.everyDevice}</p>
     </div>
   );
 }
 
 export function AccountPage() {
+  const T = useText(TEXT);
   const account = useAccount();
   const available = accountsAvailable();
 
@@ -176,8 +255,8 @@ export function AccountPage() {
 
       {!available ? (
         <div className="panel" data-testid="accounts-unavailable">
-          <p className="text-text">አካውንት መክፈት ገና አልተከፈተም።</p>
-          <p className="mt-1 text-sm text-sub">እስከዚያው ሁሉም ውጤቶችዎ በዚህ መሣሪያ ላይ ደህንነታቸው ተጠብቆ ይቀመጣሉ፤ ያለ አካውንትም ሁሉንም መጠቀም ይችላሉ።</p>
+          <p className="text-text">{T.closed}</p>
+          <p className="mt-1 text-sm text-sub">{T.closedText}</p>
         </div>
       ) : account === undefined ? (
         <div className="panel space-y-3" aria-label="Loading">
@@ -192,16 +271,16 @@ export function AccountPage() {
 
       <div className="panel">
         <h2 className="mb-2 flex items-center gap-2 font-semibold text-text">
-          <Icon name="check" size={18} motion="enter" className="text-main" /> የሚመሳሰሉት
+          <Icon name="check" size={18} motion="enter" className="text-main" /> {T.whatSyncs}
         </h2>
         <ul className="grid gap-1.5 text-sm text-text sm:grid-cols-2">
-          {WHAT_SYNCS.map((item) => (
+          {[T.sync1, T.sync2, T.sync3, T.sync4, T.sync5, T.sync6].map((item) => (
             <li key={item} className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-main" aria-hidden="true" /> {item}
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-sub">ኢሜይልዎ ለመግቢያ ብቻ ያገለግላል፤ ለሌሎች አይታይም። በሰንጠረዦች ላይ የሚታየው የመረጡት ስም ብቻ ነው።</p>
+        <p className="mt-3 text-xs text-sub">{T.privacy}</p>
       </div>
     </div>
   );

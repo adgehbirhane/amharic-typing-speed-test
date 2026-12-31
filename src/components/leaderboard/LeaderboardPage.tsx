@@ -22,9 +22,54 @@ import {
 import { getHistory } from '@/lib/storage';
 import { LANGUAGE_LABELS } from '@/lib/typing/labels';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
+import { defineText, useText } from '@/hooks/useText';
 
-const PERIOD_LABELS: Record<BoardPeriod, string> = { daily: 'የዛሬ', alltime: 'የምንጊዜም' };
-const SECONDS_TABS = RANKED_SECONDS.map((s) => ({ id: String(s) as `${RankedSeconds}`, label: `${s} ሰከንድ` }));
+const TEXT = defineText(
+  {
+    today: 'የዛሬ',
+    alltime: 'የምንጊዜም',
+    seconds: (s: number) => `${s} ሰከንድ`,
+    you: 'እርስዎ',
+    name: 'ስም',
+    raw: 'ጥሬ',
+    accuracy: 'ትክክለኛነት',
+    consistency: 'ወጥነት',
+    date: 'ቀን',
+    deviceOnly: 'የጋራ ሰንጠረዡ ገና አልተከፈተም። እስከዚያው የዚህ መሣሪያ ምርጥ ውጤቶች እነዚህ ናቸው።',
+    empty: 'እስካሁን ምንም ውጤት የለም። የመጀመሪያው ይሁኑ!',
+    take: (s: number) => `የ${s} ሰከንድ ፈተና ውሰድ`,
+    offline: 'ሰንጠረዡ ከኢንተርኔት ጋር ሲገናኙ ይታያል።',
+    failed: 'ሰንጠረዡን አሁን መጫን አልተቻለም።',
+    retry: 'እንደገና ሞክር',
+    count: (n: number) => `${n} ተወዳዳሪዎች`,
+    todayUtc: ' ዛሬ (በዓለም ሰዓት UTC)',
+    joinTitle: 'በሰንጠረዡ ላይ ይታዩ',
+    joinHint: 'ስም ሲያስገቡ የ15 እና የ60 ሰከንድ ውጤቶችዎ በራሳቸው ይገባሉ።',
+  },
+  {
+    today: 'Today',
+    alltime: 'All time',
+    seconds: (s: number) => `${s} seconds`,
+    you: 'you',
+    name: 'Name',
+    raw: 'Raw',
+    accuracy: 'Accuracy',
+    consistency: 'Consistency',
+    date: 'Date',
+    deviceOnly: 'The shared leaderboard is not open yet. Until then, these are the best results on this device.',
+    empty: 'No results yet. Be the first!',
+    take: (s: number) => `Take a ${s} second test`,
+    offline: 'The leaderboard shows when you are online.',
+    failed: 'Could not load the leaderboard just now.',
+    retry: 'Try again',
+    count: (n: number) => `${n} typists`,
+    todayUtc: ' today (UTC)',
+    joinTitle: 'Show up on the leaderboard',
+    joinHint: 'Add a name and your 15 and 60 second results are entered for you.',
+  },
+);
+
+
 
 function formatDate(iso: string | number): string {
   const d = new Date(iso);
@@ -32,12 +77,13 @@ function formatDate(iso: string | number): string {
 }
 
 function Row({ row }: { row: BoardRow }) {
+  const T = useText(TEXT);
   return (
     <tr className={`border-b border-sub-alt/60 last:border-0 ${row.mine ? 'bg-main/10' : ''}`} aria-current={row.mine ? 'true' : undefined}>
       <td className="px-3 py-2.5 tabular-nums text-sub">{row.rank <= 3 ? <span className="font-semibold text-main">{row.rank}</span> : row.rank}</td>
       <td className="max-w-[10rem] truncate px-3 py-2.5 text-text">
         {row.name}
-        {row.mine && <span className="ml-1 text-xs text-main">(እርስዎ)</span>}
+        {row.mine && <span className="ml-1 text-xs text-main">({T.you})</span>}
       </td>
       <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-main">{row.wpm}</td>
       <td className="hidden px-3 py-2.5 text-right tabular-nums text-sub sm:table-cell">{row.raw}</td>
@@ -49,16 +95,17 @@ function Row({ row }: { row: BoardRow }) {
 }
 
 function TableHead() {
+  const T = useText(TEXT);
   return (
     <thead>
       <tr className="border-b border-sub-alt text-left text-xs text-sub">
         <th className="px-3 py-2 font-medium">#</th>
-        <th className="px-3 py-2 font-medium">ስም</th>
+        <th className="px-3 py-2 font-medium">{T.name}</th>
         <th className="px-3 py-2 text-right font-medium">WPM</th>
-        <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">ጥሬ</th>
-        <th className="px-3 py-2 text-right font-medium">ትክክለኛነት</th>
-        <th className="hidden px-3 py-2 text-right font-medium md:table-cell">ወጥነት</th>
-        <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">ቀን</th>
+        <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">{T.raw}</th>
+        <th className="px-3 py-2 text-right font-medium">{T.accuracy}</th>
+        <th className="hidden px-3 py-2 text-right font-medium md:table-cell">{T.consistency}</th>
+        <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">{T.date}</th>
       </tr>
     </thead>
   );
@@ -66,11 +113,12 @@ function TableHead() {
 
 /** When there is no shared board: this device's own best ranked results. */
 function DeviceBoard({ seconds, language, period }: { seconds: RankedSeconds; language: Language; period: BoardPeriod }) {
+  const T = useText(TEXT);
   const history = useStoredValue(getHistory, [] as HistoryEntry[]);
   const bests = localBests({ seconds, language, period }, history);
   return (
     <>
-      <p className="mb-3 text-sm text-sub">የጋራ ሰንጠረዡ ገና አልተከፈተም። እስከዚያው የዚህ መሣሪያ ምርጥ ውጤቶች እነዚህ ናቸው።</p>
+      <p className="mb-3 text-sm text-sub">{T.deviceOnly}</p>
       {bests.length === 0 ? (
         <EmptyState seconds={seconds} />
       ) : (
@@ -81,7 +129,7 @@ function DeviceBoard({ seconds, language, period }: { seconds: RankedSeconds; la
               {bests.map((h, i) => (
                 <Row
                   key={h.id}
-                  row={{ rank: i + 1, name: getProfile().name || 'እርስዎ', wpm: h.wpm, raw: h.rawWpm ?? h.wpm, accuracy: h.accuracy, consistency: h.consistency ?? 0, at: new Date(h.timestamp).toISOString(), mine: false }}
+                  row={{ rank: i + 1, name: getProfile().name || T.you, wpm: h.wpm, raw: h.rawWpm ?? h.wpm, accuracy: h.accuracy, consistency: h.consistency ?? 0, at: new Date(h.timestamp).toISOString(), mine: false }}
                 />
               ))}
             </tbody>
@@ -93,17 +141,19 @@ function DeviceBoard({ seconds, language, period }: { seconds: RankedSeconds; la
 }
 
 function EmptyState({ seconds }: { seconds: RankedSeconds }) {
+  const T = useText(TEXT);
   return (
     <div className="py-8 text-center">
-      <p className="text-text">እስካሁን ምንም ውጤት የለም። የመጀመሪያው ይሁኑ!</p>
+      <p className="text-text">{T.empty}</p>
       <Link href="/" className="btn-primary mt-4">
-        የ{seconds} ሰከንድ ፈተና ውሰድ
+        {T.take(seconds)}
       </Link>
     </div>
   );
 }
 
 export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedLeaderboard }) {
+  const T = useText(TEXT);
   const [seconds, setSeconds] = useState<RankedSeconds>(60);
   const [language, setLanguage] = useState<Language>('amharic');
   const [period, setPeriod] = useState<BoardPeriod>('daily');
@@ -155,9 +205,9 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
 
       <div className="panel">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <Tabs tabs={SECONDS_TABS} value={String(seconds) as `${RankedSeconds}`} onChange={(id) => setSeconds(Number(id) as RankedSeconds)} label="Test length" />
+          <Tabs tabs={RANKED_SECONDS.map((s) => ({ id: String(s) as `${RankedSeconds}`, label: T.seconds(s) }))} value={String(seconds) as `${RankedSeconds}`} onChange={(id) => setSeconds(Number(id) as RankedSeconds)} label="Test length" />
           <div className="flex flex-wrap items-center gap-1 rounded-xl bg-bg/50 px-1 py-0.5 text-sm">
-            <OptionGroup label="Period" options={['daily', 'alltime'] as const} value={period} onChange={setPeriod} format={(p) => PERIOD_LABELS[p]} />
+            <OptionGroup label="Period" options={['daily', 'alltime'] as const} value={period} onChange={setPeriod} format={(p) => (p === 'daily' ? T.today : T.alltime)} />
             <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
             <OptionGroup label="Language" options={['amharic', 'english'] as Language[]} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} />
           </div>
@@ -166,12 +216,12 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
         {!board.available ? (
           <DeviceBoard seconds={seconds} language={language} period={period} />
         ) : !online ? (
-          <p className="py-8 text-center text-sm text-sub">ሰንጠረዡ ከኢንተርኔት ጋር ሲገናኙ ይታያል።</p>
+          <p className="py-8 text-center text-sm text-sub">{T.offline}</p>
         ) : failed ? (
           <p className="flex flex-wrap items-center justify-center gap-2 py-8 text-sm text-sub" role="alert">
-            ሰንጠረዡን አሁን መጫን አልተቻለም።
+            {T.failed}
             <button type="button" className="text-main underline-offset-4 hover:underline" onClick={() => setAttempt((n) => n + 1)}>
-              እንደገና ሞክር
+              {T.retry}
             </button>
           </p>
         ) : rows === null ? (
@@ -198,7 +248,7 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
               )}
             </table>
             <p className="mt-3 text-xs text-sub">
-              {size} ተወዳዳሪዎች{period === 'daily' ? ' ዛሬ (በዓለም ሰዓት UTC)' : ''}
+              {T.count(size)}{period === 'daily' ? T.todayUtc : ''}
             </p>
           </div>
         )}
@@ -206,8 +256,8 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
 
       {board.available && name === '' && (
         <div className="panel mt-4 max-w-xl">
-          <h2 className="mb-1 font-semibold text-text">በሰንጠረዡ ላይ ይታዩ</h2>
-          <p className="mb-3 text-sm text-sub">ስም ሲያስገቡ የ15 እና የ60 ሰከንድ ውጤቶችዎ በራሳቸው ይገባሉ።</p>
+          <h2 className="mb-1 font-semibold text-text">{T.joinTitle}</h2>
+          <p className="mb-3 text-sm text-sub">{T.joinHint}</p>
           <NameField onSaved={setName} />
         </div>
       )}
