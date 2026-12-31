@@ -73,6 +73,14 @@ function English() {
           is on this device.
         </p>
       </Card>
+      <Card id="credits" title="Credits">
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          <li>Heritage facts: the UNESCO World Heritage Centre pages for each place, linked in the game.</li>
+          <li>3D sky light: a Poly Haven sky (CC0), through the pmndrs assets collection (CC0), with its cloud texture.</li>
+          <li>3D engine: three.js, React Three Fiber and drei (MIT). The heritage models are drawn for this site.</li>
+          <li>Typefaces: Abyssinica SIL and Noto Sans Ethiopic (SIL Open Font License). Icons: Lucide (ISC).</li>
+        </ul>
+      </Card>
     </>
   );
 }
@@ -132,6 +140,14 @@ function Amharic() {
           ከውጤቶችዎ ጋር ያሳያሉ፣ ከገቡ ደግሞ እድገትዎ በአካውንትዎ ውስጥ ተቀምጦ ወደ ሌሎች መሣሪያዎች ይከተልዎታል። ኢሜይልዎ ለመግቢያ ብቻ
           ያገለግላል። የአሳሽዎን መረጃ ማጽዳት ወይም በእድገት ገጹ ላይ &quot;ታሪክ አጽዳ&quot; በዚህ መሣሪያ ላይ ያለውን ይሰርዛል።
         </p>
+      </Card>
+      <Card id="credits" title="ምስጋና">
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          <li>የቅርስ እውነታዎች: የዩኔስኮ የዓለም ቅርስ ማዕከል ገጾች፤ በጨዋታው ውስጥ ተያይዘዋል።</li>
+          <li>የ3D ሰማይ ብርሃን: የPoly Haven ሰማይ (CC0)፣ በpmndrs assets ስብስብ (CC0) በኩል፣ ከደመና ምስሉ ጋር።</li>
+          <li>የ3D ሞተር: three.js፣ React Three Fiber እና drei (MIT)። የቅርሶቹ ሞዴሎች ለዚህ ጣቢያ የተሠሩ ናቸው።</li>
+          <li>ፊደላት: Abyssinica SIL እና Noto Sans Ethiopic (SIL Open Font License)። ምልክቶች: Lucide (ISC)።</li>
+        </ul>
       </Card>
     </>
   );

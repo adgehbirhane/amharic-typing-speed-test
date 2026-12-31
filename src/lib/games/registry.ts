@@ -39,6 +39,17 @@ export const GAMES: GameInfo[] = [
     icon: 'car',
   },
   {
+    id: 'typing-defense',
+    title: 'ምሽጉን ጠብቅ',
+    englishTitle: 'Typing Defense',
+    description: 'ቃላት ወደ ምሽግዎ ይጓዛሉ። እያንዳንዱን ቃል በመተየብ ያስቁሙ። ማዕበሎቹ እየበዙ እና እየፈጠኑ ይመጣሉ።',
+    skill: 'ጫና ውስጥ ሆኖ ረጋ ብሎ መተየብ',
+    englishDescription: 'Words march toward your fort. Stop each one by typing it. The waves grow bigger and faster.',
+    englishSkill: 'Staying calm while typing under pressure',
+    icon: 'castle',
+  },
+
+  {
     id: 'word-rain',
     title: 'የቃላት ዝናብ',
     englishTitle: 'Word Rain',
@@ -57,18 +68,7 @@ export const GAMES: GameInfo[] = [
     englishDescription: 'Pop as many balloons as you can in 60 seconds. Golden balloons score three times as much.',
     englishSkill: 'Accuracy against the clock',
     icon: 'balloon',
-  },
-  {
-    id: 'typing-defense',
-    title: 'ምሽጉን ጠብቅ',
-    englishTitle: 'Typing Defense',
-    description: 'ቃላት ወደ ምሽግዎ ይጓዛሉ። እያንዳንዱን ቃል በመተየብ ያስቁሙ። ማዕበሎቹ እየበዙ እና እየፈጠኑ ይመጣሉ።',
-    skill: 'ጫና ውስጥ ሆኖ ረጋ ብሎ መተየብ',
-    englishDescription: 'Words march toward your fort. Stop each one by typing it. The waves grow bigger and faster.',
-    englishSkill: 'Staying calm while typing under pressure',
-    icon: 'castle',
-  },
-];
+  },];
 
 export function gameById(id: GameId): GameInfo {
   const game = GAMES.find((g) => g.id === id);

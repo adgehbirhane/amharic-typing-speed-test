@@ -1237,3 +1237,21 @@
     .heritage-reached { animation: none; opacity: 0.95; }
   }
 }
+
+/* Heritage game in fullscreen (or the full-window view where fullscreen is not available). */
+@layer components {
+  .heritage-immersive {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow-y: auto;
+    background: var(--bg-color);
+  }
+  .heritage-immersive > .page,
+  .heritage-immersive > .page-gutter {
+    max-width: 96rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+  .heritage-immersive > .page > :first-child { margin-bottom: 0.75rem; }
+}

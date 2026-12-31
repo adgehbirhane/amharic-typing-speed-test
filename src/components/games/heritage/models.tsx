@@ -4,7 +4,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { HeritageSiteId } from '@/lib/games/heritage';
-import { Acacia, Base, Box, Cylinder, Horizon, Piece, Scatter, Sphere, Tree, mat, seeded, smoothstep, useSceneState, type Vec3 } from './kit';
+import { Acacia, Base, Box, Cylinder, Horizon, Piece, Scatter, Sphere, Tree, mat, seeded, smoothstep, useSceneState, withGrain, type Vec3 } from './kit';
 
 /**
  * Low-poly dioramas of the heritage places. Each one builds itself as the passage is
@@ -167,7 +167,7 @@ function Terrain() {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     return g;
   }, []);
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), []);
+  const material = useMemo(() => withGrain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), 0.22), []);
   useFrame(() => {
     const m = ref.current;
     if (!m) return;
@@ -366,7 +366,8 @@ function Water() {
     return g;
   }, []);
   const base = useMemo(() => Float32Array.from((geometry.attributes.position as THREE.BufferAttribute).array), [geometry]);
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3d7f99', flatShading: true, roughness: 0.35, metalness: 0.15 }), []);
+  // Calm water that mirrors the sky.
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2f6f86', roughness: 0.12, metalness: 0.35, envMapIntensity: 1.2 }), []);
   useFrame(() => {
     if (state.current.reduced) return;
     const pos = geometry.attributes.position as THREE.BufferAttribute;
@@ -575,7 +576,7 @@ function Stairs() {
 
 /** The dim nave inside Bete Giyorgis, lit by candles at the sanctuary. */
 function Nave() {
-  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6f3f30', side: THREE.BackSide, flatShading: true, roughness: 1 }), []);
+  const wall = useMemo(() => withGrain(new THREE.MeshStandardMaterial({ color: '#6f3f30', side: THREE.BackSide, roughness: 1 }), 0.25), []);
   return (
     <group position={[0, -DEPTH + 0.3, 0]}>
       <mesh material={wall} position={[0, 1.15, 0]} scale={[1.6, 2.3, 4.9]} receiveShadow>
@@ -648,7 +649,7 @@ export const HARAR_ALLEY: Vec3[] = [
   [0, 0, 3.5],
 ];
 
-function distanceToPath(p: Vec3, path: Vec3[]): number {
+export function distanceToPath(p: Vec3, path: Vec3[]): number {
   let best = Infinity;
   for (let i = 0; i < path.length - 1; i++) {
     const [ax, , az] = path[i];
