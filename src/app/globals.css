@@ -26,8 +26,9 @@
   color-scheme: light;
 }
 
-[data-theme="dark"] {
-  /* Dark theme (MonkeyType inspired) */
+/* Colour themes. Generated from src/lib/themes.ts; every text colour meets WCAG AA on its page. */
+
+[data-theme='dark'] {
   --bg-color: #323437;
   --main-color: #e2b714;
   --caret-color: #e2b714;
@@ -35,12 +36,156 @@
   --untyped-color: #7a7d82;
   --sub-alt-color: #2c2e31;
   --text-color: #d1d0c5;
-  --error-color: #e8707a;
-  --error-extra-color: #7e2a33;
-  --colorful-error-color: #e8707a;
-  --colorful-error-extra-color: #7e2a33;
+  --error-color: #f0848d;
+  --error-extra-color: color-mix(in srgb, #f0848d 60%, #323437);
+  --colorful-error-color: #f0848d;
+  --colorful-error-extra-color: color-mix(in srgb, #f0848d 60%, #323437);
   --success-color: #4ade80;
   color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg-color: #f4f4f5;
+  --main-color: #8a5d00;
+  --caret-color: #8a5d00;
+  --sub-color: #5f6570;
+  --untyped-color: #7c828c;
+  --sub-alt-color: #e4e4e7;
+  --text-color: #1f2328;
+  --error-color: #b4243a;
+  --error-extra-color: color-mix(in srgb, #b4243a 60%, #f4f4f5);
+  --colorful-error-color: #b4243a;
+  --colorful-error-extra-color: color-mix(in srgb, #b4243a 60%, #f4f4f5);
+  --success-color: #15803d;
+  color-scheme: light;
+}
+
+[data-theme='midnight'] {
+  --bg-color: #0f172a;
+  --main-color: #7dd3fc;
+  --caret-color: #7dd3fc;
+  --sub-color: #94a3b8;
+  --untyped-color: #64748b;
+  --sub-alt-color: #1e293b;
+  --text-color: #e2e8f0;
+  --error-color: #fb7185;
+  --error-extra-color: color-mix(in srgb, #fb7185 60%, #0f172a);
+  --colorful-error-color: #fb7185;
+  --colorful-error-extra-color: color-mix(in srgb, #fb7185 60%, #0f172a);
+  --success-color: #4ade80;
+  color-scheme: dark;
+}
+
+[data-theme='forest'] {
+  --bg-color: #1c2a22;
+  --main-color: #a3e635;
+  --caret-color: #a3e635;
+  --sub-color: #9db3a6;
+  --untyped-color: #6f8a7b;
+  --sub-alt-color: #25362c;
+  --text-color: #e3ece6;
+  --error-color: #f87171;
+  --error-extra-color: color-mix(in srgb, #f87171 60%, #1c2a22);
+  --colorful-error-color: #f87171;
+  --colorful-error-extra-color: color-mix(in srgb, #f87171 60%, #1c2a22);
+  --success-color: #86efac;
+  color-scheme: dark;
+}
+
+[data-theme='coffee'] {
+  --bg-color: #2b211c;
+  --main-color: #e0a96d;
+  --caret-color: #e0a96d;
+  --sub-color: #b3a196;
+  --untyped-color: #8a786d;
+  --sub-alt-color: #382b24;
+  --text-color: #f0e6dc;
+  --error-color: #f28b82;
+  --error-extra-color: color-mix(in srgb, #f28b82 60%, #2b211c);
+  --colorful-error-color: #f28b82;
+  --colorful-error-extra-color: color-mix(in srgb, #f28b82 60%, #2b211c);
+  --success-color: #a3d9a5;
+  color-scheme: dark;
+}
+
+[data-theme='ocean'] {
+  --bg-color: #0b2530;
+  --main-color: #2dd4bf;
+  --caret-color: #2dd4bf;
+  --sub-color: #8fb3bf;
+  --untyped-color: #5f8794;
+  --sub-alt-color: #12323f;
+  --text-color: #dceff4;
+  --error-color: #ff8a80;
+  --error-extra-color: color-mix(in srgb, #ff8a80 60%, #0b2530);
+  --colorful-error-color: #ff8a80;
+  --colorful-error-extra-color: color-mix(in srgb, #ff8a80 60%, #0b2530);
+  --success-color: #86efac;
+  color-scheme: dark;
+}
+
+[data-theme='contrast'] {
+  --bg-color: #000000;
+  --main-color: #ffd400;
+  --caret-color: #ffd400;
+  --sub-color: #c7c7c7;
+  --untyped-color: #9a9a9a;
+  --sub-alt-color: #1a1a1a;
+  --text-color: #ffffff;
+  --error-color: #ff6b6b;
+  --error-extra-color: color-mix(in srgb, #ff6b6b 60%, #000000);
+  --colorful-error-color: #ff6b6b;
+  --colorful-error-extra-color: color-mix(in srgb, #ff6b6b 60%, #000000);
+  --success-color: #5dff8a;
+  color-scheme: dark;
+}
+
+[data-theme='paper'] {
+  --bg-color: #f6f1e7;
+  --main-color: #9a3412;
+  --caret-color: #9a3412;
+  --sub-color: #6b5e4f;
+  --untyped-color: #8c7f6f;
+  --sub-alt-color: #e9e1d1;
+  --text-color: #2a2118;
+  --error-color: #b42318;
+  --error-extra-color: color-mix(in srgb, #b42318 60%, #f6f1e7);
+  --colorful-error-color: #b42318;
+  --colorful-error-extra-color: color-mix(in srgb, #b42318 60%, #f6f1e7);
+  --success-color: #166534;
+  color-scheme: light;
+}
+
+[data-theme='rose'] {
+  --bg-color: #fdf2f4;
+  --main-color: #be185d;
+  --caret-color: #be185d;
+  --sub-color: #6f5a63;
+  --untyped-color: #93808a;
+  --sub-alt-color: #f6e1e7;
+  --text-color: #2d1a22;
+  --error-color: #b91c1c;
+  --error-extra-color: color-mix(in srgb, #b91c1c 60%, #fdf2f4);
+  --colorful-error-color: #b91c1c;
+  --colorful-error-extra-color: color-mix(in srgb, #b91c1c 60%, #fdf2f4);
+  --success-color: #15803d;
+  color-scheme: light;
+}
+
+[data-theme='sky'] {
+  --bg-color: #eef6fb;
+  --main-color: #0b6b9e;
+  --caret-color: #0b6b9e;
+  --sub-color: #506372;
+  --untyped-color: #7a8b98;
+  --sub-alt-color: #dcebf4;
+  --text-color: #13212b;
+  --error-color: #b42318;
+  --error-extra-color: color-mix(in srgb, #b42318 60%, #eef6fb);
+  --colorful-error-color: #b42318;
+  --colorful-error-extra-color: color-mix(in srgb, #b42318 60%, #eef6fb);
+  --success-color: #15803d;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -80,14 +225,12 @@
 @layer components {
   /* Amharic text styling */
   .amharic-text {
-    font-family: var(--font-amharic), var(--font-ethiopic), monospace;
     font-feature-settings: "liga" 1, "calt" 1;
     text-rendering: optimizeLegibility;
   }
 
   /* Typing passage */
   .typing-text {
-    font-family: var(--font-amharic), var(--font-ethiopic), monospace;
     font-size: var(--typing-font-size);
     line-height: var(--typing-line-height);
     letter-spacing: 0.02em;
@@ -126,6 +269,17 @@
 
   .char.pending {
     color: var(--main-color);
+  }
+
+  /* Blind mode: mistakes look like any typed letter until the result. */
+  [data-blind='true'] .typing-text .char.incorrect {
+    color: var(--text-color);
+    text-decoration: none;
+    background-color: transparent;
+  }
+
+  [data-live-speed='off'] .live-speed {
+    visibility: hidden;
   }
 
   /* Smooth caret, positioned by TypingArea */
@@ -177,8 +331,46 @@
     --typing-scale: 1.45;
   }
 
-  [data-typing-font='noto'] .typing-text {
-    font-family: var(--font-ethiopic), var(--font-amharic), sans-serif;
+  /* Typing fonts from the settings page: one for Amharic, one for Latin letters. The
+     Latin font comes first so it takes English letters; Ethiopic letters fall through. */
+  :root {
+    --typing-ethiopic: var(--font-amharic);
+    --typing-latin: ;
+  }
+
+  [data-typing-font='noto'] {
+    --typing-ethiopic: var(--font-ethiopic);
+  }
+
+  [data-typing-font='noto-serif'] {
+    --typing-ethiopic: 'Noto Serif Ethiopic';
+  }
+
+  [data-typing-font='menbere'] {
+    --typing-ethiopic: 'Menbere';
+  }
+
+  [data-latin-font='jetbrains'] {
+    --typing-latin: 'JetBrains Mono',;
+  }
+
+  [data-latin-font='roboto-mono'] {
+    --typing-latin: 'Roboto Mono',;
+  }
+
+  [data-latin-font='plex-mono'] {
+    --typing-latin: 'IBM Plex Mono',;
+  }
+
+  [data-latin-font='system'] {
+    --typing-latin: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial,;
+  }
+
+  .typing-text,
+  .game-input,
+  .game-word,
+  .amharic-text {
+    font-family: var(--typing-latin) var(--typing-ethiopic), var(--font-amharic), sans-serif;
   }
 
   .typing-input {
@@ -449,7 +641,6 @@
   }
 
   .game-input {
-    font-family: var(--font-amharic), var(--font-ethiopic), sans-serif;
     font-size: max(16px, 1.5rem);
   }
 
@@ -472,7 +663,6 @@
   }
 
   .game-word {
-    font-family: var(--font-amharic), var(--font-ethiopic), sans-serif;
     white-space: nowrap;
   }
 

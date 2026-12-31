@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons/Icon';
 import { getProfile } from '@/lib/profile';
 import { speedLeaderboard, type RankedScore, type SpeedLeaderboard } from '@/lib/speedLeaderboard';
+import { useT } from '@/hooks/useT';
 
 type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'ranked'; rank: number; size: number } | { kind: 'noname' } | { kind: 'failed' };
 
@@ -15,6 +16,7 @@ type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'ranked'; rank: nu
 export function RankLine({ score, board = speedLeaderboard() }: { score: RankedScore | null; board?: SpeedLeaderboard }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const sent = useRef(false);
+  const { t } = useT();
 
   useEffect(() => {
     if (!score || !board.available || sent.current) return;
@@ -42,24 +44,24 @@ export function RankLine({ score, board = speedLeaderboard() }: { score: RankedS
   return (
     <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm" aria-live="polite" data-testid="rank-line">
       <Icon name="trophy" size={16} motion="enter" className="text-main" />
-      {state.kind === 'sending' && <span className="text-sub">ውጤቱ ወደ ሰንጠረዡ እየተላከ ነው…</span>}
+      {state.kind === 'sending' && <span className="text-sub">{t('rank.sending')}</span>}
       {state.kind === 'ranked' && (
         <span className="text-text">
-          የዛሬ ደረጃዎ <span className="font-semibold text-main">#{state.rank}</span> ከ{state.size} ·{' '}
+          {t('rank.today')} <span className="font-semibold text-main">#{state.rank}</span> {t('rank.of', { n: state.size })} ·{' '}
           <Link href={link} className="text-main underline-offset-4 hover:underline">
-            ሰንጠረዡን ይመልከቱ
+            {t('rank.view')}
           </Link>
         </span>
       )}
       {state.kind === 'noname' && (
         <span className="text-text">
-          ይህ ውጤት ለሰንጠረዡ ይበቃል።{' '}
+          {t('rank.qualifies')}{' '}
           <Link href={link} className="text-main underline-offset-4 hover:underline">
-            ስም አስገብተው ይቀላቀሉ
+            {t('rank.join')}
           </Link>
         </span>
       )}
-      {state.kind === 'failed' && <span className="text-sub">ውጤቱን አሁን ወደ ሰንጠረዡ መላክ አልተቻለም።</span>}
+      {state.kind === 'failed' && <span className="text-sub">{t('rank.failed')}</span>}
     </p>
   );
 }

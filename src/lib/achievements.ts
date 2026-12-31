@@ -177,3 +177,38 @@ export function takeNewAchievements(data: AchievementData = readAchievementData(
   }
   return { badges: fresh, level: levelUp };
 }
+
+const LEVEL_TITLES_EN: Record<string, string> = { ባለሙያ: 'Expert', ፈጣን: 'Fast', ብቁ: 'Skilled', ተማሪ: 'Learner', ጀማሪ: 'Beginner' };
+
+const BADGES_EN: Record<string, { title: string; description: string }> = {
+  'first-test': { title: 'First step', description: 'You finished your first test.' },
+  'tests-10': { title: 'Getting started', description: 'You finished 10 tests.' },
+  'tests-50': { title: 'Regular', description: 'You finished 50 tests.' },
+  'tests-200': { title: 'Tireless', description: 'You finished 200 tests.' },
+  'wpm-20': { title: '20 WPM', description: '20 WPM in Amharic at 90%+ accuracy.' },
+  'wpm-30': { title: '30 WPM', description: '30 WPM in Amharic at 90%+ accuracy.' },
+  'wpm-40': { title: '40 WPM', description: '40 WPM in Amharic at 90%+ accuracy.' },
+  'wpm-60': { title: '60 WPM', description: '60 WPM in Amharic at 90%+ accuracy.' },
+  flawless: { title: 'Flawless', description: 'You typed at least 25 words without a single mistake.' },
+  'goal-1': { title: 'Goal reached', description: 'You reached your daily goal on one day.' },
+  'goal-10': { title: 'Goal keeper', description: 'You reached your daily goal on 10 days.' },
+  'streak-3': { title: '3 day streak', description: 'You practised three days in a row.' },
+  'streak-7': { title: 'One week', description: 'You practised seven days in a row.' },
+  'streak-30': { title: 'One month', description: 'You practised 30 days in a row.' },
+  'daily-1': { title: 'Daily player', description: 'You took your first daily challenge.' },
+  'daily-7': { title: 'Daily regular', description: 'You took 7 daily challenges.' },
+  'all-games': { title: 'Gamer', description: 'You played all four games.' },
+  'lessons-10': { title: 'Letter student', description: 'You unlocked 10 letter families.' },
+  'lessons-20': { title: 'Letter expert', description: 'You unlocked 20 letter families.' },
+  'lessons-all': { title: 'Fidel master', description: 'You unlocked every letter family.' },
+};
+
+/** A badge's name and description in the interface language. */
+export function badgeText(badge: Badge, locale: 'am' | 'en'): { title: string; description: string } {
+  return locale === 'en' && BADGES_EN[badge.id] ? BADGES_EN[badge.id] : { title: badge.title, description: badge.description };
+}
+
+/** A level's title in the interface language. */
+export function levelTitle(level: LevelInfo, locale: 'am' | 'en'): string {
+  return locale === 'en' ? (LEVEL_TITLES_EN[level.title] ?? level.title) : level.title;
+}

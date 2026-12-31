@@ -7,6 +7,31 @@ import { useOnline } from '@/hooks/useOnline';
 import type { DailyResult } from '@/lib/daily';
 import { getProfile } from '@/lib/profile';
 import { sharedLeaderboard, type BoardEntry, type SharedLeaderboard } from '@/lib/sharedLeaderboard';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    title: 'የዛሬው የጋራ ሰንጠረዥ',
+    nameLabel: 'በሰንጠረዡ ላይ የሚታየው ስምዎ',
+    offline: 'ሰንጠረዡ ከኢንተርኔት ጋር ሲገናኙ ይታያል።',
+    failed: 'ሰንጠረዡን አሁን መጫን አልተቻለም።',
+    retry: 'እንደገና ሞክር',
+    empty: 'እስካሁን ማንም አልተወዳደረም። የመጀመሪያው ይሁኑ!',
+    you: ' (እርስዎ)',
+    firstTry: 'ፈተናውን ሲጨርሱ የመጀመሪያ ሙከራዎ እዚህ ይገባል።',
+  },
+  {
+    title: 'Today\'s shared leaderboard',
+    nameLabel: 'Your name on the leaderboard',
+    offline: 'The leaderboard shows when you are online.',
+    failed: 'Could not load the leaderboard just now.',
+    retry: 'Try again',
+    empty: 'Nobody has played yet. Be the first!',
+    you: ' (you)',
+    firstTry: 'Your first attempt is entered here when you finish the challenge.',
+  },
+);
+
 
 /**
  * Today's shared leaderboard. Shown only when the site has a server; the official
@@ -14,6 +39,7 @@ import { sharedLeaderboard, type BoardEntry, type SharedLeaderboard } from '@/li
  * keeps the first.
  */
 export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: string; today: DailyResult | null; board?: SharedLeaderboard }) {
+  const T = useText(TEXT);
   const [name, setName] = useState<string | null>(null);
   const [entries, setEntries] = useState<BoardEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,19 +79,19 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
   return (
     <section className="mx-auto mt-12 max-w-xl panel" data-testid="daily-board">
       <h2 className="mb-3 flex items-center gap-2 font-semibold text-main">
-        <Icon name="trophy" motion="enter" size={18} /> የዛሬው የጋራ ሰንጠረዥ
+        <Icon name="trophy" motion="enter" size={18} /> {T.title}
       </h2>
       {!name && (
         <div className="mb-4">
-          <NameField label="በሰንጠረዡ ላይ የሚታየው ስምዎ" onSaved={setName} />
+          <NameField label={T.nameLabel} onSaved={setName} />
         </div>
       )}
-      {!online && !entries && <p className="text-sm text-sub">ሰንጠረዡ ከኢንተርኔት ጋር ሲገናኙ ይታያል።</p>}
+      {!online && !entries && <p className="text-sm text-sub">{T.offline}</p>}
       {online && failed && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-sub" role="alert">
-          ሰንጠረዡን አሁን መጫን አልተቻለም።
+          {T.failed}
           <button type="button" className="underline hover:text-text" onClick={() => setAttempt((n) => n + 1)}>
-            እንደገና ሞክር
+            {T.retry}
           </button>
         </p>
       )}
@@ -76,14 +102,14 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
           ))}
         </ol>
       )}
-      {entries && entries.length === 0 && !failed && <p className="text-sm text-sub">እስካሁን ማንም አልተወዳደረም። የመጀመሪያው ይሁኑ!</p>}
+      {entries && entries.length === 0 && !failed && <p className="text-sm text-sub">{T.empty}</p>}
       {entries && entries.length > 0 && (
         <ol className="divide-y divide-sub-alt text-sm">
           {entries.map((e, i) => (
             <li key={`${e.name}-${i}`} className={`flex items-center justify-between py-2 ${e.mine ? 'font-semibold text-main' : ''}`}>
               <span className="flex min-w-0 items-center gap-3">
                 <span className="w-5 text-right tabular-nums text-sub">{i + 1}</span>
-                <span className="truncate text-text">{e.name}{e.mine && ' (እርስዎ)'}</span>
+                <span className="truncate text-text">{e.name}{e.mine && T.you}</span>
               </span>
               <span className="tabular-nums text-text">
                 <span className="font-semibold text-main">{e.wpm}</span> WPM · {e.accuracy}%
@@ -92,7 +118,7 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
           ))}
         </ol>
       )}
-      {!today && <p className="mt-3 text-xs text-sub">ፈተናውን ሲጨርሱ የመጀመሪያ ሙከራዎ እዚህ ይገባል።</p>}
+      {!today && <p className="mt-3 text-xs text-sub">{T.firstTry}</p>}
     </section>
   );
 }

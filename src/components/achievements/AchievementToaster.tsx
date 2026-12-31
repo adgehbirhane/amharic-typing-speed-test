@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Icon, type IconName } from '@/components/icons/Icon';
-import { takeNewAchievements } from '@/lib/achievements';
+import { badgeText, levelTitle, takeNewAchievements } from '@/lib/achievements';
+import { getOptions } from '@/lib/options';
 import { STORAGE_EVENT } from '@/lib/storage';
 
 interface Toast {
@@ -24,12 +25,19 @@ export function AchievementToaster() {
     let timer: number | undefined;
     const check = () => {
       const fresh = takeNewAchievements();
+      const { locale } = getOptions();
       const added: Toast[] = [];
       if (fresh.level) {
-        added.push({ id: nextId.current++, icon: 'trophy', title: `ደረጃ ${fresh.level.level} ደረሱ!`, text: `አሁን "${fresh.level.title}" ነዎት። ይቀጥሉ!` });
+        const title = levelTitle(fresh.level, locale);
+        added.push(
+          locale === 'en'
+            ? { id: nextId.current++, icon: 'trophy', title: `You reached level ${fresh.level.level}!`, text: `You are now "${title}". Keep going!` }
+            : { id: nextId.current++, icon: 'trophy', title: `ደረጃ ${fresh.level.level} ደረሱ!`, text: `አሁን "${title}" ነዎት። ይቀጥሉ!` },
+        );
       }
       for (const badge of fresh.badges) {
-        added.push({ id: nextId.current++, icon: badge.icon, title: `አዲስ ባጅ: ${badge.title}`, text: badge.description });
+        const text = badgeText(badge, locale);
+        added.push({ id: nextId.current++, icon: badge.icon, title: `${locale === 'en' ? 'New badge' : 'አዲስ ባጅ'}: ${text.title}`, text: text.description });
       }
       if (added.length === 0) return;
       setToasts((t) => [...t, ...added].slice(-3));

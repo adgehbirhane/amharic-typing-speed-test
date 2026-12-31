@@ -12,29 +12,32 @@ import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { LevelPill } from '@/components/achievements/LevelPill';
+import { useT } from '@/hooks/useT';
+import { setOptions } from '@/lib/options';
+import type { MessageKey } from '@/lib/i18n/messages';
 
 function readStreak() {
   return currentStreak(getActivity());
 }
 
 /** The main sections, in the order people use them. */
-export const NAV_LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: '/', label: 'ፈተና', icon: 'keyboard' },
-  { href: '/lessons', label: 'ትምህርት', icon: 'trend' },
-  { href: '/daily', label: 'ዕለታዊ', icon: 'calendar' },
-  { href: '/race', label: 'ውድድር', icon: 'swords' },
-  { href: '/leaderboard', label: 'ሰንጠረዥ', icon: 'trophy' },
-  { href: '/games', label: 'ጨዋታዎች', icon: 'car' },
-  { href: '/progress', label: 'እድገት', icon: 'target' },
+export const NAV_LINKS: { href: string; key: MessageKey; icon: IconName }[] = [
+  { href: '/', key: 'nav.test', icon: 'keyboard' },
+  { href: '/lessons', key: 'nav.lessons', icon: 'trend' },
+  { href: '/daily', key: 'nav.daily', icon: 'calendar' },
+  { href: '/race', key: 'nav.race', icon: 'swords' },
+  { href: '/leaderboard', key: 'nav.leaderboard', icon: 'trophy' },
+  { href: '/games', key: 'nav.games', icon: 'car' },
+  { href: '/progress', key: 'nav.progress', icon: 'target' },
 ];
 
 /** Shown in the phone menu, under the main sections. */
-const MORE_LINKS = [
-  { href: '/account', label: 'አካውንት' },
-  { href: '/custom', label: 'የራስዎ ጽሑፍ' },
-  { href: '/settings', label: 'ቅንብሮች' },
-  { href: '/keyboard', label: 'የኪቦርድ መመሪያ' },
-  { href: '/about', label: 'ስለ ፈተናው' },
+const MORE_LINKS: { href: string; key: MessageKey }[] = [
+  { href: '/account', key: 'nav.account' },
+  { href: '/custom', key: 'nav.custom' },
+  { href: '/settings', key: 'nav.settings' },
+  { href: '/keyboard', key: 'nav.keyboard' },
+  { href: '/about', key: 'nav.about' },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -47,6 +50,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const streak = useStoredValue(readStreak, 0);
   const account = useAccount();
+  const { t, locale } = useT();
 
   // Close the phone menu after moving to another page.
   useEffect(() => setOpen(false), [pathname]);
@@ -60,7 +64,7 @@ export function Header() {
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-main text-xl font-bold leading-none text-bg">አ</span>
               <span className="flex flex-col leading-tight">
                 <span className="text-[1.05rem] font-semibold text-text transition-colors group-hover:text-main">አማርኛን እንጻፍ</span>
-                <span className="hidden text-[0.7rem] tracking-wide text-sub sm:block">AMHARIC TYPING TEST</span>
+                <span className="hidden text-[0.7rem] tracking-wide text-sub sm:block">{t('header.tagline')}</span>
               </span>
             </Link>
             <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
@@ -73,7 +77,7 @@ export function Header() {
                     className={`nav-link ${active ? 'active' : ''}`}
                     aria-current={active ? 'page' : undefined}
                   >
-                    {link.label}
+                    {t(link.key)}
                   </Link>
                 );
               })}
@@ -83,7 +87,7 @@ export function Header() {
           <div className="flex shrink-0 items-center gap-0.5">
             <LevelPill />
             {streak > 0 && (
-              <Link href="/progress" className="config-button flex items-center gap-1 px-2" title="ተከታታይ የልምምድ ቀናት" aria-label={`${streak} day streak`}>
+              <Link href="/progress" className="config-button flex items-center gap-1 px-2" title={t('header.streak')} aria-label={`${streak} day streak`}>
                 <Icon name="flame" size={17} motion="enter loop" className="text-main" />
                 <span className="text-sm tabular-nums">{streak}</span>
               </Link>
@@ -92,7 +96,7 @@ export function Header() {
               href="/settings"
               className={`config-button hidden p-2 sm:flex ${isActive(pathname, '/settings') ? 'text-main' : ''}`}
               aria-label="Settings"
-              title="ቅንብሮች"
+              title={t('nav.settings')}
             >
               <Settings size={18} />
             </Link>
@@ -101,7 +105,7 @@ export function Header() {
                 href="/account"
                 className={`config-button flex items-center p-2 ${isActive(pathname, '/account') ? 'text-main' : ''}`}
                 aria-label={account ? `Account: ${account.email}` : 'Sign in'}
-                title={account ? account.email : 'ይግቡ'}
+                title={account ? account.email : t('header.signIn')}
               >
                 {account ? (
                   <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-main text-xs font-semibold uppercase text-bg">{account.email[0]}</span>
@@ -112,10 +116,21 @@ export function Header() {
             )}
             <button
               type="button"
+              onClick={() => setOptions({ locale: locale === 'am' ? 'en' : 'am' })}
+              className="config-button flex h-9 min-w-9 items-center justify-center px-2 text-xs font-semibold"
+              aria-label={locale === 'am' ? 'Switch to English' : 'ወደ አማርኛ ቀይር'}
+              title={locale === 'am' ? 'English' : 'አማርኛ'}
+              lang={locale === 'am' ? 'en' : 'am'}
+              data-testid="language-switch"
+            >
+              {locale === 'am' ? 'EN' : 'አማ'}
+            </button>
+            <button
+              type="button"
               onClick={toggleTheme}
               className="config-button flex p-2"
               aria-label="Toggle theme"
-              title={theme === 'light' ? 'ጨለማ ገጽታ' : 'ብሩህ ገጽታ'}
+              title={theme === 'light' ? t('header.darkTheme') : t('header.lightTheme')}
             >
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
@@ -155,7 +170,7 @@ export function Header() {
                       onClick={() => setOpen(false)}
                     >
                       <Icon name={link.icon} size={18} motion="enter" className={active ? 'text-main' : 'text-sub'} />
-                      {link.label}
+                      {t(link.key)}
                     </Link>
                   );
                 })}
@@ -163,7 +178,7 @@ export function Header() {
               <div className="flex flex-wrap gap-1 border-t border-sub-alt px-2 py-2">
                 {MORE_LINKS.map((link) => (
                   <Link key={link.href} href={link.href} className="config-button text-sm" onClick={() => setOpen(false)}>
-                    {link.label}
+                    {t(link.key)}
                   </Link>
                 ))}
               </div>

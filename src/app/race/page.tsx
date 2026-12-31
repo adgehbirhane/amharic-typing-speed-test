@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function RacePage() {
   return (
     <div className="page page-gutter">
-      <PageHeader icon="swords" title="የቀጥታ ውድድር" subtitle="ሁሉም ተወዳዳሪ አንድ አይነት አንቀጽ ይተይባል። መጀመሪያ የጨረሰ ያሸንፋል።" />
+      <PageHeader icon="swords" titleKey="page.race" subtitleKey="page.raceSub" />
       <LiveRace />
     </div>
   );

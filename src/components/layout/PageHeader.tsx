@@ -1,18 +1,34 @@
+'use client';
+
 import React from 'react';
+import { useT } from '@/hooks/useT';
+import type { MessageKey } from '@/lib/i18n/messages';
 import { Icon, type IconName } from '@/components/icons/Icon';
 
-/** The heading every page starts with: an icon tile, the title, a short line under it, and optional actions. */
+/**
+ * The heading every page starts with: an icon tile, the title, a short line under it, and optional actions.
+ * Pass titleKey and subtitleKey to show them in the person's interface language.
+ */
 export function PageHeader({
   icon,
   title,
   subtitle,
   actions,
+  titleKey,
+  subtitleKey,
+  vars,
 }: {
   icon?: IconName;
-  title: React.ReactNode;
+  title?: React.ReactNode;
+  titleKey?: MessageKey;
+  subtitleKey?: MessageKey;
+  vars?: Record<string, string | number>;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  const { t } = useT();
+  if (titleKey) title = t(titleKey, vars);
+  if (subtitleKey) subtitle = t(subtitleKey, vars);
   return (
     <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 items-start gap-3 sm:gap-4">

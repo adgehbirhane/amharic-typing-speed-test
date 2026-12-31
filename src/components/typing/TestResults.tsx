@@ -3,25 +3,30 @@
 import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { SpeedChart } from './SpeedChart';
-import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
+import { difficultyLabel, languageLabel, modeLabel } from '@/lib/typing/labels';
+import { useT } from '@/hooks/useT';
+import { translate, type Locale, type MessageKey } from '@/lib/i18n/messages';
 import type { TestSettings, TypingResult } from '@/lib/typing/types';
 import { Icon } from '@/components/icons/Icon';
 import { NoticeText, type Notice } from '@/components/ui/NoticeText';
 import { cardChips, ShareImageButton, SITE_HOST } from '@/components/share/ShareImageButton';
 import { TOPICS, topicApplies } from '@/lib/topics/texts';
 
-export function settingsLabel(settings: TestSettings): string {
+export function settingsLabel(settings: TestSettings, locale: Locale = 'am'): string {
+  const topic = TOPICS.find((t) => t.id === settings.topic);
   return [
-    MODE_LABELS[settings.mode],
-    settings.mode === 'time' ? `${settings.duration}ሰ` : settings.mode === 'words' ? `${settings.wordCount}` : null,
+    modeLabel(locale, settings.mode),
+    settings.mode === 'time' ? `${settings.duration}${locale === 'en' ? 's' : 'ሰ'}` : settings.mode === 'words' ? `${settings.wordCount}` : null,
     topicApplies(settings.language, settings.mode) && settings.topic && settings.topic !== 'general'
-      ? TOPICS.find((t) => t.id === settings.topic)?.label
+      ? locale === 'en'
+        ? topic?.english
+        : topic?.label
       : settings.mode !== 'zen'
-        ? DIFFICULTY_LABELS[settings.difficulty]
+        ? difficultyLabel(locale, settings.difficulty)
         : null,
-    settings.mode === 'words' && settings.punctuation ? 'ሥርዓተ ነጥብ' : null,
-    settings.mode === 'words' && settings.numbers ? 'ቁጥሮች' : null,
-    LANGUAGE_LABELS[settings.language],
+    settings.mode === 'words' && settings.punctuation ? translate(locale, 'config.punctuation') : null,
+    settings.mode === 'words' && settings.numbers ? translate(locale, 'config.numbers') : null,
+    languageLabel(settings.language, locale),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -63,17 +68,25 @@ function Stat({ label, value, hint, big = false }: { label: string; value: React
   );
 }
 
-export function performanceMessage(wpm: number, accuracy: number): string {
-  if (accuracy < 80) return 'በመጀመሪያ ትክክለኛነት ላይ ያተኩሩ፣ ፍጥነት በተፈጥሮ ይከተላል።';
-  if (wpm < 20) return 'ጥሩ ጅምር! የጣቶችዎን ትውስታ ለመገንባት መለማመድ ይቀጥሉ።';
-  if (wpm < 40) return 'ጥሩ እድገት! ጠንካራ የመተየብ ክህሎት እያዳበሩ ነው።';
-  if (wpm < 60) return 'እጅግ ጥሩ የመተየብ ፍጥነት! ከአማካይ በላይ ነዎት።';
-  if (wpm < 80) return 'ድንቅ! በከፍተኛ ደረጃ ከሚተይቡ ሰዎች መካከል ነዎት።';
-  return 'አስደናቂ ፍጥነት! የመተየብ ባለሙያ ነዎት!';
+export function performanceMessage(wpm: number, accuracy: number, locale: Locale = 'am'): string {
+  const key: MessageKey =
+    accuracy < 80
+      ? 'results.msg.accuracy'
+      : wpm < 20
+        ? 'results.msg.start'
+        : wpm < 40
+          ? 'results.msg.growing'
+          : wpm < 60
+            ? 'results.msg.good'
+            : wpm < 80
+              ? 'results.msg.great'
+              : 'results.msg.expert';
+  return translate(locale, key);
 }
 
 export function TestResults({ result, kindLabel, notice, actions, footer, previousBest, rejected = false, onRetry, onNext }: TestResultsProps) {
   const wpm = Math.round(result.wpm);
+  const { t, locale } = useT();
   const isNewBest = !rejected && previousBest !== null && wpm > previousBest;
   const accuracyText = `${Math.round(result.accuracy)}%`;
   const getCardData = useCallback(
@@ -102,7 +115,7 @@ export function TestResults({ result, kindLabel, notice, actions, footer, previo
     >
       {rejected && (
         <p className="mb-6 text-center text-sm text-error" role="alert">
-          ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ወይም በድምፅ መጻፍ ካለ ያጥፉት።
+          {t('results.rejected')}
         </p>
       )}
       {isNewBest && (
@@ -114,7 +127,7 @@ export function TestResults({ result, kindLabel, notice, actions, footer, previo
         >
           <span className="inline-flex items-center gap-2">
             <Icon name="party" size={24} motion="enter" />
-            አዲስ የግል ክብረ ወሰን! ከ{previousBest} ወደ {wpm} ቃላት በደቂቃ
+            {t('results.newBest', { from: previousBest ?? 0, to: wpm })}
           </span>
         </motion.p>
       )}
@@ -131,42 +144,42 @@ export function TestResults({ result, kindLabel, notice, actions, footer, previo
       )}
 
       <div className="grid grid-cols-2 items-end gap-6 md:grid-cols-[auto_auto_1fr] md:gap-10">
-        <Stat big label="ቃላት በደቂቃ (WPM)" value={wpm} hint={result.wpm.toFixed(2)} />
-        <Stat big label="ትክክለኛነት" value={`${Math.round(result.accuracy)}%`} hint={`${result.accuracy.toFixed(2)}%`} />
+        <Stat big label={t('results.wpm')} value={wpm} hint={result.wpm.toFixed(2)} />
+        <Stat big label={t('results.accuracy')} value={`${Math.round(result.accuracy)}%`} hint={`${result.accuracy.toFixed(2)}%`} />
         <div className="col-span-2 md:col-span-1">
           <SpeedChart samples={result.samples} label={`Speed over ${seconds} seconds`} />
         </div>
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="ጥሬ ፍጥነት" value={Math.round(result.rawWpm)} hint="Raw WPM: everything typed, mistakes included" />
-        <Stat label="ፊደል በደቂቃ" value={Math.round(result.cpm)} hint="Correct characters per minute" />
-        <Stat label="ወጥነት" value={`${Math.round(result.consistency)}%`} hint="Consistency: how steady your speed was" />
-        <Stat label="ትክክል / ስህተት" value={`${result.correctChars}/${result.incorrectChars}`} hint="Correct and incorrect characters left at the end" />
-        <Stat label="የታረሙ ስህተቶች" value={Math.max(0, result.mistakes - result.incorrectChars)} hint="Mistakes you went back and fixed" />
-        <Stat label="ጊዜ" value={`${seconds}ሰ`} />
+        <Stat label={t('results.raw')} value={Math.round(result.rawWpm)} hint="Raw WPM: everything typed, mistakes included" />
+        <Stat label={t('results.cpm')} value={Math.round(result.cpm)} hint="Correct characters per minute" />
+        <Stat label={t('results.consistency')} value={`${Math.round(result.consistency)}%`} hint="Consistency: how steady your speed was" />
+        <Stat label={t('results.chars')} value={`${result.correctChars}/${result.incorrectChars}`} hint="Correct and incorrect characters left at the end" />
+        <Stat label={t('results.fixed')} value={Math.max(0, result.mistakes - result.incorrectChars)} hint="Mistakes you went back and fixed" />
+        <Stat label={t('results.time')} value={`${seconds}${locale === 'en' ? 's' : 'ሰ'}`} />
       </div>
 
       <p className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-sub">
         <span className="rounded-full bg-sub-alt/60 px-3 py-1 text-text">{testKind}</span>
-        {!isFirst && !isNewBest && previousBest !== null && <span>ምርጥ: {previousBest}</span>}
+        {!isFirst && !isNewBest && previousBest !== null && <span>{t('results.best', { n: previousBest })}</span>}
       </p>
-      {!rejected && <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy)}</p>}
+      {!rejected && <p className="mt-2 text-center text-sm text-text">{performanceMessage(wpm, result.accuracy, locale)}</p>}
       {!rejected && footer}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {onNext ? (
           <>
             <button type="button" onClick={onNext} className="btn-primary" autoFocus>
-              ቀጣይ ፈተና
+              {t('results.next')}
             </button>
             <button type="button" onClick={onRetry} className="btn-secondary">
-              ይህንኑ እንደገና
+              {t('results.again')}
             </button>
           </>
         ) : (
           <button type="button" onClick={onRetry} className="btn-primary" autoFocus>
-            ይህንኑ እንደገና
+            {t('results.again')}
           </button>
         )}
         {actions}
@@ -175,11 +188,11 @@ export function TestResults({ result, kindLabel, notice, actions, footer, previo
       <p className="mt-4 text-center text-xs text-sub">
         {onNext ? (
           <>
-            <kbd className="kbd">Tab</kbd> ቀጣይ ፈተና · <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+            <kbd className="kbd">Tab</kbd> {t('results.keysNext')} · <kbd className="kbd">Esc</kbd> {t('results.keysAgain')}
           </>
         ) : (
           <>
-            <kbd className="kbd">Tab</kbd> ወይም <kbd className="kbd">Esc</kbd> ይህንኑ እንደገና
+            <kbd className="kbd">Tab</kbd> {t('test.or')} <kbd className="kbd">Esc</kbd> {t('results.keysAgain')}
           </>
         )}
       </p>

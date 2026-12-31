@@ -6,15 +6,35 @@ import { FixedTextTest, type FinishOutcome } from '@/components/typing/FixedText
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { recordPractice } from '@/lib/progress';
 import { addHistory, getCharStats, personalBest, weakestChars, type WeakChar } from '@/lib/storage';
-import { LANGUAGE_LABELS } from '@/lib/typing/labels';
+import { languageLabel } from '@/lib/typing/labels';
 import { practiceText } from '@/lib/typing/practice';
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { Language, TypingResult } from '@/lib/typing/types';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    title: 'የደካማ ፊደላት ልምምድ',
+    subtitle: 'ብዙ ጊዜ የሚሳሳቱባቸውን ፊደላት የያዙ ቃላት። ከእያንዳንዱ ዙር በኋላ ዝርዝሩ ይዘምናል።',
+    empty: 'ደካማ ፊደላትዎን ለማወቅ ገና በቂ መረጃ የለም። ጥቂት ፈተናዎችን ይውሰዱ፤ ከዚያ እዚህ ይመለሱ።',
+    meanwhile: 'እስከዚያው ድረስ የተለመዱ ቃላትን መለማመድ ይችላሉ።',
+    take: 'ፈተና ውሰድ',
+  },
+  {
+    title: 'Weak letter practice',
+    subtitle: 'Words with the letters you miss most. The list updates after every round.',
+    empty: 'There is not enough data yet to find your weak letters. Take a few tests, then come back.',
+    meanwhile: 'Meanwhile you can practise common words.',
+    take: 'Take a test',
+  },
+);
+
 
 const LANGUAGES: Language[] = ['amharic', 'english'];
 
 export function WeakLetterPractice() {
+  const T = useText(TEXT);
   const [language, setLanguage] = useState<Language>('amharic');
   const [weak, setWeak] = useState<WeakChar[] | null>(null);
   const [round, setRound] = useState(0);
@@ -50,19 +70,19 @@ export function WeakLetterPractice() {
     <div className="page page-gutter">
       <PageHeader
         icon="target"
-        title="የደካማ ፊደላት ልምምድ"
-        subtitle="ብዙ ጊዜ የሚሳሳቱባቸውን ፊደላት የያዙ ቃላት። ከእያንዳንዱ ዙር በኋላ ዝርዝሩ ይዘምናል።"
-        actions={<div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Language" options={LANGUAGES} value={language} onChange={setLanguage} format={(l) => LANGUAGE_LABELS[l]} /></div>}
+        title={T.title}
+        subtitle={T.subtitle}
+        actions={<div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Language" options={LANGUAGES} value={language} onChange={setLanguage} format={(l) => languageLabel(l)} /></div>}
       />
       <div className="mb-6">
       </div>
 
       {weak.length === 0 ? (
         <div className="mx-auto max-w-lg panel text-center">
-          <p className="text-text">ደካማ ፊደላትዎን ለማወቅ ገና በቂ መረጃ የለም። ጥቂት ፈተናዎችን ይውሰዱ፤ ከዚያ እዚህ ይመለሱ።</p>
-          <p className="mt-2 text-sm text-sub">እስከዚያው ድረስ የተለመዱ ቃላትን መለማመድ ይችላሉ።</p>
+          <p className="text-text">{T.empty}</p>
+          <p className="mt-2 text-sm text-sub">{T.meanwhile}</p>
           <Link href="/" className="btn-primary mt-4">
-            ፈተና ውሰድ
+            {T.take}
           </Link>
         </div>
       ) : (
@@ -80,7 +100,7 @@ export function WeakLetterPractice() {
         createText={createText}
         configKey={`practice-${language}`}
         language={language}
-        kindLabel={`የደካማ ፊደላት ልምምድ · ${LANGUAGE_LABELS[language]}`}
+        kindLabel={`${T.title} · ${languageLabel(language)}`}
         onFinish={onFinish}
       />
     </div>

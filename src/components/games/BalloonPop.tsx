@@ -6,6 +6,37 @@ import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } fr
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
 import { Icon } from '@/components/icons/Icon';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    score: 'ነጥብ',
+    level: 'ደረጃ',
+    combo: 'ተከታታይ',
+    bestCombo: 'ረጅም ተከታታይ',
+    seconds: 'ሰከንድ',
+    popped: 'የፈነዱ',
+    missed: 'ያመለጡ',
+    i1: 'ፊኛው ላይ ያለውን ቃል ይተይቡ፤ ፊኛው ይፈነዳል።',
+    i2: (n: number) => `${n} ሰከንድ አለዎት። ፊኛዎቹ ቀስ በቀስ ይፈጥናሉ።`,
+    i3: 'ወርቃማ ፊኛዎች ሦስት እጥፍ ነጥብ አላቸው።',
+    i4: 'ስህተት ተከታታይ ጉርሻዎን ያቋርጣል፤ ትክክለኛነት ይክሳል።',
+  },
+  {
+    score: 'Score',
+    level: 'Level',
+    combo: 'Combo',
+    bestCombo: 'Best combo',
+    seconds: 'Seconds',
+    popped: 'Popped',
+    missed: 'Missed',
+    i1: 'Type the word on a balloon to pop it.',
+    i2: (n: number) => `You have ${n} seconds. The balloons slowly speed up.`,
+    i3: 'Golden balloons score triple.',
+    i4: 'A mistake breaks your combo bonus; accuracy pays.',
+  },
+);
+
 
 const LANES = 5;
 export const BALLOON_SECONDS = 60;
@@ -78,37 +109,39 @@ function Field({ state, effects, typed, focusId }: FieldProps) {
 }
 
 function Hud(state: WordGameState) {
+  const T = useText(TEXT);
   const { wpm } = gameStats(state);
   const left = Math.max(0, Math.ceil(BALLOON_SECONDS - state.elapsed));
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-      <HudItem label="ሰከንድ" value={left} />
-      <HudItem label="ነጥብ" value={state.score} />
-      <HudItem label="የፈነዱ" value={state.hits} />
-      <HudItem label="ተከታታይ" value={`×${state.combo}`} />
+      <HudItem label={T.seconds} value={left} />
+      <HudItem label={T.score} value={state.score} />
+      <HudItem label={T.popped} value={state.hits} />
+      <HudItem label={T.combo} value={`×${state.combo}`} />
       <HudItem label="WPM" value={Math.round(wpm)} />
     </div>
   );
 }
 
 export function BalloonPop() {
+  const T = useText(TEXT);
   const details = useCallback(
     (s: WordGameState) => [
-      { label: 'የፈነዱ', value: s.hits },
-      { label: 'ያመለጡ', value: s.misses },
-      { label: 'ረጅም ተከታታይ', value: s.bestCombo },
+      { label: T.popped, value: s.hits },
+      { label: T.missed, value: s.misses },
+      { label: T.bestCombo, value: s.bestCombo },
     ],
-    [],
+    [T],
   );
   return (
     <WordGamePlayer
       gameId="balloon-pop"
       buildConfig={balloonConfig}
       instructions={[
-        'ፊኛው ላይ ያለውን ቃል ይተይቡ፤ ፊኛው ይፈነዳል።',
-        `${BALLOON_SECONDS} ሰከንድ አለዎት። ፊኛዎቹ ቀስ በቀስ ይፈጥናሉ።`,
-        'ወርቃማ ፊኛዎች ሦስት እጥፍ ነጥብ አላቸው።',
-        'ስህተት ተከታታይ ጉርሻዎን ያቋርጣል፤ ትክክለኛነት ይክሳል።',
+        T.i1,
+        T.i2(BALLOON_SECONDS),
+        T.i3,
+        T.i4,
       ]}
       renderField={(props) => <Field {...props} />}
       renderHud={Hud}

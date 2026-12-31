@@ -10,6 +10,33 @@ import { customPassage, DEFAULT_CUSTOM, getCustomText, MAX_CUSTOM_CHARS, saveCus
 import { recordPractice } from '@/lib/progress';
 import { addHistory } from '@/lib/storage';
 import type { Language, TypingResult } from '@/lib/typing/types';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    change: 'ጽሑፉን ቀይር',
+    kind: 'የራስዎ ጽሑፍ',
+    label: 'ጽሑፍ',
+    count: (w: number, n: number, max: number) => `${w} ቃላት · ${n}/${max} ፊደላት`,
+    sample: 'ምሳሌ ጽሑፍ ይጠቀሙ',
+    shuffle: 'ቃላቱን አደባልቅ',
+    shuffleHint: 'ቃላቱን በዘፈቀደ ቅደም ተከተል ይተይቡ።',
+    repeat: 'ስንት ጊዜ',
+    start: 'መተየብ ጀምር',
+  },
+  {
+    change: 'Change the text',
+    kind: 'Your own text',
+    label: 'Text',
+    count: (w: number, n: number, max: number) => `${w} words · ${n}/${max} characters`,
+    sample: 'Use a sample text',
+    shuffle: 'Shuffle the words',
+    shuffleHint: 'Type the words in a random order.',
+    repeat: 'How many times',
+    start: 'Start typing',
+  },
+);
+
 
 /** Amharic when most letters are Ethiopic, so speed is counted the Amharic way. */
 export function detectLanguage(text: string): Language {
@@ -23,6 +50,7 @@ const SAMPLE = 'ኢትዮጵያ ውብ ሀገር ናት። ተራሮቿ፣ ወ�
 
 /** Type any text: paste an article, your own notes or a passage you must learn. */
 export function CustomTextPage() {
+  const T = useText(TEXT);
   const [setting, setSetting] = useState<CustomTextSetting>(DEFAULT_CUSTOM);
   const [typing, setTyping] = useState<{ text: string; language: Language; round: number } | null>(null);
 
@@ -62,12 +90,12 @@ export function CustomTextPage() {
         notice,
         actions: (
           <button type="button" className="btn-secondary" onClick={() => setTyping(null)}>
-            ጽሑፉን ቀይር
+            {T.change}
           </button>
         ),
       };
     },
-    [typing?.language],
+    [typing?.language, T],
   );
 
   const length = setting.text.length;
@@ -77,12 +105,12 @@ export function CustomTextPage() {
     <div className="page page-gutter">
       <PageHeader
         icon="keyboard"
-        title="የራስዎ ጽሑፍ"
-        subtitle="የፈለጉትን ጽሑፍ ይለጥፉ፤ ዜና፣ ማስታወሻ ወይም መማር ያለብዎትን አንቀጽ። ጽሑፉ በዚህ መሣሪያ ላይ ብቻ ይቀመጣል።"
+        titleKey="page.custom"
+        subtitleKey="page.customSub"
         actions={
           typing && (
             <button type="button" className="btn-secondary" onClick={() => setTyping(null)}>
-              ጽሑፉን ቀይር
+              {T.change}
             </button>
           )
         }
@@ -93,14 +121,14 @@ export function CustomTextPage() {
           createText={() => typing.text}
           configKey={`custom-${typing.round}`}
           language={typing.language}
-          kindLabel="የራስዎ ጽሑፍ"
+          kindLabel={T.kind}
           onFinish={onFinish}
           allowNext={false}
         />
       ) : (
         <form onSubmit={start} className="panel space-y-4">
           <label htmlFor="custom-text" className="block font-semibold text-text">
-            ጽሑፍ
+            {T.label}
           </label>
           <textarea
             id="custom-text"
@@ -112,23 +140,23 @@ export function CustomTextPage() {
           />
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sub">
             <span>
-              {words} ቃላት · {length}/{MAX_CUSTOM_CHARS} ፊደላት
+              {T.count(words, length, MAX_CUSTOM_CHARS)}
             </span>
             {!setting.text && (
               <button type="button" className="config-button text-xs" onClick={() => update({ text: SAMPLE })}>
-                ምሳሌ ጽሑፍ ይጠቀሙ
+                {T.sample}
               </button>
             )}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <Switch label="ቃላቱን አደባልቅ" description="ቃላቱን በዘፈቀደ ቅደም ተከተል ይተይቡ።" checked={setting.shuffle} onChange={(shuffle) => update({ shuffle })} />
+            <Switch label={T.shuffle} description={T.shuffleHint} checked={setting.shuffle} onChange={(shuffle) => update({ shuffle })} />
             <div className="flex items-center justify-between gap-4 py-2">
-              <span className="text-text">ስንት ጊዜ</span>
+              <span className="text-text">{T.repeat}</span>
               <OptionGroup label="Repeat" options={[1, 2, 3] as const} value={setting.repeat} onChange={(repeat) => update({ repeat })} format={(n) => `${n}×`} />
             </div>
           </div>
           <button type="submit" className="btn-primary" disabled={!setting.text.trim()}>
-            መተየብ ጀምር
+            {T.start}
           </button>
         </form>
       )}

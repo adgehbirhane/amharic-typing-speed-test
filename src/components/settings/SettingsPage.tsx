@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useId } from 'react';
-import { useTheme } from '@/components/ThemeProvider';
+import { ThemePicker } from './ThemePicker';
+import { FontPicker } from './FontPicker';
 import { Switch } from '@/components/ui/Switch';
 import { useOptions } from '@/hooks/useOptions';
 import {
@@ -10,19 +11,17 @@ import {
   KEY_SOUNDS,
   setOptions,
   TEXT_SIZES,
-  TYPING_FONTS,
-  type CaretStyle,
-  type KeySound,
-  type TextSize,
-  type TypingFont,
+  LOCALE_OPTIONS,
+  STOP_ON_ERROR,
 } from '@/lib/options';
 import { playError, playKey } from '@/lib/sound';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useT } from '@/hooks/useT';
+import { LOCALE_NAMES, type MessageKey } from '@/lib/i18n/messages';
 
-const SOUND_LABELS: Record<KeySound, string> = { off: 'ጠፍቷል', click: 'ጠቅታ', typewriter: 'የታይፕራይተር', soft: 'ለስላሳ' };
-const CARET_LABELS: Record<CaretStyle, string> = { line: 'መስመር', block: 'ሳጥን', underline: 'ከስር መስመር', off: 'የለም' };
-const SIZE_LABELS: Record<TextSize, string> = { small: 'ትንሽ', medium: 'መካከለኛ', large: 'ትልቅ', xlarge: 'በጣም ትልቅ' };
-const FONT_LABELS: Record<TypingFont, string> = { abyssinica: 'አቢሲኒካ', noto: 'ኖቶ' };
+type T = (key: MessageKey) => string;
+const labelsFor = <K extends string>(keys: readonly K[], prefix: string, t: T) =>
+  Object.fromEntries(keys.map((k) => [k, t(`${prefix}.${k}` as MessageKey)])) as Record<K, string>;
 
 /** A row of buttons where one is picked. */
 function Choice<T extends string>({
@@ -103,16 +102,31 @@ function Preview() {
 
 export function SettingsPage() {
   const options = useOptions();
-  const { theme, toggleTheme } = useTheme();
+  const { t } = useT();
+  const SOUND_LABELS = labelsFor(KEY_SOUNDS, 'sound', t);
+  const CARET_LABELS = labelsFor(CARET_STYLES, 'caret', t);
+  const SIZE_LABELS = labelsFor(TEXT_SIZES, 'size', t);
+  const STOP_LABELS = labelsFor(STOP_ON_ERROR, 'stop', t);
 
   return (
     <div className="page page-gutter page-narrow space-y-4">
-      <PageHeader icon="target" title="ቅንብሮች" subtitle="ለውጦቹ ወዲያው ይሠራሉ፤ በዚህ መሣሪያ ላይ ይቀመጣሉ።" />
+      <PageHeader icon="target" title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
-      <Section title="ድምፅ">
+      <Section title={t('language.label')}>
         <Choice
-          label="የቁልፍ ድምፅ"
-          description="በእያንዳንዱ ፊደል የሚሰማ ድምፅ።"
+          label={t('language.label')}
+          description={t('language.hint')}
+          value={options.locale}
+          options={LOCALE_OPTIONS}
+          labels={LOCALE_NAMES}
+          onChange={(locale) => setOptions({ locale })}
+        />
+      </Section>
+
+      <Section title={t('settings.sound')}>
+        <Choice
+          label={t('settings.keySound')}
+          description={t('settings.keySoundHint')}
           value={options.keySound}
           options={KEY_SOUNDS}
           labels={SOUND_LABELS}
@@ -122,8 +136,8 @@ export function SettingsPage() {
           }}
         />
         <Switch
-          label="የስህተት ድምፅ"
-          description="የተሳሳተ ፊደል ሲተይቡ ዝቅተኛ ድምፅ ይሰማል።"
+          label={t('settings.errorSound')}
+          description={t('settings.errorSoundHint')}
           checked={options.errorSound}
           onChange={(errorSound) => {
             setOptions({ errorSound });
@@ -131,7 +145,7 @@ export function SettingsPage() {
           }}
         />
         <label className="flex items-center justify-between gap-4 py-3">
-          <span className="text-text">መጠን</span>
+          <span className="text-text">{t('settings.volume')}</span>
           <span className="flex items-center gap-3">
             <input
               type="range"
@@ -149,46 +163,66 @@ export function SettingsPage() {
         </label>
       </Section>
 
-      <Section title="መልክ">
+      <Section title={t('settings.look')}>
         <div className="py-3">
           <Preview />
         </div>
-        <Choice
-          label="ገጽታ"
-          value={theme}
-          options={['dark', 'light'] as const}
-          labels={{ dark: 'ጨለማ', light: 'ብሩህ' }}
-          onChange={(next) => next !== theme && toggleTheme()}
-        />
-        <Choice label="የጠቋሚ ቅርጽ" value={options.caretStyle} options={CARET_STYLES} labels={CARET_LABELS} onChange={(caretStyle) => setOptions({ caretStyle })} />
+        <ThemePicker />
+        <Choice label={t('settings.caret')} value={options.caretStyle} options={CARET_STYLES} labels={CARET_LABELS} onChange={(caretStyle) => setOptions({ caretStyle })} />
         <Switch
-          label="ጠቋሚው በለስላሳ ይንቀሳቀስ"
-          description="ሲጠፋ ጠቋሚው ከፊደል ወደ ፊደል ይዘላል።"
+          label={t('settings.smoothCaret')}
+          description={t('settings.smoothCaretHint')}
           checked={options.smoothCaret}
           onChange={(smoothCaret) => setOptions({ smoothCaret })}
         />
-        <Choice label="የጽሑፍ መጠን" value={options.textSize} options={TEXT_SIZES} labels={SIZE_LABELS} onChange={(textSize) => setOptions({ textSize })} />
-        <Choice label="የጽሑፍ ፊደል" value={options.typingFont} options={TYPING_FONTS} labels={FONT_LABELS} onChange={(typingFont) => setOptions({ typingFont })} />
+        <Choice label={t('settings.textSize')} value={options.textSize} options={TEXT_SIZES} labels={SIZE_LABELS} onChange={(textSize) => setOptions({ textSize })} />
+        <FontPicker />
       </Section>
 
-      <Section title="መተየብ">
+      <Section title={t('settings.typing')}>
         <Switch
-          label="አብሮ የተሠራ የአማርኛ ኪቦርድ"
-          description="የላቲን ቁልፎች አማርኛ ይጽፋሉ (ለምሳሌ s + e = ሰ)። የራስዎ የአማርኛ ኪቦርድ ካለዎት ያጥፉት።"
+          label={t('settings.keyboard')}
+          description={t('settings.keyboardHint')}
           checked={options.builtInKeyboard}
           onChange={(builtInKeyboard) => setOptions({ builtInKeyboard })}
         />
         <Switch
-          label="የቁልፍ ፍንጭ"
-          description="ለሚቀጥለው ፊደል የሚጫኑትን ቁልፎች ከአንቀጹ ስር ያሳያል።"
+          label={t('settings.keyHints')}
+          description={t('settings.keyHintsHint')}
           checked={options.keyHints}
           onChange={(keyHints) => setOptions({ keyHints })}
+        />
+        <Choice
+          label={t('settings.stopOnError')}
+          description={t('settings.stopOnErrorHint')}
+          value={options.stopOnError}
+          options={STOP_ON_ERROR}
+          labels={STOP_LABELS}
+          onChange={(stopOnError) => setOptions({ stopOnError })}
+        />
+        <Switch
+          label={t('settings.noBackspace')}
+          description={t('settings.noBackspaceHint')}
+          checked={options.noBackspace}
+          onChange={(noBackspace) => setOptions({ noBackspace })}
+        />
+        <Switch
+          label={t('settings.blind')}
+          description={t('settings.blindHint')}
+          checked={options.blindMode}
+          onChange={(blindMode) => setOptions({ blindMode })}
+        />
+        <Switch
+          label={t('settings.liveSpeed')}
+          description={t('settings.liveSpeedHint')}
+          checked={options.liveSpeed}
+          onChange={(liveSpeed) => setOptions({ liveSpeed })}
         />
       </Section>
 
       <div className="text-center">
-        <button type="button" className="btn-secondary" onClick={() => setOptions(DEFAULT_OPTIONS)}>
-          ወደ መጀመሪያው መልስ
+        <button type="button" className="btn-secondary" onClick={() => setOptions({ ...DEFAULT_OPTIONS, locale: options.locale })}>
+          {t('settings.reset')}
         </button>
       </div>
     </div>

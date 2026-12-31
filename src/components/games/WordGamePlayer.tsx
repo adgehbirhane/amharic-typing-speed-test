@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useOptions } from '@/hooks/useOptions';
 import { GameShell, improvementTip, type GameSummary } from './GameShell';
 import { GameInput, type GameInputHandle } from './GameInput';
 import { useWordGame, type Effect } from '@/hooks/useWordGame';
@@ -31,6 +32,9 @@ interface WordGamePlayerProps {
 /** Everything the three word games share: settings, saving, input and summary. */
 export function WordGamePlayer({ gameId, buildConfig, instructions, renderField, renderHud, details }: WordGamePlayerProps) {
   const game = gameById(gameId);
+  const { locale } = useOptions();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const [settings, setSettings] = useState<GameSettings>({ difficulty: 'easy', language: 'amharic' });
   const [summary, setSummary] = useState<GameSummary | null>(null);
   const [typed, setTyped] = useState('');
@@ -54,7 +58,7 @@ export function WordGamePlayer({ gameId, buildConfig, instructions, renderField,
         previousBest: saved.previousBest,
         isNewBest: saved.isNewBest,
         details: details(state),
-        tip: improvementTip(accuracy, wpm),
+        tip: improvementTip(accuracy, wpm, localeRef.current),
         notice: recordPractice(state.elapsed),
       });
     },

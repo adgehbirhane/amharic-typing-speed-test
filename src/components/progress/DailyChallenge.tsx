@@ -12,13 +12,45 @@ import { addHistory, dayKey } from '@/lib/storage';
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { TypingResult } from '@/lib/typing/types';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    loc: 'am',
+    copied: 'ተቀድቷል!',
+    share: 'አጋራ',
+    official: 'ይህ የዛሬው ይፋዊ ውጤትዎ ነው። ነገ አዲስ ፈተና ይጠብቅዎታል።',
+    practice: (n: number) => `ልምምድ ነበር፤ የዛሬው ይፋዊ ውጤትዎ ${n} ቃላት በደቂቃ ነው።`,
+    todayScore: 'የዛሬው ውጤትዎ:',
+    rankDays: (n: number, r: number) => `ከ${n} ቀናትዎ ${r}ኛ`,
+    kind: 'ዕለታዊ ፈተና',
+    yours: 'የእርስዎ ዕለታዊ ውጤቶች',
+    best: 'ምርጥ',
+    local: 'ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ።',
+  },
+  {
+    loc: 'en',
+    copied: 'Copied!',
+    share: 'Share',
+    official: 'This is your official score for today. A new challenge comes tomorrow.',
+    practice: (n: number) => `That was practice; your official score today is ${n} WPM.`,
+    todayScore: 'Today\'s score:',
+    rankDays: (n: number, r: number) => `#${r} of your ${n} days`,
+    kind: 'Daily challenge',
+    yours: 'Your daily results',
+    best: 'best',
+    local: 'Results are kept on this device only.',
+  },
+);
+
 
 const SITE_URL = 'https://typeamharic.netlify.app/daily';
 
 function ShareButton({ result }: { result: Pick<DailyResult, 'day' | 'wpm' | 'accuracy'> }) {
+  const T = useText(TEXT);
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const text = shareText(result, SITE_URL);
+    const text = shareText(result, SITE_URL, T.loc as 'am' | 'en');
     try {
       if (navigator.share) {
         await navigator.share({ text });
@@ -33,12 +65,13 @@ function ShareButton({ result }: { result: Pick<DailyResult, 'day' | 'wpm' | 'ac
   };
   return (
     <button type="button" onClick={share} className="btn-secondary">
-      <Share2 size={16} /> {copied ? 'ተቀድቷል!' : 'አጋራ'}
+      <Share2 size={16} /> {copied ? T.copied : T.share}
     </button>
   );
 }
 
 export function DailyChallenge() {
+  const T = useText(TEXT);
   const [day, setDay] = useState<string | null>(null);
   const [today, setToday] = useState<DailyResult | null>(null);
   const [history, setHistory] = useState<DailyResult[]>([]);
@@ -71,12 +104,12 @@ export function DailyChallenge() {
       return {
         previousBest: today ? today.bestWpm : null,
         notice: official
-          ? notice ?? { icon: 'calendar', text: 'ይህ የዛሬው ይፋዊ ውጤትዎ ነው። ነገ አዲስ ፈተና ይጠብቅዎታል።' }
-          : `ልምምድ ነበር፤ የዛሬው ይፋዊ ውጤትዎ ${today.wpm} ቃላት በደቂቃ ነው።`,
+          ? notice ?? { icon: 'calendar', text: T.official }
+          : T.practice(today.wpm),
         actions: <ShareButton result={shared} />,
       };
     },
-    [day, today, refresh],
+    [day, today, refresh, T],
   );
 
   if (!day) return null;
@@ -86,14 +119,15 @@ export function DailyChallenge() {
     <div className="page page-gutter">
       <PageHeader
         icon="calendar"
-        title={<>ዕለታዊ ፈተና #{challengeNumber(day)}</>}
-        subtitle="ዛሬ ሁሉም ሰው ይህንኑ አንቀጽ ይተይባል። የመጀመሪያ ሙከራዎ ይፋዊ ውጤትዎ ነው፤ ውጤትዎን ለጓደኞችዎ ያጋሩ።"
+        titleKey="page.daily"
+        subtitleKey="page.dailySub"
+        vars={{ n: challengeNumber(day) }}
       />
       <div className="mb-6">
         {today && (
           <p className="inline-flex flex-wrap items-center gap-x-2 rounded-full bg-sub-alt/60 px-4 py-1.5 text-sm text-text">
-            የዛሬው ውጤትዎ: <span className="font-semibold text-main">{today.wpm} WPM</span> · {today.accuracy}%
-            {rank !== null && history.length > 1 && <> · ከ{history.length} ቀናትዎ {rank}ኛ</>}
+            {T.todayScore} <span className="font-semibold text-main">{today.wpm} WPM</span> · {today.accuracy}%
+            {rank !== null && history.length > 1 && <> · {T.rankDays(history.length, rank)}</>}
           </p>
         )}
       </div>
@@ -102,7 +136,7 @@ export function DailyChallenge() {
         createText={createText}
         configKey={`daily-${day}`}
         language="amharic"
-        kindLabel={`${'ዕለታዊ ፈተና'} #${challengeNumber(day)}`}
+        kindLabel={`${T.kind} #${challengeNumber(day)}`}
         onFinish={onFinish}
         allowNext={false}
       />
@@ -111,7 +145,7 @@ export function DailyChallenge() {
 
       {history.length > 0 && (
         <section className="mx-auto mt-12 max-w-xl panel">
-          <h2 className="mb-3 font-semibold text-main">የእርስዎ ዕለታዊ ውጤቶች</h2>
+          <h2 className="mb-3 font-semibold text-main">{T.yours}</h2>
           <ul className="divide-y divide-sub-alt text-sm">
             {history.slice(0, 14).map((h) => (
               <li key={h.day} className="flex items-center justify-between py-2">
@@ -120,13 +154,13 @@ export function DailyChallenge() {
                 </span>
                 <span className="tabular-nums text-text">
                   <span className="font-semibold text-main">{h.wpm}</span> WPM · {h.accuracy}%
-                  {h.attempts > 1 && <span className="text-sub"> · ምርጥ {h.bestWpm}</span>}
+                  {h.attempts > 1 && <span className="text-sub"> · {T.best} {h.bestWpm}</span>}
                 </span>
               </li>
             ))}
           </ul>
           {!sharedLeaderboard().available && (
-            <p className="mt-3 text-xs text-sub">ውጤቶች በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ።</p>
+            <p className="mt-3 text-xs text-sub">{T.local}</p>
           )}
         </section>
       )}

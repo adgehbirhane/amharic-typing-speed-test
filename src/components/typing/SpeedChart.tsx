@@ -2,6 +2,21 @@
 
 import React, { useMemo } from 'react';
 import type { SpeedSample } from '@/lib/typing/types';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    wpm: 'ቃላት በደቂቃ',
+    raw: 'ጥሬ ፍጥነት',
+    errors: 'ስህተት',
+  },
+  {
+    wpm: 'WPM',
+    raw: 'Raw',
+    errors: 'Errors',
+  },
+);
+
 
 interface SpeedChartProps {
   samples: SpeedSample[];
@@ -15,6 +30,7 @@ const PAD = { top: 10, right: 8, bottom: 22, left: 34 };
 
 /** WPM (average so far) and raw speed (each second) over the test, with error marks. */
 export function SpeedChart({ samples, label }: SpeedChartProps) {
+  const T = useText(TEXT);
   const chart = useMemo(() => {
     if (samples.length < 2) return null;
     const maxValue = Math.max(10, ...samples.map((s) => Math.max(s.wpm, s.raw)));
@@ -61,13 +77,13 @@ export function SpeedChart({ samples, label }: SpeedChartProps) {
       </svg>
       <figcaption className="mt-1 flex justify-center gap-4 text-xs text-sub">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0.5 w-4 bg-main" /> ቃላት በደቂቃ
+          <span className="inline-block h-0.5 w-4 bg-main" /> {T.wpm}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0.5 w-4 bg-sub" /> ጥሬ ፍጥነት
+          <span className="inline-block h-0.5 w-4 bg-sub" /> {T.raw}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-full bg-error" /> ስህተት
+          <span className="inline-block h-2 w-2 rounded-full bg-error" /> {T.errors}
         </span>
       </figcaption>
     </figure>

@@ -73,6 +73,9 @@ export interface DailyResult {
 }
 
 /** Text to share a result, like the daily word games do. */
-export function shareText(result: Pick<DailyResult, 'day' | 'wpm' | 'accuracy'>, url: string): string {
+export function shareText(result: Pick<DailyResult, 'day' | 'wpm' | 'accuracy'>, url: string, locale: 'am' | 'en' = 'am'): string {
+  if (locale === 'en') {
+    return `Amharic typing test · Daily challenge #${challengeNumber(result.day)}\n⌨️ ${Math.round(result.wpm)} WPM · 🎯 ${Math.round(result.accuracy)}%\n${url}`;
+  }
   return `አማርኛን እንጻፍ · ዕለታዊ ፈተና #${challengeNumber(result.day)}\n⌨️ ${Math.round(result.wpm)} ቃላት በደቂቃ · 🎯 ${Math.round(result.accuracy)}%\n${url}`;
 }

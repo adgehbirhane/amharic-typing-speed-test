@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import '@fontsource/noto-serif-ethiopic/ethiopic-400.css';
+import '@fontsource/menbere/ethiopic-400.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/roboto-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
 import './globals.css';
+import { SkipLink } from '@/components/layout/SkipLink';
 import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
 import { LookSettings } from '@/components/app/LookSettings';
 import { AccountSync } from '@/components/account/AccountSync';
@@ -58,12 +64,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className={`${abyssinicaSIL.variable} ${notoSansEthiopic.variable} antialiased`}>
         <ThemeProvider>
-          <a
-            href="#main"
-            className="sr-only z-50 rounded-lg bg-main px-4 py-2 text-bg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-          >
-            ወደ ዋናው ይዘት ይሂዱ
-          </a>
+          <SkipLink />
           <div className="flex min-h-screen flex-col">
             <Header />
             <main id="main" tabIndex={-1} className="flex-1 outline-none">

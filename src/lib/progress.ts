@@ -1,3 +1,4 @@
+import { getOptions } from '@/lib/options';
 import {
   currentStreak,
   dayKey,
@@ -31,13 +32,15 @@ export function recordPractice(
   recordActivity(seconds, now);
   const after = getActivity();
   const afterToday = after[today] ?? 0;
+  const en = getOptions().locale === 'en';
 
   if (beforeToday < goalSeconds && afterToday >= goalSeconds) {
-    return { icon: 'target', text: `የዛሬውን ${getDailyGoalMinutes()} ደቂቃ ግብዎን አሳኩ!` };
+    const minutes = getDailyGoalMinutes();
+    return { icon: 'target', text: en ? `You reached today's ${minutes} minute goal!` : `የዛሬውን ${minutes} ደቂቃ ግብዎን አሳኩ!` };
   }
   if (!hadToday && afterToday > 0) {
     const streak = currentStreak(after, now);
-    if (streak >= 2) return { icon: 'flame', text: `${streak} ቀን በተከታታይ! ነገም ይቀጥሉ።` };
+    if (streak >= 2) return { icon: 'flame', text: en ? `${streak} days in a row! Keep it up tomorrow.` : `${streak} ቀን በተከታታይ! ነገም ይቀጥሉ።` };
   }
   return null;
 }

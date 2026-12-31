@@ -28,6 +28,7 @@ import { rankedScore } from '@/lib/speedLeaderboard';
 import { MistakeReview } from './MistakeReview';
 import { FixedTextTest, type FinishOutcome } from './FixedTextTest';
 import { drillText } from '@/lib/typing/review';
+import { useT } from '@/hooks/useT';
 
 export const DEFAULT_SETTINGS: TestSettings = {
   mode: 'time',
@@ -62,6 +63,7 @@ function testLength(settings: TestSettings): number | undefined {
 }
 
 export function TypingTestApp() {
+  const { t, locale } = useT();
   const [settings, setSettings] = useState<TestSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [previousBest, setPreviousBest] = useState<number | null>(null);
@@ -172,11 +174,11 @@ export function TypingTestApp() {
       notice: recordPractice(result.elapsedMs / 1000, { language: settings.language, ...details }),
       actions: (
         <button type="button" className="btn-secondary" onClick={restartNew}>
-          ወደ አዲስ ፈተና
+          {t('review.newTest')}
         </button>
       ),
     }),
-    [settings.language, restartNew],
+    [settings.language, restartNew, t],
   );
 
   // Focus the passage when the page opens and whenever settings change.
@@ -252,7 +254,7 @@ export function TypingTestApp() {
               <span data-testid="test-counter" className={running ? 'opacity-100' : 'opacity-0'}>
                 {counter}
               </span>
-              <span className={`text-base text-sub ${running && session.liveWpm > 0 ? 'opacity-100' : 'opacity-0'}`}>
+              <span className={`live-speed text-base text-sub ${running && session.liveWpm > 0 ? 'opacity-100' : 'opacity-0'}`}>
                 {Math.round(session.liveWpm)} WPM
               </span>
             </div>
@@ -264,7 +266,7 @@ export function TypingTestApp() {
               language={settings.language}
               onInput={session.handleInput}
               onRestart={restartNew}
-              focusHint="ለመጀመር እዚህ ይጫኑ ወይም መተየብ ይጀምሩ"
+              focusHint={t('test.focusHint')}
               autoFocus
             />
 
@@ -283,11 +285,11 @@ export function TypingTestApp() {
               </div>
               {settings.mode === 'zen' && running && (
                 <button type="button" onClick={session.finish} className="btn-secondary text-sm">
-                  ጨርስ
+                  {t('test.finish')}
                 </button>
               )}
               <p className="text-center text-xs text-sub">
-                <kbd className="kbd">Tab</kbd> ወይም <kbd className="kbd">Esc</kbd> አዲስ ፈተና
+                <kbd className="kbd">Tab</kbd> {t('test.or')} <kbd className="kbd">Esc</kbd> {t('test.newTestKeys')}
               </p>
             </div>
           </motion.div>
@@ -295,18 +297,18 @@ export function TypingTestApp() {
           <motion.div key="drill" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-6" data-testid="missed-words-drill">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-text">የስህተት ቃላት ልምምድ</h2>
-                <p className="text-sm text-sub">ባለፈው ፈተና የተሳሳቷቸው ቃላት፣ እያንዳንዳቸው ሦስት ጊዜ።</p>
+                <h2 className="text-lg font-semibold text-text">{t('review.drillTitle')}</h2>
+                <p className="text-sm text-sub">{t('review.drillHint')}</p>
               </div>
               <button type="button" className="btn-secondary" onClick={() => setDrill(null)}>
-                ወደ ውጤቱ ተመለስ
+                {t('review.back')}
               </button>
             </div>
             <FixedTextTest
               createText={() => drill}
               configKey={`drill-${drill}`}
               language={settings.language}
-              kindLabel="የስህተት ቃላት ልምምድ"
+              kindLabel={t('review.drillTitle')}
               onFinish={onDrillFinish}
               allowNext={false}
             />
@@ -315,7 +317,7 @@ export function TypingTestApp() {
           <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-8">
             <TestResults
               result={session.result}
-              kindLabel={settingsLabel(settings)}
+              kindLabel={settingsLabel(settings, locale)}
               notice={notice}
               previousBest={previousBest}
               rejected={rejected}

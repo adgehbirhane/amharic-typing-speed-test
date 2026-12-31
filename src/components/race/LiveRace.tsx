@@ -15,6 +15,101 @@ import type { RaceConnection, RaceMessage, RacePlayer, RaceProgress, RaceProvide
 import { isHumanResult } from '@/lib/typing/metrics';
 import type { TypingResult } from '@/lib/typing/types';
 import { NameField } from './NameField';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    place: (n: number) => `${n}ኛ`,
+    of: (n: number) => `ከ${n}`,
+    closedTitle: 'የቀጥታ ውድድር ገና አልተከፈተም',
+    closedText: 'ከሌሎች ሰዎች ጋር በቀጥታ መወዳደር በቅርቡ ይመጣል። እስከዚያው ከኮምፒውተር ተወዳዳሪዎች ጋር ይወዳደሩ።',
+    carRace: 'የመኪና ውድድር',
+    nameTitle: 'ሌሎች የሚያዩት ስምዎ',
+    nameText: 'ስምዎ በውድድሩ እና በዕለታዊ ሰንጠረዡ ላይ ይታያል።',
+    quick: 'ፈጣን ውድድር',
+    quickText: 'አሁን በመስመር ላይ ካሉ ሰዎች ጋር ይወዳደሩ። ውድድር በየ15 ሰከንዱ ይጀምራል።',
+    race: 'ተወዳደር',
+    friends: 'ከጓደኞች ጋር',
+    friendsText: 'የግል ክፍል ፈጥረው ኮዱን ለጓደኞችዎ ይላኩ፤ ወይም የተላከልዎትን ኮድ ያስገቡ።',
+    create: 'የግል ክፍል ፍጠር',
+    code: 'ኮድ',
+    join: 'ግባ',
+    codeError: 'ኮዱ 5 ፊደላትና ቁጥሮች ነው።',
+    name: 'ስም:',
+    change: 'ቀይር',
+    offline: 'ከኢንተርኔት ጋር አልተገናኙም። ውድድሩ ኢንተርኔት ይፈልጋል፤ ሲገናኙ እዚሁ ይቀጥሉ።',
+    connectError: 'ከውድድሩ ጋር መገናኘት አልተቻለም። በይነመረብዎን አረጋግጠው እንደገና ይሞክሩ።',
+    retry: 'እንደገና ሞክር',
+    back: 'ተመለስ',
+    roomCode: 'የክፍል ኮድ:',
+    liveRace: 'የቀጥታ ውድድር',
+    copied: 'ተቀድቷል!',
+    share: 'ሊንኩን አጋራ',
+    racers: (n: number) => `${n} ተወዳዳሪዎች`,
+    leave: 'ውጣ',
+    connecting: 'ከውድድሩ ጋር እየተገናኘ ነው…',
+    waiting: 'ተወዳዳሪ እየጠበቅን ነው…',
+    vsComputer: 'ከኮምፒውተር ጋር ይወዳደሩ',
+    ready: 'ተዘጋጁ',
+    inProgress: 'ውድድር እየተካሄደ ነው፤ ቀጣዩን ይጠብቁ።',
+    start: 'ውድድሩን ጀምር',
+    sendCode: 'ኮዱን ለጓደኛዎ ይላኩ፤ ሲገቡ መጀመር ይችላሉ።',
+    waitHost: 'ክፍሉን የከፈተው ሰው እስኪጀምር ይጠብቁ።',
+    next: 'ቀጣይ ውድድር',
+    again: 'እንደገና ተወዳደሩ',
+    waitHostNext: 'ክፍሉን የከፈተው ሰው ቀጣዩን ውድድር ሲጀምር ይጀምራል።',
+    crowded: (n: number) => `በአንድ ክፍል እስከ ${n} ሰዎች ይወዳደራሉ።`,
+    you: '(እርስዎ)',
+    racing: 'እየተወዳደረ…',
+    sec: 'ሰ',
+  },
+  {
+    place: (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`,
+    of: (n: number) => `of ${n}`,
+    closedTitle: 'Live races are not open yet',
+    closedText: 'Racing other people live is coming soon. Until then, race the computer.',
+    carRace: 'Car race',
+    nameTitle: 'The name others will see',
+    nameText: 'Your name shows in races and on the daily leaderboard.',
+    quick: 'Quick race',
+    quickText: 'Race whoever is online now. A race starts every 15 seconds.',
+    race: 'Race',
+    friends: 'With friends',
+    friendsText: 'Make a private room and send the code to friends, or enter a code you were sent.',
+    create: 'Create a private room',
+    code: 'Code',
+    join: 'Join',
+    codeError: 'The code is 5 letters and numbers.',
+    name: 'Name:',
+    change: 'Change',
+    offline: 'You are offline. Races need the internet; carry on here once you are back online.',
+    connectError: 'Could not connect to the race. Check your internet and try again.',
+    retry: 'Try again',
+    back: 'Back',
+    roomCode: 'Room code:',
+    liveRace: 'Live race',
+    copied: 'Copied!',
+    share: 'Share link',
+    racers: (n: number) => `${n} racers`,
+    leave: 'Leave',
+    connecting: 'Connecting to the race…',
+    waiting: 'Waiting for racers…',
+    vsComputer: 'Race the computer',
+    ready: 'Get ready',
+    inProgress: 'A race is under way; wait for the next one.',
+    start: 'Start the race',
+    sendCode: 'Send the code to a friend; you can start once they join.',
+    waitHost: 'Wait for the person who made the room to start.',
+    next: 'Next race',
+    again: 'Race again',
+    waitHostNext: 'The next race starts when the room maker starts it.',
+    crowded: (n: number) => `Up to ${n} people can race in one room.`,
+    you: '(you)',
+    racing: 'Racing…',
+    sec: 's',
+  },
+);
+
 
 const COLORS = ['#e2b714', '#3b82f6', '#22c55e', '#a855f7', '#ef4444', '#14b8a6', '#f97316', '#ec4899'];
 /** How often progress is sent to the other racers. */
@@ -35,11 +130,9 @@ function correctPrefix(text: string, input: string): number {
   return i;
 }
 
-function placeLabel(place: number): string {
-  return `${place}ኛ`;
-}
 
 export function LiveRace({ provider = raceProvider(), profile: profileOverride }: { provider?: RaceProvider; profile?: Profile }) {
+  const T = useText(TEXT);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [roomKey, setRoomKey] = useState(0);
@@ -60,10 +153,10 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
     return (
       <div className="mx-auto max-w-xl panel text-center" data-testid="race-unavailable">
         <Icon name="car" motion="enter" size={36} className="mx-auto text-main" />
-        <h2 className="mt-3 text-lg font-semibold text-text">የቀጥታ ውድድር ገና አልተከፈተም</h2>
-        <p className="mt-2 text-sm text-sub">ከሌሎች ሰዎች ጋር በቀጥታ መወዳደር በቅርቡ ይመጣል። እስከዚያው ከኮምፒውተር ተወዳዳሪዎች ጋር ይወዳደሩ።</p>
+        <h2 className="mt-3 text-lg font-semibold text-text">{T.closedTitle}</h2>
+        <p className="mt-2 text-sm text-sub">{T.closedText}</p>
         <Link href="/games/car-race" className="btn-primary mt-5 inline-flex">
-          የመኪና ውድድር
+          {T.carRace}
         </Link>
       </div>
     );
@@ -72,8 +165,8 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
   if (!profile.name) {
     return (
       <div className="mx-auto max-w-md panel">
-        <h2 className="mb-1 text-lg font-semibold text-text">ሌሎች የሚያዩት ስምዎ</h2>
-        <p className="mb-4 text-sm text-sub">ስምዎ በውድድሩ እና በዕለታዊ ሰንጠረዡ ላይ ይታያል።</p>
+        <h2 className="mb-1 text-lg font-semibold text-text">{T.nameTitle}</h2>
+        <p className="mb-4 text-sm text-sub">{T.nameText}</p>
         <NameField onSaved={(name) => setProfile({ ...profile, name })} />
       </div>
     );
@@ -108,18 +201,18 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
       {!online && <OfflineNotice className="sm:col-span-2" />}
       <section className="panel">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
-          <Icon name="zap" motion="enter" size={20} className="text-main" /> ፈጣን ውድድር
+          <Icon name="zap" motion="enter" size={20} className="text-main" /> {T.quick}
         </h2>
-        <p className="mt-2 text-sm text-sub">አሁን በመስመር ላይ ካሉ ሰዎች ጋር ይወዳደሩ። ውድድር በየ15 ሰከንዱ ይጀምራል።</p>
+        <p className="mt-2 text-sm text-sub">{T.quickText}</p>
         <button type="button" className="btn-primary mt-4" disabled={!online} onClick={() => setRoom({ name: 'quick', kind: 'quick' })}>
-          ተወዳደር
+          {T.race}
         </button>
       </section>
       <section className="panel">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-text">
-          <Icon name="swords" motion="enter" size={20} className="text-main" /> ከጓደኞች ጋር
+          <Icon name="swords" motion="enter" size={20} className="text-main" /> {T.friends}
         </h2>
-        <p className="mt-2 text-sm text-sub">የግል ክፍል ፈጥረው ኮዱን ለጓደኞችዎ ይላኩ፤ ወይም የተላከልዎትን ኮድ ያስገቡ።</p>
+        <p className="mt-2 text-sm text-sub">{T.friendsText}</p>
         <button
           type="button"
           className="btn-secondary mt-4"
@@ -129,7 +222,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
             setRoom({ name: `p${code}`, kind: 'private', code });
           }}
         >
-          የግል ክፍል ፍጠር
+          {T.create}
         </button>
         <form onSubmit={joinPrivate} className="mt-3 flex gap-2">
           <input
@@ -141,19 +234,19 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
             maxLength={5}
             aria-label="Room code"
             aria-invalid={codeError}
-            placeholder="ኮድ"
+            placeholder={T.code}
             className="w-28 rounded-lg border border-sub-alt bg-transparent px-3 py-2 font-mono uppercase tracking-widest text-text outline-none focus:border-main"
           />
           <button type="submit" className="btn-secondary" disabled={!online}>
-            ግባ
+            {T.join}
           </button>
         </form>
-        {codeError && <p className="mt-2 text-xs text-error">ኮዱ 5 ፊደላትና ቁጥሮች ነው።</p>}
+        {codeError && <p className="mt-2 text-xs text-error">{T.codeError}</p>}
       </section>
       <p className="text-xs text-sub sm:col-span-2">
-        ስም: <span className="text-text">{profile.name}</span> ·{' '}
+        {T.name} <span className="text-text">{profile.name}</span> ·{' '}
         <button type="button" className="underline hover:text-text" onClick={() => setProfile({ ...profile, name: '' })}>
-          ቀይር
+          {T.change}
         </button>
       </p>
     </div>
@@ -161,9 +254,10 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
 }
 
 function OfflineNotice({ className = '' }: { className?: string }) {
+  const T = useText(TEXT);
   return (
     <p role="status" className={`rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-text ${className}`} data-testid="race-offline">
-      ከኢንተርኔት ጋር አልተገናኙም። ውድድሩ ኢንተርኔት ይፈልጋል፤ ሲገናኙ እዚሁ ይቀጥሉ።
+      {T.offline}
     </p>
   );
 }
@@ -183,6 +277,7 @@ function RaceRoom({
   onNextQuick: () => void;
   onRetry: () => void;
 }) {
+  const T = useText(TEXT);
   /** The realtime room joined: a private room's own name, or the quick race picked by the clock. */
   const [activeName, setActiveName] = useState(room.kind === 'private' ? room.name : '');
   const [quickTry, setQuickTry] = useState(0);
@@ -251,7 +346,7 @@ function RaceRoom({
           setConnected(true);
         }
       } catch {
-        if (!cancelled) setError('ከውድድሩ ጋር መገናኘት አልተቻለም። በይነመረብዎን አረጋግጠው እንደገና ይሞክሩ።');
+        if (!cancelled) setError('connect');
       }
     })();
     return () => {
@@ -347,14 +442,14 @@ function RaceRoom({
     return (
       <div className="mx-auto max-w-xl panel text-center">
         <p className="text-sm text-text" role="alert">
-          {error}
+          {error === 'connect' ? T.connectError : error}
         </p>
         <div className="mt-4 flex justify-center gap-2">
           <button type="button" className="btn-primary" onClick={onRetry}>
-            እንደገና ሞክር
+            {T.retry}
           </button>
           <button type="button" className="btn-secondary" onClick={onLeave}>
-            ተመለስ
+            {T.back}
           </button>
         </div>
       </div>
@@ -369,14 +464,14 @@ function RaceRoom({
         <div className="text-sm text-sub">
           {room.kind === 'private' ? (
             <>
-              የክፍል ኮድ: <span className="font-mono text-lg font-semibold tracking-widest text-main" data-testid="room-code">{room.code}</span>
+              {T.roomCode} <span className="font-mono text-lg font-semibold tracking-widest text-main" data-testid="room-code">{room.code}</span>
               {shareLink && (
                 <button
                   type="button"
                   className="ml-3 underline hover:text-text"
                   onClick={async () => {
                     try {
-                      if (navigator.share) await navigator.share({ url: shareLink, title: 'የቀጥታ ውድድር' });
+                      if (navigator.share) await navigator.share({ url: shareLink, title: T.liveRace });
                       else {
                         await navigator.clipboard.writeText(shareLink);
                         setCopied(true);
@@ -387,17 +482,17 @@ function RaceRoom({
                     }
                   }}
                 >
-                  {copied ? 'ተቀድቷል!' : 'ሊንኩን አጋራ'}
+                  {copied ? T.copied : T.share}
                 </button>
               )}
             </>
           ) : (
-            'ፈጣን ውድድር'
+            T.quick
           )}
-          {connected && <span className="ml-3">· {players.length} ተወዳዳሪዎች</span>}
+          {connected && <span className="ml-3">· {T.racers(players.length)}</span>}
         </div>
         <button type="button" className="btn-secondary" onClick={onLeave}>
-          ውጣ
+          {T.leave}
         </button>
       </div>
 
@@ -407,57 +502,57 @@ function RaceRoom({
         {!connected && (
           <p className="flex items-center justify-center gap-2 text-sm text-sub">
             <span className="h-3 w-3 animate-spin rounded-full border-2 border-sub border-t-main motion-reduce:animate-none" aria-hidden="true" />
-            ከውድድሩ ጋር እየተገናኘ ነው…
+            {T.connecting}
           </p>
         )}
         {connected && phase === 'countdown' && room.kind === 'quick' && players.length < 2 && (
           <p className="text-sm text-sub">
-            ተወዳዳሪ እየጠበቅን ነው… {Math.max(0, Math.ceil(remaining / 1000))}
+            {T.waiting} {Math.max(0, Math.ceil(remaining / 1000))}
             {emptyTries >= 2 && (
               <>
-                {' '}· <Link href="/games/car-race" className="underline hover:text-text">ከኮምፒውተር ጋር ይወዳደሩ</Link>
+                {' '}· <Link href="/games/car-race" className="underline hover:text-text">{T.vsComputer}</Link>
               </>
             )}
           </p>
         )}
         {connected && phase === 'countdown' && (room.kind === 'private' || players.length >= 2) && (
-          <p className="text-3xl font-semibold tabular-nums text-main">{remaining > 3000 ? 'ተዘጋጁ' : Math.max(1, Math.ceil(remaining / 1000))}</p>
+          <p className="text-3xl font-semibold tabular-nums text-main">{remaining > 3000 ? T.ready : Math.max(1, Math.ceil(remaining / 1000))}</p>
         )}
         {connected && phase === 'waiting' && room.kind === 'private' && (
           <div className="flex flex-col items-center gap-2">
             {inProgressElsewhere ? (
-              <p className="text-sm text-sub">ውድድር እየተካሄደ ነው፤ ቀጣዩን ይጠብቁ።</p>
+              <p className="text-sm text-sub">{T.inProgress}</p>
             ) : isHost ? (
               <>
                 <button type="button" className="btn-primary" onClick={startPrivate} disabled={players.length < 2 || !online}>
-                  ውድድሩን ጀምር
+                  {T.start}
                 </button>
-                {players.length < 2 && <p className="text-xs text-sub">ኮዱን ለጓደኛዎ ይላኩ፤ ሲገቡ መጀመር ይችላሉ።</p>}
+                {players.length < 2 && <p className="text-xs text-sub">{T.sendCode}</p>}
               </>
             ) : (
-              <p className="text-sm text-sub">ክፍሉን የከፈተው ሰው እስኪጀምር ይጠብቁ።</p>
+              <p className="text-sm text-sub">{T.waitHost}</p>
             )}
           </div>
         )}
         {phase === 'done' && myPlace && (
           <div className="flex flex-col items-center gap-2">
             <p className="text-xl font-semibold text-main" data-testid="race-place">
-              {placeLabel(myPlace.place)} ከ{table.length} · {myPlace.wpm} WPM
+              {T.place(myPlace.place)} {T.of(table.length)} · {myPlace.wpm} WPM
             </p>
             {room.kind === 'quick' ? (
               <button type="button" className="btn-primary" onClick={onNextQuick}>
-                ቀጣይ ውድድር
+                {T.next}
               </button>
             ) : isHost ? (
               <button type="button" className="btn-primary" onClick={startPrivate}>
-                እንደገና ተወዳደሩ
+                {T.again}
               </button>
             ) : (
-              <p className="text-sm text-sub">ክፍሉን የከፈተው ሰው ቀጣዩን ውድድር ሲጀምር ይጀምራል።</p>
+              <p className="text-sm text-sub">{T.waitHostNext}</p>
             )}
           </div>
         )}
-        {crowded && <p className="text-xs text-sub">በአንድ ክፍል እስከ {MAX_RACERS} ሰዎች ይወዳደራሉ።</p>}
+        {crowded && <p className="text-xs text-sub">{T.crowded(MAX_RACERS)}</p>}
       </div>
 
       <div className="space-y-2 rounded-2xl border border-sub-alt p-3 sm:p-4" data-testid="race-lanes">
@@ -465,7 +560,7 @@ function RaceRoom({
           const p = progress.get(player.id);
           const share = p && p.total > 0 ? Math.min(1, p.chars / p.total) : 0;
           const you = player.id === profile.id;
-          return <Lane key={player.id} name={you ? `${player.name} (እርስዎ)` : player.name} progress={share} color={color} you={you} wpm={p ? p.wpm : undefined} />;
+          return <Lane key={player.id} name={you ? `${player.name} ${T.you}` : player.name} progress={share} color={color} you={you} wpm={p ? p.wpm : undefined} />;
         })}
         <div className="pt-4">
           <TypingArea
@@ -485,9 +580,9 @@ function RaceRoom({
           {table.map((s) => (
             <li key={s.id} className={`flex justify-between py-1.5 ${s.id === profile.id ? 'font-semibold text-main' : 'text-text'}`}>
               <span>
-                {placeLabel(s.place)} · {s.name}
+                {T.place(s.place)} · {s.name}
               </span>
-              <span className="tabular-nums">{s.finishedMs !== null ? `${s.wpm} WPM · ${(s.finishedMs / 1000).toFixed(1)}ሰ` : 'እየተወዳደረ…'}</span>
+              <span className="tabular-nums">{s.finishedMs !== null ? `${s.wpm} WPM · ${(s.finishedMs / 1000).toFixed(1)}${T.sec}` : T.racing}</span>
             </li>
           ))}
         </ol>
