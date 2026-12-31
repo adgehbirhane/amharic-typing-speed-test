@@ -5,6 +5,7 @@ import { RankLine } from './RankLine';
 import { localBests, noSpeedLeaderboard, rankedScore, type BoardRow, type SpeedLeaderboard } from '@/lib/speedLeaderboard';
 import { addHistory } from '@/lib/storage';
 import { saveProfileName } from '@/lib/profile';
+import { pendingScores } from '@/lib/offlineQueue';
 import type { TestSettings, TypingResult } from '@/lib/typing/types';
 
 const settings: TestSettings = { mode: 'time', duration: 60, wordCount: 25, difficulty: 'medium', language: 'amharic' };
@@ -93,5 +94,17 @@ describe('rank under a result', () => {
     await act(async () => {});
     expect(board.submit).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('rank-line').textContent).toContain('#3');
+  });
+
+  it('keeps a result finished offline and says it will be sent later', async () => {
+    saveProfileName('ሰላም');
+    const board = fakeBoard();
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<RankLine score={rankedScore(settings, result)} board={board} />);
+    await act(async () => {});
+    expect(board.submit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('rank-line').textContent).toContain('ሲገናኙ ወደ ሰንጠረዡ ይላካል');
+    expect(pendingScores()).toHaveLength(1);
+    spy.mockRestore();
   });
 });

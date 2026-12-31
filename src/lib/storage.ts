@@ -328,6 +328,7 @@ export function clearAllData(): void {
       STORAGE_KEYS.history,
       STORAGE_KEYS.gameBests,
       STORAGE_KEYS.heritage,
+      'amharic-typing-pending-scores',
       STORAGE_KEYS.charStats,
       STORAGE_KEYS.activity,
       STORAGE_KEYS.daily,
