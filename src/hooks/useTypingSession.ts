@@ -10,6 +10,8 @@ import {
   rawWpm,
 } from '@/lib/typing/metrics';
 import type { Language, SpeedSample, TypingResult } from '@/lib/typing/types';
+import { useOptions } from '@/hooks/useOptions';
+import { gateInput } from '@/lib/typing/strict';
 
 export type SessionStatus = 'idle' | 'running' | 'finished';
 
@@ -72,6 +74,10 @@ export function useTypingSession({
   // When each character was first right, for the per-letter speed map.
   const doneAtRef = useRef<number[]>([]);
   const charTimesRef = useRef<Map<number, number>>(new Map());
+
+  const { stopOnError, noBackspace } = useOptions();
+  const rulesRef = useRef({ stopOnError, noBackspace });
+  rulesRef.current = { stopOnError, noBackspace };
 
   const optionsRef = useRef({ createText, extendText, durationMs, language, onFinish });
   optionsRef.current = { createText, extendText, durationMs, language, onFinish };
@@ -178,10 +184,10 @@ export function useTypingSession({
    * method editor is still building a character.
    */
   const handleInput = useCallback(
-    (rawValue: string, composing = false) => {
-      if (statusRef.current === 'finished') return;
+    (rawValue: string, composing = false): boolean => {
+      if (statusRef.current === 'finished') return false;
       if (statusRef.current === 'idle') {
-        if (!startOnType || rawValue.length === 0) return;
+        if (!startOnType || rawValue.length === 0) return false;
         start();
       }
 
@@ -198,6 +204,14 @@ export function useTypingSession({
         setText(target);
       }
       if (value.length > target.length) value = value.slice(0, target.length);
+
+      if (!composing) {
+        const { stopOnError, noBackspace } = rulesRef.current;
+        const gated = gateInput(target, inputRef.current, value, { stopOnError, noBackspace });
+        if (gated.mistakeAt !== null) mistakesRef.current.add(gated.mistakeAt);
+        if (gated.value === inputRef.current && value !== inputRef.current) return false;
+        value = gated.value;
+      }
 
       checkedUpToRef.current = Math.min(checkedUpToRef.current, Math.max(0, value.length - 1));
       if (!composing) {
@@ -225,6 +239,7 @@ export function useTypingSession({
       if (done && !composing) {
         finish(Date.now());
       }
+      return true;
     },
     [finish, start, startOnType, requireCorrect],
   );

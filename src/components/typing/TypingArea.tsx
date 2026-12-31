@@ -16,7 +16,8 @@ interface TypingAreaProps {
   text: string;
   input: string;
   language: Language;
-  onInput: (value: string, composing: boolean) => void;
+  /** Returns false when the value was held back by a typing option. */
+  onInput: (value: string, composing: boolean) => boolean | void;
   /** Tab or Escape: restart. */
   onRestart?: () => void;
   disabled?: boolean;
@@ -76,8 +77,9 @@ export const TypingArea = forwardRef<TypingAreaHandle, TypingAreaProps>(function
     const previous = previousInputRef.current;
     previousInputRef.current = input;
     if (disabled || input.length <= previous.length || !input.startsWith(previous.slice(0, -1))) return;
-    sound(statuses[input.length - 1] !== 'incorrect');
-  }, [input, statuses, disabled, sound]);
+    // Blind mode keeps mistakes hidden, so no error sound either.
+    sound(options.blindMode || statuses[input.length - 1] !== 'incorrect');
+  }, [input, statuses, disabled, sound, options.blindMode]);
   // The letter being typed: the last one while it is still being built (ስ on the way to ሰ), else the next.
   const hintIndex = input.length > 0 && statuses[input.length - 1] === 'pending' ? input.length - 1 : input.length;
   const showHint = amharic && options.keyHints && !disabled && hintIndex < text.length;

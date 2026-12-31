@@ -3,6 +3,8 @@ import { readStored, STORAGE_KEYS, writeStored } from '@/lib/storage';
 export const KEY_SOUNDS = ['off', 'click', 'typewriter', 'soft'] as const;
 export const CARET_STYLES = ['line', 'block', 'underline', 'off'] as const;
 export const TEXT_SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
+export const STOP_ON_ERROR = ['off', 'letter', 'word'] as const;
+export type StopOnError = (typeof STOP_ON_ERROR)[number];
 export const LOCALE_OPTIONS = ['am', 'en'] as const;
 export type InterfaceLocale = (typeof LOCALE_OPTIONS)[number];
 export const TYPING_FONTS = ['abyssinica', 'noto', 'noto-serif', 'menbere'] as const;
@@ -35,6 +37,14 @@ export interface Options {
   latinFont: LatinFont;
   /** Language of the menus and buttons. */
   locale: InterfaceLocale;
+  /** Hold the typist at a wrong letter, or at the end of a word with a mistake, until it is fixed. */
+  stopOnError: StopOnError;
+  /** Backspace does nothing: every letter typed stays. */
+  noBackspace: boolean;
+  /** Mistakes are not shown while typing, only in the result. */
+  blindMode: boolean;
+  /** Show the speed while typing. */
+  liveSpeed: boolean;
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -49,6 +59,10 @@ export const DEFAULT_OPTIONS: Options = {
   typingFont: 'abyssinica',
   latinFont: 'match',
   locale: 'am',
+  stopOnError: 'off',
+  noBackspace: false,
+  blindMode: false,
+  liveSpeed: true,
 };
 
 const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
@@ -58,6 +72,7 @@ const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
   typingFont: TYPING_FONTS,
   latinFont: LATIN_FONTS,
   locale: LOCALE_OPTIONS,
+  stopOnError: STOP_ON_ERROR,
 };
 
 export function getOptions(): Options {
@@ -95,6 +110,8 @@ export function lookAttributes(options: Options): Record<string, string> {
     'data-typing-font': options.typingFont,
     'data-latin-font': options.latinFont,
     lang: options.locale,
+    'data-blind': String(options.blindMode),
+    'data-live-speed': options.liveSpeed ? 'on' : 'off',
   };
 }
 
@@ -102,4 +119,4 @@ export function lookAttributes(options: Options): Record<string, string> {
  * Runs before the page paints (see layout.tsx), so the chosen caret, size and
  * font apply at once with no jump.
  */
-export const lookInitScript = `(function(){try{var o=JSON.parse(localStorage.getItem('${STORAGE_KEYS.options}')||'{}')||{};var d=document.documentElement;var pick=function(v,a,f){return a.indexOf(v)>=0?v:f};d.setAttribute('data-caret',pick(o.caretStyle,${JSON.stringify(CARET_STYLES)},'line'));d.setAttribute('data-smooth-caret',o.smoothCaret===false?'off':'on');d.setAttribute('data-text-size',pick(o.textSize,${JSON.stringify(TEXT_SIZES)},'medium'));d.setAttribute('data-typing-font',pick(o.typingFont,${JSON.stringify(TYPING_FONTS)},'abyssinica'));d.setAttribute('data-latin-font',pick(o.latinFont,${JSON.stringify(LATIN_FONTS)},'match'));d.setAttribute('lang',pick(o.locale,${JSON.stringify(LOCALE_OPTIONS)},'am'));}catch(e){}})();`;
+export const lookInitScript = `(function(){try{var o=JSON.parse(localStorage.getItem('${STORAGE_KEYS.options}')||'{}')||{};var d=document.documentElement;var pick=function(v,a,f){return a.indexOf(v)>=0?v:f};d.setAttribute('data-caret',pick(o.caretStyle,${JSON.stringify(CARET_STYLES)},'line'));d.setAttribute('data-smooth-caret',o.smoothCaret===false?'off':'on');d.setAttribute('data-text-size',pick(o.textSize,${JSON.stringify(TEXT_SIZES)},'medium'));d.setAttribute('data-typing-font',pick(o.typingFont,${JSON.stringify(TYPING_FONTS)},'abyssinica'));d.setAttribute('data-latin-font',pick(o.latinFont,${JSON.stringify(LATIN_FONTS)},'match'));d.setAttribute('lang',pick(o.locale,${JSON.stringify(LOCALE_OPTIONS)},'am'));d.setAttribute('data-blind',String(o.blindMode===true));d.setAttribute('data-live-speed',o.liveSpeed===false?'off':'on');}catch(e){}})();`;

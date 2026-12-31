@@ -35,3 +35,45 @@ describe('letter timing', () => {
     expect(times.get(2)).toBe(900);
   });
 });
+
+describe('strict typing options', () => {
+  const session = () =>
+    renderHook(() => useTypingSession({ createText: () => 'abc def', language: 'english', configKey: 'strict' })).result;
+
+  it('holds the typist at a wrong letter and still counts the mistake', async () => {
+    const { setOptions } = await import('@/lib/options');
+    act(() => {
+      setOptions({ stopOnError: 'letter' });
+    });
+    const result = session();
+    act(() => result.current.handleInput('a'));
+    act(() => result.current.handleInput('ax'));
+    let held = true;
+    act(() => {
+      held = result.current.handleInput('axc');
+    });
+    expect(held).toBe(false);
+    expect(result.current.input).toBe('ax');
+    act(() => result.current.handleInput('a'));
+    act(() => result.current.handleInput('ab'));
+    expect(result.current.input).toBe('ab');
+    act(() => {
+      setOptions({ stopOnError: 'off' });
+    });
+  });
+
+  it('ignores backspace when it is turned off', async () => {
+    const { setOptions } = await import('@/lib/options');
+    act(() => {
+      setOptions({ noBackspace: true });
+    });
+    const result = session();
+    act(() => result.current.handleInput('ab'));
+    act(() => result.current.handleInput('abx'));
+    act(() => result.current.handleInput('ab'));
+    expect(result.current.input).toBe('abx');
+    act(() => {
+      setOptions({ noBackspace: false });
+    });
+  });
+});

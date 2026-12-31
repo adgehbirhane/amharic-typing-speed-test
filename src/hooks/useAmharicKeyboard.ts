@@ -13,7 +13,7 @@ import { applyBackspace, applyKey, EMPTY_KEYBOARD, isKeyboardChar, type Keyboard
  */
 export function useAmharicKeyboard(
   inputRef: RefObject<HTMLInputElement | null>,
-  { enabled, onValue }: { enabled: boolean; onValue: (value: string) => void },
+  { enabled, onValue }: { enabled: boolean; onValue: (value: string) => boolean | void },
 ) {
   const stateRef = useRef<KeyboardState>(EMPTY_KEYBOARD);
   const onValueRef = useRef(onValue);
@@ -37,7 +37,8 @@ export function useAmharicKeyboard(
       e.preventDefault();
       const { value, state } = applyKey(el.value, stateRef.current, e.data);
       stateRef.current = state;
-      onValueRef.current(value);
+      // A value held back (stop on error, no backspace) leaves nothing being built.
+      if (onValueRef.current(value) === false) stateRef.current = EMPTY_KEYBOARD;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -49,7 +50,7 @@ export function useAmharicKeyboard(
       }
       e.preventDefault();
       stateRef.current = result.state;
-      onValueRef.current(result.value);
+      if (onValueRef.current(result.value) === false) stateRef.current = EMPTY_KEYBOARD;
     };
 
     el.addEventListener('beforeinput', onBeforeInput);
