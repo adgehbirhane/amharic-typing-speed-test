@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
@@ -64,7 +65,14 @@ function Groups({ settings, update, stacked = false }: { settings: TestSettings;
   groups.push({
     key: 'mode',
     label: 'ዓይነት',
-    node: <OptionGroup label="Mode" options={MODES} value={settings.mode} onChange={(mode) => update({ mode })} format={(m) => MODE_LABELS[m]} />,
+    node: (
+      <div className="flex flex-wrap items-center">
+        <OptionGroup label="Mode" options={MODES} value={settings.mode} onChange={(mode) => update({ mode })} format={(m) => MODE_LABELS[m]} />
+        <Link href="/custom" className="config-button px-2.5 py-1 sm:px-3" title="Type your own text">
+          {MODE_LABELS.custom}
+        </Link>
+      </div>
+    ),
   });
   if (settings.mode === 'time') {
     groups.push({

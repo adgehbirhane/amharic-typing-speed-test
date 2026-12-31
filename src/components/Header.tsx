@@ -31,6 +31,7 @@ export const NAV_LINKS: { href: string; label: string; icon: IconName }[] = [
 /** Shown in the phone menu, under the main sections. */
 const MORE_LINKS = [
   { href: '/account', label: 'አካውንት' },
+  { href: '/custom', label: 'የራስዎ ጽሑፍ' },
   { href: '/settings', label: 'ቅንብሮች' },
   { href: '/keyboard', label: 'የኪቦርድ መመሪያ' },
   { href: '/about', label: 'ስለ ፈተናው' },
