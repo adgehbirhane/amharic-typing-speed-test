@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/icons/Icon';
-export type GameId = 'car-race' | 'word-rain' | 'balloon-pop' | 'typing-defense';
+export type GameId = 'heritage-journey' | 'car-race' | 'word-rain' | 'balloon-pop' | 'typing-defense';
 
 export interface GameInfo {
   id: GameId;
@@ -12,9 +12,22 @@ export interface GameInfo {
   englishSkill: string;
   /** Icon from the animated icon set. */
   icon: IconName;
+  /** A short label on the game's card, such as "3D". */
+  badge?: string;
 }
 
 export const GAMES: GameInfo[] = [
+  {
+    id: 'heritage-journey',
+    title: 'የቅርስ ጉዞ',
+    englishTitle: 'Heritage Journey',
+    description: 'ከአክሱም እስከ ኮንሶ ስምንት የኢትዮጵያ ቅርሶችን ይጎብኙ። ስለ እያንዳንዱ ቦታ እውነታዎችን ሲተይቡ ቦታው በ3D ይገነባል።',
+    skill: 'ትክክለኛ እና ቋሚ ፍጥነት፤ ስለ ቅርሶቻችን መማር',
+    englishDescription: 'Travel to eight Ethiopian heritage places, from Aksum to Konso. Each place builds itself in 3D as you type the facts about it.',
+    englishSkill: 'Accurate, steady typing while learning about heritage',
+    icon: 'stela',
+    badge: '3D',
+  },
   {
     id: 'car-race',
     title: 'የመኪና ውድድር',
