@@ -111,7 +111,7 @@ const TEXT = defineText(
 );
 
 
-const COLORS = ['#e2b714', '#3b82f6', '#22c55e', '#a855f7', '#ef4444', '#14b8a6', '#f97316', '#ec4899'];
+const COLORS = ['#4fd1a1', '#3b82f6', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6', '#f97316', '#ec4899'];
 /** How often progress is sent to the other racers. */
 const SEND_EVERY_MS = 250;
 
