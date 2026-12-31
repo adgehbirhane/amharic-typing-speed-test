@@ -26,14 +26,56 @@ import {
 import type { FinishDetails } from '@/hooks/useTypingSession';
 import type { TypingResult } from '@/lib/typing/types';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { defineText, useText } from '@/hooks/useText';
+
+const TEXT = defineText(
+  {
+    families: 'የፊደል ቤተሰቦች',
+    unlocked: (a: number, b: number) => `${a}/${b} ተከፍተዋል`,
+    noData: 'ገና በቂ መረጃ የለም',
+    right: (n: number) => `${n}% ትክክል`,
+    locked: 'ገና አልተከፈተም',
+    focus: 'በዚህ ዙር የሚለማመዱት:',
+    newLetters: (l: string) => `አዲስ ፊደላት ተከፈቱ: ${l}`,
+    needAcc: (t: number, n: number) => `ትክክለኛነት ${t}% (አሁን ${n}%)`,
+    needSpeed: (t: number, n: number) => `ፍጥነት ${t} ፊደል በደቂቃ (አሁን ${n})`,
+    and: ' እና ',
+    toUnlock: (needs: string) => `ቀጣዩን ቤተሰብ ለመክፈት: ${needs}።`,
+    allDone: 'ሁሉንም የፊደል ቤተሰቦች ከፍተዋል!',
+    title: 'የፊደል ትምህርት',
+    subtitle: (n: number) => `በጥቂት ፊደላት ይጀምሩ። በ${n}% ትክክለኛነት እና በመረጡት ፍጥነት ሲተይቡ ቀጣዩ የፊደል ቤተሰብ ይከፈታል። እያንዳንዱ ዙር አዲሱን ወይም ደካማውን ቤተሰብ ያለማምዳል።`,
+    target: 'የፍጥነት ግብ (ፊደል በደቂቃ)',
+    kind: (a: number, b: number) => `የፊደል ትምህርት · ${a}/${b} ቤተሰቦች`,
+  },
+  {
+    families: 'Letter families',
+    unlocked: (a: number, b: number) => `${a}/${b} unlocked`,
+    noData: 'Not enough data yet',
+    right: (n: number) => `${n}% right`,
+    locked: 'Not unlocked yet',
+    focus: 'This round you practise:',
+    newLetters: (l: string) => `New letters unlocked: ${l}`,
+    needAcc: (t: number, n: number) => `${t}% accuracy (now ${n}%)`,
+    needSpeed: (t: number, n: number) => `${t} letters per minute (now ${n})`,
+    and: ' and ',
+    toUnlock: (needs: string) => `To unlock the next family: ${needs}.`,
+    allDone: 'You have unlocked every letter family!',
+    title: 'Letter lessons',
+    subtitle: (n: number) => `Start with a few letters. Type at ${n}% accuracy and your chosen speed to unlock the next letter family. Each round practises the newest or weakest family.`,
+    target: 'Speed goal (letters per minute)',
+    kind: (a: number, b: number) => `Letter lesson · ${a}/${b} families`,
+  },
+);
+
 
 function Ladder({ state, focus, stats }: { state: LessonState; focus: number; stats: Map<number, FamilyStat> }) {
+  const T = useText(TEXT);
   return (
     <div className="panel">
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold text-main">የፊደል ቤተሰቦች</h2>
+        <h2 className="font-semibold text-main">{T.families}</h2>
         <span className="text-sm text-sub tabular-nums">
-          {state.unlocked}/{LADDER.length} ተከፍተዋል
+          {T.unlocked(state.unlocked, LADDER.length)}
         </span>
       </div>
       <ol className="grid grid-cols-8 gap-1.5 sm:grid-cols-11" aria-label="Letter families">
@@ -48,7 +90,7 @@ function Ladder({ state, focus, stats }: { state: LessonState; focus: number; st
               className={`relative flex aspect-square flex-col items-center justify-center rounded-lg text-xl ${
                 open ? 'bg-bg/60 text-text' : 'bg-bg/20 text-sub/40'
               } ${isFocus ? 'ring-2 ring-main' : ''}`}
-              title={open ? (acc === null ? 'ገና በቂ መረጃ የለም' : `${Math.round(acc)}% ትክክል`) : 'ገና አልተከፈተም'}
+              title={open ? (acc === null ? T.noData : T.right(Math.round(acc))) : T.locked}
               aria-label={`${familyLetter(family)} ${open ? (isFocus ? 'focus' : 'open') : 'locked'}`}
             >
               {familyLetter(family)}
@@ -69,10 +111,11 @@ function Ladder({ state, focus, stats }: { state: LessonState; focus: number; st
 }
 
 function FocusCard({ family }: { family: number }) {
+  const T = useText(TEXT);
   return (
     <div className="panel">
       <h2 className="mb-2 flex items-center gap-2 font-semibold text-main">
-        <Icon name="target" size={18} motion="enter loop" /> በዚህ ዙር የሚለማመዱት: {familyLetter(family)}
+        <Icon name="target" size={18} motion="enter loop" /> {T.focus} {familyLetter(family)}
       </h2>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {familyForms(family).map((ch) => (
@@ -84,6 +127,7 @@ function FocusCard({ family }: { family: number }) {
 }
 
 export function LessonPlayer() {
+  const T = useText(TEXT);
   const [state, setState] = useState<LessonState | null>(null);
 
   useEffect(() => {
@@ -121,24 +165,24 @@ export function LessonPlayer() {
     if (outcome.unlockedFamily !== null) {
       return {
         previousBest,
-        notice: { icon: 'star', text: `አዲስ ፊደላት ተከፈቱ: ${familyForms(outcome.unlockedFamily).join(' ')}` },
+        notice: { icon: 'star', text: T.newLetters(familyForms(outcome.unlockedFamily).join(' ')) },
       };
     }
     if (outcome.missing) {
       const needs = [
-        outcome.missing.accuracy ? `ትክክለኛነት ${UNLOCK_ACCURACY}% (አሁን ${Math.round(result.accuracy)}%)` : null,
-        outcome.missing.speed ? `ፍጥነት ${current.targetCpm} ፊደል በደቂቃ (አሁን ${Math.round(result.cpm)})` : null,
+        outcome.missing.accuracy ? T.needAcc(UNLOCK_ACCURACY, Math.round(result.accuracy)) : null,
+        outcome.missing.speed ? T.needSpeed(current.targetCpm, Math.round(result.cpm)) : null,
       ]
         .filter(Boolean)
-        .join(' እና ');
-      const missingText = `ቀጣዩን ቤተሰብ ለመክፈት: ${needs}።`;
+        .join(T.and);
+      const missingText = T.toUnlock(needs);
       return {
         previousBest,
         notice: { icon: streakNotice?.icon ?? 'target', text: streakNotice ? `${missingText} ${streakNotice.text}` : missingText },
       };
     }
-    return { previousBest, notice: streakNotice ?? { icon: 'trophy', text: 'ሁሉንም የፊደል ቤተሰቦች ከፍተዋል!' } };
-  }, []);
+    return { previousBest, notice: streakNotice ?? { icon: 'trophy', text: T.allDone } };
+  }, [T]);
 
   if (!state) return null;
 
@@ -147,11 +191,11 @@ export function LessonPlayer() {
       <div>
         <PageHeader
           icon="trend"
-          title="የፊደል ትምህርት"
-          subtitle={<>በጥቂት ፊደላት ይጀምሩ። በ{UNLOCK_ACCURACY}% ትክክለኛነት እና በመረጡት ፍጥነት ሲተይቡ ቀጣዩ የፊደል ቤተሰብ ይከፈታል። እያንዳንዱ ዙር አዲሱን ወይም ደካማውን ቤተሰብ ያለማምዳል።</>}
+          title={T.title}
+          subtitle={T.subtitle(UNLOCK_ACCURACY)}
         />
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-sub">የፍጥነት ግብ (ፊደል በደቂቃ)</span>
+          <span className="text-sub">{T.target}</span>
           <div className="rounded-xl bg-sub-alt/50 px-1 py-0.5"><OptionGroup label="Target letters per minute" options={TARGET_CPM_OPTIONS} value={state.targetCpm} onChange={setTarget} /></div>
         </div>
       </div>
@@ -165,7 +209,7 @@ export function LessonPlayer() {
         createText={createText}
         configKey="lesson"
         language="amharic"
-        kindLabel={`የፊደል ትምህርት · ${state.unlocked}/${LADDER.length} ቤተሰቦች`}
+        kindLabel={T.kind(state.unlocked, LADDER.length)}
         onFinish={onFinish}
       />
     </div>
