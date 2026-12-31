@@ -2,6 +2,7 @@
 
 import React, { useId } from 'react';
 import { ThemePicker } from './ThemePicker';
+import { FontPicker } from './FontPicker';
 import { Switch } from '@/components/ui/Switch';
 import { useOptions } from '@/hooks/useOptions';
 import {
@@ -10,11 +11,9 @@ import {
   KEY_SOUNDS,
   setOptions,
   TEXT_SIZES,
-  TYPING_FONTS,
   type CaretStyle,
   type KeySound,
   type TextSize,
-  type TypingFont,
 } from '@/lib/options';
 import { playError, playKey } from '@/lib/sound';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -22,7 +21,6 @@ import { PageHeader } from '@/components/layout/PageHeader';
 const SOUND_LABELS: Record<KeySound, string> = { off: 'ጠፍቷል', click: 'ጠቅታ', typewriter: 'የታይፕራይተር', soft: 'ለስላሳ' };
 const CARET_LABELS: Record<CaretStyle, string> = { line: 'መስመር', block: 'ሳጥን', underline: 'ከስር መስመር', off: 'የለም' };
 const SIZE_LABELS: Record<TextSize, string> = { small: 'ትንሽ', medium: 'መካከለኛ', large: 'ትልቅ', xlarge: 'በጣም ትልቅ' };
-const FONT_LABELS: Record<TypingFont, string> = { abyssinica: 'አቢሲኒካ', noto: 'ኖቶ' };
 
 /** A row of buttons where one is picked. */
 function Choice<T extends string>({
@@ -161,7 +159,7 @@ export function SettingsPage() {
           onChange={(smoothCaret) => setOptions({ smoothCaret })}
         />
         <Choice label="የጽሑፍ መጠን" value={options.textSize} options={TEXT_SIZES} labels={SIZE_LABELS} onChange={(textSize) => setOptions({ textSize })} />
-        <Choice label="የጽሑፍ ፊደል" value={options.typingFont} options={TYPING_FONTS} labels={FONT_LABELS} onChange={(typingFont) => setOptions({ typingFont })} />
+        <FontPicker />
       </Section>
 
       <Section title="መተየብ">

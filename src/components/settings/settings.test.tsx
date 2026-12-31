@@ -45,13 +45,15 @@ describe('settings', () => {
     await act(async () => {});
     fireEvent.click(screen.getByRole('radio', { name: 'ሳጥን' }));
     fireEvent.click(screen.getByRole('radio', { name: 'ትልቅ' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'ኖቶ' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'መንበረ' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'JetBrains Mono' }));
     await act(async () => {});
     const html = document.documentElement;
     expect(html.getAttribute('data-caret')).toBe('block');
     expect(html.getAttribute('data-text-size')).toBe('large');
-    expect(html.getAttribute('data-typing-font')).toBe('noto');
-    expect(getOptions()).toMatchObject({ caretStyle: 'block', textSize: 'large', typingFont: 'noto' });
+    expect(html.getAttribute('data-typing-font')).toBe('menbere');
+    expect(getOptions()).toMatchObject({ caretStyle: 'block', textSize: 'large', typingFont: 'menbere', latinFont: 'jetbrains' });
+    expect(html.getAttribute('data-latin-font')).toBe('jetbrains');
     expect(screen.getByRole('radio', { name: 'ሳጥን' })).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(screen.getByRole('radio', { name: 'ብሩህ (Light)' }));
