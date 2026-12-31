@@ -7,7 +7,7 @@ import { MODELS } from './models';
 
 /** Mounts a place in the three.js test renderer and counts what is visible. */
 async function build(id: keyof typeof MODELS, progress: number, reduced = false) {
-  const state = { current: { target: progress, shown: progress, done: progress >= 1, reduced, time: 1 } as SceneState };
+  const state = { current: { target: progress, shown: progress, build: progress, done: progress >= 1, reduced, time: 1 } as SceneState };
   const Model = MODELS[id];
   const renderer = await ReactThreeTestRenderer.create(
     <SceneContext.Provider value={state}>
@@ -39,7 +39,7 @@ async function build(id: keyof typeof MODELS, progress: number, reduced = false)
 
 describe('heritage 3D places', () => {
   for (const id of Object.keys(MODELS) as (keyof typeof MODELS)[]) {
-    it(`${id} builds up as the passage is typed and stays on its base`, async () => {
+    it(`${id} assembles itself when it opens`, async () => {
       const start = await build(id, 0);
       const middle = await build(id, 0.5);
       const end = await build(id, 1);
@@ -47,9 +47,8 @@ describe('heritage 3D places', () => {
       expect(end.visible).toBeGreaterThan(20);
       expect(middle.visible).toBeGreaterThanOrEqual(start.visible);
       expect(end.visible).toBeGreaterThanOrEqual(middle.visible);
-      // Everything fits on the round base, about 19.5 units across.
-      expect(end.box.max.x - end.box.min.x).toBeLessThan(21);
-      expect(end.box.max.z - end.box.min.z).toBeLessThan(21);
+      // The ground and far hills reach the horizon, so a visitor never sees an edge.
+      expect(end.box.max.x - end.box.min.x).toBeGreaterThan(80);
       // With reduced motion the finished place is there from the start.
       const still = await build(id, 0, true);
       expect(still.visible).toBe(end.visible);

@@ -4,31 +4,13 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { HeritageSiteId } from '@/lib/games/heritage';
-import { Acacia, Base, Box, Cylinder, Piece, Scatter, Sphere, Tree, mat, seeded, smoothstep, useSceneState, type Vec3 } from './kit';
+import { Acacia, Base, Box, Cylinder, Horizon, Piece, Scatter, Sphere, Tree, mat, seeded, smoothstep, useSceneState, type Vec3 } from './kit';
 
 /**
  * Low-poly dioramas of the heritage places. Each one builds itself as the passage is
  * typed: the stela rises storey by storey, the rock around Bete Giyorgis is cut away,
  * Harar's wall closes its ring. Proportions follow the real places, simplified.
  */
-
-/** Where the camera starts (wide) and ends (close) for each place. Angles in radians, 0 = front. */
-export interface Shot {
-  from: { angle: number; radius: number; height: number };
-  to: { angle: number; radius: number; height: number };
-  target: Vec3;
-}
-
-export const SHOTS: Record<HeritageSiteId, Shot> = {
-  aksum: { from: { angle: 0.95, radius: 25, height: 6 }, to: { angle: 0.3, radius: 16.5, height: 6 }, target: [0, 3.3, 0] },
-  simien: { from: { angle: 0.35, radius: 25, height: 5 }, to: { angle: -0.45, radius: 16, height: 8 }, target: [0, 2.4, 0] },
-  gondar: { from: { angle: 0.85, radius: 25, height: 8 }, to: { angle: 0.25, radius: 17.5, height: 7 }, target: [0, 2.0, -0.6] },
-  tana: { from: { angle: 0.6, radius: 24, height: 9 }, to: { angle: -0.25, radius: 16.5, height: 6.5 }, target: [0, 0.6, -0.8] },
-  lalibela: { from: { angle: 0.7, radius: 20, height: 15 }, to: { angle: 0.2, radius: 14.5, height: 8.5 }, target: [0, -1.5, 0] },
-  harar: { from: { angle: 0.45, radius: 23, height: 12 }, to: { angle: -0.2, radius: 15, height: 7 }, target: [0, 0.8, 0] },
-  tiya: { from: { angle: 0.85, radius: 21, height: 6 }, to: { angle: 0.2, radius: 15, height: 5 }, target: [0, 0.9, 0] },
-  konso: { from: { angle: 0.9, radius: 26, height: 11 }, to: { angle: 0.25, radius: 19, height: 9 }, target: [0, 1.8, 0] },
-};
 
 const DARK = '#2d2622';
 
@@ -77,7 +59,8 @@ export function Aksum() {
   const top = 0.6 + storeys * 0.8;
   return (
     <>
-      <Base top="#a3a061" side="#7a5d43" />
+      <Base top="#a3a061" />
+      <Horizon seed={5} color="#9a9b86" height={3.5} from={30} to={52} count={32} />
       <Scatter seed={3} count={26} radius={9} keepOut={2.4} colors={['#8d8a52', '#7d7a4a', '#9a9183']} />
       <Piece at={0} span={0.08} rise={0.6}>
         <Box size={[3.2, 0.3, 2.4]} position={[0, 0.15, 0]} color="#8c8378" />
@@ -110,6 +93,14 @@ export function Aksum() {
         <Box size={[2.7, 0.8, 1.3]} position={[-0.9, 0.4, -5.5]} rotation={[0, -0.05, 0]} color={GRANITE_DARK} />
         <Box size={[3.4, 0.75, 1.25]} position={[2.5, 0.38, -5.2]} rotation={[0, 0.12, -0.02]} color={GRANITE_DARK} />
         <Cylinder radius={0.62} height={1.25} position={[4.4, 0.38, -4.9]} rotation={[Math.PI / 2, 0, 0.12]} color={GRANITE_DARK} segments={12} />
+      </Piece>
+      {/* King Ezana's stone with its inscriptions. */}
+      <Piece at={0.88} rise={1.2} position={[1.0, 0, -3.2]} rotation={[0, -0.9, 0]}>
+        <Box size={[0.9, 1.2, 0.22]} position={[0, 0.6, 0]} color="#8d857a" />
+        {[0.95, 0.82, 0.69, 0.56, 0.43, 0.3].map((y) => (
+          <Box key={y} size={[0.66, 0.025, 0.02]} position={[0, y, 0.12]} color="#5e574e" cast={false} />
+        ))}
+        <Box size={[1.1, 0.12, 0.4]} position={[0, 0.06, 0]} color="#7b7368" />
       </Piece>
       <Piece at={0.9}>
         <Tree position={[6.4, 0, 2.6]} scale={1.2} />
@@ -180,7 +171,7 @@ function Terrain() {
   useFrame(() => {
     const m = ref.current;
     if (!m) return;
-    const v = state.current.reduced ? 1 : smoothstep(0, 0.55, state.current.shown);
+    const v = state.current.reduced ? 1 : smoothstep(0, 0.55, state.current.build);
     m.scale.set(1, 0.18 + 0.82 * v, 1);
   });
   return <mesh ref={ref} geometry={geometry} material={material} castShadow receiveShadow />;
@@ -223,7 +214,8 @@ export function Simien() {
   const edgeZ = cliffEdge(edgeX) - 0.7;
   return (
     <>
-      <Base top="#6f7a46" side="#5f4c3c" />
+      <Base top="#8ea55a" />
+      <Horizon seed={13} color="#7f8c88" height={9} from={30} to={54} count={34} />
       <Terrain />
       <Piece at={0.38} span={0.12} rise={3}>
         {/* Basalt pinnacles standing in front of the escarpment. */}
@@ -298,7 +290,8 @@ export function Gondar() {
   const ring = 7.6;
   return (
     <>
-      <Base top="#7f8c4b" side="#6c5640" />
+      <Base top="#7f8c4b" />
+      <Horizon seed={17} color="#87927a" height={4} from={30} to={52} count={32} />
       <Scatter seed={7} count={18} radius={9} keepOut={7.9} colors={['#6f7d40', '#8a8f55']} />
       {/* The enclosure wall, with its gate at the front. */}
       {Array.from({ length: segments }, (_, i) => {
@@ -367,7 +360,7 @@ function Water() {
   const ref = useRef<THREE.Mesh>(null);
   const state = useSceneState();
   const geometry = useMemo(() => {
-    const g = new THREE.RingGeometry(0.05, 9.2, 72, 14);
+    const g = new THREE.RingGeometry(0.05, 30, 96, 24);
     g.rotateX(-Math.PI / 2);
     g.translate(0, 0.12, 0);
     return g;
@@ -402,14 +395,15 @@ function Papyrus({ position }: { position: Vec3 }) {
   );
 }
 
-function Tankwa({ radius, speed, phase }: { radius: number; speed: number; phase: number }) {
+/** A fisher's tankwa circling `center`, away from the visitor's own route. */
+function Tankwa({ radius, speed, phase, center = [0, 0, 0] }: { radius: number; speed: number; phase: number; center?: Vec3 }) {
   const ref = useRef<THREE.Group>(null);
   const state = useSceneState();
   useFrame(() => {
     const g = ref.current;
     if (!g) return;
     const a = phase + (state.current.reduced ? 0 : state.current.time * speed);
-    g.position.set(Math.sin(a) * radius, 0.1 + 0.03 * Math.sin(state.current.time * 2 + phase), Math.cos(a) * radius);
+    g.position.set(center[0] + Math.sin(a) * radius, 0.1 + 0.03 * Math.sin(state.current.time * 2 + phase), center[2] + Math.cos(a) * radius);
     g.rotation.y = a + Math.PI / 2;
   });
   return (
@@ -428,7 +422,8 @@ function Tankwa({ radius, speed, phase }: { radius: number; speed: number; phase
 export function Tana() {
   return (
     <>
-      <Base top="#7d8c4f" side="#5d4a38" />
+      <Base top="#6d8a4a" />
+      <Horizon seed={23} color="#5f7f4c" height={3.5} from={34} to={52} />
       <Water />
       <Piece at={0.08} span={0.14} rise={1.6} grow={0.6} position={[-1.8, -0.35, -1.6]}>
         <Sphere radius={1} scale={[3.4, 1.35, 2.7]} color="#5f8a3d" detail={2} />
@@ -471,10 +466,10 @@ export function Tana() {
         <Papyrus position={[5.8, 0, 1.8]} />
       </Piece>
       <Piece at={0.78} span={0.1} rise={0.4}>
-        <Tankwa radius={6.6} speed={0.07} phase={0.4} />
+        <Tankwa radius={3} speed={0.12} phase={0.4} center={[1.5, 0, -6]} />
       </Piece>
       <Piece at={0.86} span={0.1} rise={0.4}>
-        <Tankwa radius={5.4} speed={-0.05} phase={2.5} />
+        <Tankwa radius={2} speed={-0.15} phase={2.5} center={[-7, 0, -3.5]} />
       </Piece>
     </>
   );
@@ -513,7 +508,7 @@ function UncutRock() {
   useFrame(() => {
     const m = ref.current;
     if (!m) return;
-    const v = state.current.reduced ? 1 : smoothstep(0.02, 0.8, state.current.shown);
+    const v = state.current.reduced ? 1 : smoothstep(0.02, 0.8, state.current.build);
     const h = DEPTH * (1 - v);
     m.visible = h > 0.01;
     m.scale.set(PIT * 2 - 0.02, Math.max(0.001, h), PIT * 2 - 0.02);
@@ -560,12 +555,58 @@ function ChurchWindows({ y, wide }: { y: number; wide: boolean }) {
   );
 }
 
+/** The rock-cut stair down the side of the trench. */
+export const STAIR_TOP_X = -3.35;
+export const STAIR_BOTTOM_X = -1.2;
+export const STAIR_Z = 3.27;
+function Stairs() {
+  const steps = 9;
+  const run = (STAIR_BOTTOM_X - STAIR_TOP_X) / steps;
+  return (
+    <>
+      {Array.from({ length: steps }, (_, i) => {
+        const top = -((i + 1) * DEPTH) / (steps + 1);
+        const h = DEPTH + top;
+        return <Box key={i} size={[run + 0.01, h, 0.56]} position={[STAIR_TOP_X + run * (i + 0.5), -DEPTH + h / 2, STAIR_Z]} color="#97594a" />;
+      })}
+    </>
+  );
+}
+
+/** The dim nave inside Bete Giyorgis, lit by candles at the sanctuary. */
+function Nave() {
+  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6f3f30', side: THREE.BackSide, flatShading: true, roughness: 1 }), []);
+  return (
+    <group position={[0, -DEPTH + 0.3, 0]}>
+      <mesh material={wall} position={[0, 1.15, 0]} scale={[1.6, 2.3, 4.9]} receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+      </mesh>
+      {/* The sanctuary curtain and candles at the far end. */}
+      <Box size={[1.2, 1.3, 0.05]} position={[0, 0.75, -2.2]} color="#8e2b2b" cast={false} />
+      <Box size={[1.3, 0.12, 0.08]} position={[0, 1.45, -2.2]} color="#c9a447" cast={false} />
+      {[-0.45, 0.45].map((x) => (
+        <group key={x} position={[x, 0, -1.9]}>
+          <Cylinder radius={0.03} height={0.5} position={[0, 0.25, 0]} color="#c9a447" segments={6} cast={false} />
+          <Sphere radius={0.035} position={[0, 0.54, 0]} color="#ffd27a" material={mat('#ffd27a', { emissive: '#ffb347' })} detail={0} cast={false} />
+        </group>
+      ))}
+      <pointLight position={[0, 0.9, -1.6]} color="#ffb36b" intensity={2.4} distance={4.5} decay={2} />
+      <Box size={[1.5, 0.02, 4.8]} position={[0, 0.01, 0]} color="#7a4a36" cast={false} />
+    </group>
+  );
+}
+
 export function Lalibela() {
   const floor = -DEPTH;
   return (
     <>
       <RockWithPit />
-      <Cylinder radius={RIM * 0.985} top={RIM} height={1.4} position={[0, floor - 0.7, 0]} color="#7e4c3a" segments={48} cast={false} />
+      <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#8f8b52')} receiveShadow>
+        <ringGeometry args={[RIM - 0.02, 70, 64, 1]} />
+      </mesh>
+      <Horizon seed={59} color="#9a8a7c" height={6} from={30} to={54} count={32} />
+      <Stairs />
+      <Nave />
       <Box size={[PIT * 2, 0.1, PIT * 2]} position={[0, floor - 0.05, 0]} color="#8f5644" cast={false} />
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#8f8b52')} receiveShadow>
         <ringGeometry args={[5.4, RIM - 0.02, 48, 1]} />
@@ -596,6 +637,30 @@ export function Lalibela() {
 
 /* ------------------------------------------------------------------ Harar */
 
+/** The alley a visitor walks, from the south gate to the mosque. Houses keep clear of it. */
+export const HARAR_ALLEY: Vec3[] = [
+  [0, 0, 13],
+  [0, 0, 9],
+  [0, 0, 7.3],
+  [0.7, 0, 5.9],
+  [-0.5, 0, 4.9],
+  [0.3, 0, 4.1],
+  [0, 0, 3.5],
+];
+
+function distanceToPath(p: Vec3, path: Vec3[]): number {
+  let best = Infinity;
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, , az] = path[i];
+    const [bx, , bz] = path[i + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[2] - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(p[0] - (ax + t * dx), p[2] - (az + t * dz)));
+  }
+  return best;
+}
+
 const HOUSE_COLORS = ['#eee5d3', '#e8dac0', '#d9e2d6', '#e5cdb9', '#cdd9e3', '#efe9dd'];
 const GATES = new Set([0, 6, 11, 17, 22]);
 
@@ -612,6 +677,7 @@ export function Harar() {
       const d = 1.9 + Math.sqrt(rand()) * 4.4;
       const p: Vec3 = [Math.sin(a) * d, 0, Math.cos(a) * d];
       if (out.some((h) => Math.hypot(h.p[0] - p[0], h.p[2] - p[2]) < 1.05)) continue;
+      if (distanceToPath(p, HARAR_ALLEY) < 0.95) continue;
       const s: Vec3 = [0.75 + rand() * 0.45, 0.55 + rand() * 0.4, 0.7 + rand() * 0.45];
       out.push({ p, s, c: HOUSE_COLORS[Math.floor(rand() * HOUSE_COLORS.length)], turn: a + (rand() - 0.5) * 0.3, at: 0.4 + ((6.3 - d) / 4.4) * 0.34 + rand() * 0.04 });
     }
@@ -619,7 +685,8 @@ export function Harar() {
   }, []);
   return (
     <>
-      <Base top="#b39b6e" side="#7d6447" />
+      <Base top="#b39b6e" />
+      <Horizon seed={37} color="#9a9780" height={4.5} from={30} to={52} count={32} />
       <Scatter seed={31} count={16} radius={9.2} keepOut={7.8} colors={['#8f8a55', '#a5946a']} />
       {/* The Jugol wall and its five historic gates. */}
       {Array.from({ length: segments }, (_, i) => {
@@ -633,7 +700,6 @@ export function Harar() {
                 <Box size={[0.55, 1.7, 0.6]} position={[-0.6, 0.85, 0]} color="#c4ad84" />
                 <Box size={[0.55, 1.7, 0.6]} position={[0.6, 0.85, 0]} color="#c4ad84" />
                 <Box size={[1.8, 0.45, 0.6]} position={[0, 1.55, 0]} color="#cfb98f" />
-                <Box size={[0.66, 1.1, 0.62]} position={[0, 0.55, 0]} color={DARK} cast={false} />
               </>
             ) : (
               <>
@@ -725,7 +791,8 @@ export function Tiya() {
   }, []);
   return (
     <>
-      <Base top="#7f9449" side="#6a5440" />
+      <Base top="#7f9449" />
+      <Horizon seed={47} color="#84927a" height={3.5} from={30} to={52} count={32} />
       <Scatter seed={43} count={24} radius={9} keepOut={5.2} colors={['#71853f', '#8d9a52']} />
       {stones.map((s, i) => (
         <Piece key={i} at={0.03 + i * 0.036} span={0.08} rise={s.h + 0.2} grow={0.9} position={s.p} rotation={[s.lean, s.turn, 0]}>
@@ -776,7 +843,8 @@ export function Konso() {
   const topY = tiers * step;
   return (
     <>
-      <Cylinder radius={9.3} top={9.5} height={1.4} position={[0, -0.7, 0]} color="#6a5440" segments={48} cast={false} />
+      <Base top="#9a8a5c" />
+      <Horizon seed={53} color="#959380" height={4.5} from={30} to={54} count={32} />
       {Array.from({ length: tiers }, (_, i) => (
         <Piece key={i} at={0.03 + i * 0.07} span={0.09} rise={0.9} grow={0.97}>
           <Cylinder radius={radius(i)} height={step} position={[0, i * step + step / 2, 0]} color={i % 2 ? '#8c7e6b' : '#857761'} segments={40} />
