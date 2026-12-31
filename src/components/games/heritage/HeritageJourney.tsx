@@ -29,7 +29,7 @@ import type { TypingResult } from '@/lib/typing/types';
 import { Icon } from '@/components/icons/Icon';
 import { defineText, useText } from '@/hooks/useText';
 import { correctPrefix } from '../CarRace';
-import { WALKS } from './walks';
+import { LANDMARKS } from './landmarks';
 
 const HeritageScene = dynamic(() => import('./HeritageScene'), { ssr: false, loading: () => <SceneLoading /> });
 
@@ -391,7 +391,7 @@ export function HeritageJourney() {
   const walked = status === 'over' ? 1 : status === 'playing' ? typed : 0;
   const mistake = status === 'playing' && session.input.length > correct;
   const yearLabel = site.id === 'tana' ? T.biosphere(site.listed) : T.listed(site.listed);
-  const walk = WALKS[site.id];
+  const marks = LANDMARKS[site.id];
 
   return (
     <GameShell
@@ -435,11 +435,11 @@ export function HeritageJourney() {
             <p className="truncate text-lg font-semibold drop-shadow sm:text-xl">{siteName(site, loc)}</p>
             <p className="truncate text-xs text-white/80 sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
             <ol className="mt-2 flex items-center gap-1.5" aria-label={T.landmarks}>
-              {walk.landmarks.map((l, i) => (
+              {marks.map((l, i) => (
                 <li
                   key={i}
                   className={`h-1.5 w-6 rounded-full transition-colors ${i <= landmark && status !== 'ready' ? 'bg-main' : 'bg-white/35'}`}
-                  title={loc === 'en' ? l.name.en : l.name.am}
+                  title={loc === 'en' ? l.en : l.am}
                 />
               ))}
             </ol>
@@ -457,7 +457,7 @@ export function HeritageJourney() {
         {/* A landmark just reached. */}
         {status === 'playing' && landmark >= 0 && (
           <div key={landmark} className="heritage-reached pointer-events-none absolute left-1/2 top-[22%] -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-sm font-medium text-white backdrop-blur" aria-live="polite">
-            {loc === 'en' ? walk.landmarks[landmark].name.en : walk.landmarks[landmark].name.am}
+            {loc === 'en' ? marks[landmark].en : marks[landmark].am}
           </div>
         )}
 
