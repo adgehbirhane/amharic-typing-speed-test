@@ -7,6 +7,7 @@ import { TypingArea, type TypingAreaHandle } from '@/components/typing/TypingAre
 import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useFullscreen } from '@/hooks/useFullscreen';
 import { useOptions } from '@/hooks/useOptions';
 import { gameById } from '@/lib/games/registry';
 import {
@@ -60,6 +61,8 @@ const TEXT = defineText(
     view: (name: string) => `${name}፣ በ3D የተሠራ ሞዴል`,
     stamp: 'ማኅተም',
     source: 'ምንጭ',
+    fullscreen: 'ሙሉ ገጽ',
+    exitFullscreen: 'ከሙሉ ገጽ ውጣ',
     soundOn: 'የቦታውን ድምፅ አጥፋ',
     soundOff: 'የቦታውን ድምፅ አብራ',
   },
@@ -88,6 +91,8 @@ const TEXT = defineText(
     view: (name: string) => `${name}, a 3D model`,
     stamp: 'Stamp',
     source: 'Source',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit fullscreen',
     soundOn: 'Turn off the sounds of the place',
     soundOff: 'Turn on the sounds of the place',
   },
@@ -267,6 +272,10 @@ export function HeritageJourney() {
   const [view, setView] = useState<{ webgl: boolean; lite: boolean } | null>(null);
   const areaRef = useRef<TypingAreaHandle>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<HTMLDivElement>(null);
+  const fullscreen = useFullscreen(gameRef);
+  const screenRef = useRef(fullscreen);
+  screenRef.current = fullscreen;
   const [soundOn, setSoundOn] = useState(true);
   const ambience = useRef<Ambience | null>(null);
   useEffect(() => {
@@ -276,6 +285,26 @@ export function HeritageJourney() {
       // Private mode: keep the default.
     }
   }, []);
+  // F fills the screen (except while typing the passage); Esc leaves fullscreen before anything else.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (e.key === 'Escape' && screenRef.current.active) {
+        e.preventDefault();
+        e.stopPropagation();
+        void screenRef.current.exit();
+        return;
+      }
+      if ((e.key === 'f' || e.key === 'F') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        void screenRef.current.toggle();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+
   const toggleSound = () => {
     setSoundOn((on) => {
       try {
@@ -443,7 +472,9 @@ export function HeritageJourney() {
     lastWords.current = words;
   }, [words, status]);
 
+  const immersive = fullscreen.active;
   return (
+    <div ref={gameRef} className={immersive ? 'heritage-immersive' : undefined} data-testid="heritage-game">
     <GameShell
       game={game}
       settings={settings}
@@ -451,7 +482,27 @@ export function HeritageJourney() {
       status={status}
       countdown={countdown}
       canPause={false}
-      hud={<JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
+      actions={
+        <button
+          type="button"
+          onClick={() => void fullscreen.toggle()}
+          className="config-button flex items-center gap-1.5"
+          aria-pressed={immersive}
+          title={immersive ? T.exitFullscreen : T.fullscreen}
+          data-testid="heritage-fullscreen"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {immersive ? (
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            ) : (
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            )}
+          </svg>
+          <span className="text-sm">{immersive ? T.exitFullscreen : T.fullscreen}</span>
+          <kbd className="kbd hidden sm:inline">{immersive ? 'Esc' : 'F'}</kbd>
+        </button>
+      }
+      hud={immersive && (status === 'playing' || status === 'countdown') ? null : <JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
       instructions={[T.i1, T.i2, T.i3]}
       summary={summary}
       onStart={begin}
@@ -459,7 +510,7 @@ export function HeritageJourney() {
       onResume={begin}
     >
       <div
-        className={`heritage-stage relative h-[min(68vh,38rem)] min-h-[24rem] w-full overflow-hidden rounded-2xl border bg-sub-alt/20 ${mistake ? 'border-error/70' : 'border-sub-alt'}`}
+        className={`heritage-stage relative ${immersive ? 'h-[calc(100dvh-6.5rem)] min-h-[20rem]' : 'h-[min(68vh,38rem)] min-h-[24rem]'} w-full overflow-hidden rounded-2xl border bg-sub-alt/20 ${mistake ? 'border-error/70' : 'border-sub-alt'}`}
         data-testid="heritage-stage"
         ref={stageRef}
       >
@@ -559,5 +610,6 @@ export function HeritageJourney() {
         </div>
       </div>
     </GameShell>
+    </div>
   );
 }

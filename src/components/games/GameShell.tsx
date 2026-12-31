@@ -78,6 +78,8 @@ interface GameShellProps {
   hud?: React.ReactNode;
   /** Shown between the score bar and the play area, never covered by the start and end screens. */
   stage?: React.ReactNode;
+  /** Extra controls shown first at the top right, such as a fullscreen button. */
+  actions?: React.ReactNode;
   instructions: string[];
   summary: GameSummary | null;
   onStart: () => void;
@@ -101,6 +103,7 @@ export function GameShell({
   countdown,
   hud,
   stage,
+  actions,
   instructions,
   summary,
   onStart,
@@ -147,6 +150,8 @@ export function GameShell({
             {T.loc === 'am' && <p className="text-xs text-sub">{game.englishTitle}</p>}
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {actions}
         {idle ? (
           <div className="flex flex-wrap items-center gap-1 rounded-xl bg-sub-alt/55 px-2 py-1.5 text-sm">
             <OptionGroup
@@ -180,9 +185,10 @@ export function GameShell({
             <span className="text-xs">Esc</span>
           </button>
         )}
+        </div>
       </div>
 
-      <div className="mb-3 min-h-8">{hud}</div>
+      {hud !== null && <div className="mb-3 min-h-8">{hud}</div>}
 
       {stage && <div className="mb-4">{stage}</div>}
 
