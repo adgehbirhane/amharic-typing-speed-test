@@ -15,6 +15,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AchievementToaster } from '@/components/achievements/AchievementToaster';
 import { ServiceWorker } from '@/components/app/ServiceWorker';
+import { SITE_URL } from '@/lib/site';
 
 const abyssinicaSIL = localFont({
   src: '../../public/fonts/AbyssinicaSIL-Regular.ttf',
@@ -40,7 +41,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   applicationName: 'አማርኛን እንጻፍ',
   appleWebApp: { capable: true, title: 'አማርኛን እንጻፍ', statusBarStyle: 'black-translucent' },
-  metadataBase: new URL('https://typeamharic.netlify.app'),
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: '/' },
   title: {
     default: 'አማርኛን እንጻፍ · Amharic Typing Test',
     template: '%s · አማርኛን እንጻፍ',
@@ -52,6 +54,8 @@ export const metadata: Metadata = {
     title: 'አማርኛን እንጻፍ · Amharic Typing Test',
     description: 'Measure and improve your Amharic typing speed.',
     type: 'website',
+    url: SITE_URL,
+    siteName: 'አማርኛን እንጻፍ',
   },
 };
 

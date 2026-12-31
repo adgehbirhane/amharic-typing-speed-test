@@ -93,9 +93,9 @@ access** on (the default); if it is off, races cannot connect.
 People can sign in with a link sent to their email; no password. Playing as a guest keeps
 working, and on first sign-in everything done on that device is added to the account.
 
-1. **Authentication → URL Configuration**: set **Site URL** to `https://typeamharic.netlify.app`
+1. **Authentication → URL Configuration**: set **Site URL** to `https://typing.belay.et`
    and add these **Redirect URLs**:
-   - `https://typeamharic.netlify.app/account`
+   - `https://typing.belay.et/account`
    - `https://*--typeamharic.netlify.app/account` (deploy previews)
    - `http://localhost:3000/account` (local development)
 2. **Authentication → Sign In / Providers → Email**: leave **Enable email provider** on. A guest

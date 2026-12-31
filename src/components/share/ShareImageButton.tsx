@@ -7,6 +7,7 @@ import { cardToBlob, drawShareCard, loadCardFont, type ShareCardData } from '@/l
 import { currentStreak, getActivity } from '@/lib/storage';
 import { defineText, useText } from '@/hooks/useText';
 import { getOptions } from '@/lib/options';
+import { SITE_HOST } from '@/lib/site';
 
 const TEXT = defineText(
   {
@@ -30,7 +31,7 @@ const TEXT = defineText(
 );
 
 
-export const SITE_HOST = 'typeamharic.netlify.app';
+export { SITE_HOST };
 
 /** Level, streak and date for the bottom of a card. */
 export function cardChips(now = new Date()): string[] {
