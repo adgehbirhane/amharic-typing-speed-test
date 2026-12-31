@@ -18,8 +18,6 @@ import { playError, playKey } from '@/lib/sound';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useT } from '@/hooks/useT';
 import { LOCALE_NAMES, type MessageKey } from '@/lib/i18n/messages';
-import { useOptionalTheme } from '@/components/ThemeProvider';
-import { SCENES } from '@/components/scenery/Scenery';
 
 type T = (key: MessageKey) => string;
 const labelsFor = <K extends string>(keys: readonly K[], prefix: string, t: T) =>
@@ -104,9 +102,7 @@ function Preview() {
 
 export function SettingsPage() {
   const options = useOptions();
-  const { t, locale } = useT();
-  const themeId = useOptionalTheme()?.themeId;
-  const scene = themeId ? SCENES[themeId] : undefined;
+  const { t } = useT();
   const SOUND_LABELS = labelsFor(KEY_SOUNDS, 'sound', t);
   const CARET_LABELS = labelsFor(CARET_STYLES, 'caret', t);
   const SIZE_LABELS = labelsFor(TEXT_SIZES, 'size', t);
@@ -181,12 +177,6 @@ export function SettingsPage() {
         />
         <Choice label={t('settings.textSize')} value={options.textSize} options={TEXT_SIZES} labels={SIZE_LABELS} onChange={(textSize) => setOptions({ textSize })} />
         <FontPicker />
-        <Switch
-          label={t('settings.scenery')}
-          description={scene ? t('settings.sceneryHint', { scene: locale === 'en' ? scene.en.charAt(0).toLowerCase() + scene.en.slice(1) : scene.am }) : t('settings.sceneryNone')}
-          checked={options.scenery}
-          onChange={(scenery) => setOptions({ scenery })}
-        />
       </Section>
 
       <Section title={t('settings.typing')}>

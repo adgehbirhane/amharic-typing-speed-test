@@ -45,8 +45,6 @@ export interface Options {
   blindMode: boolean;
   /** Show the speed while typing. */
   liveSpeed: boolean;
-  /** Show the heritage scene of the current theme along the bottom of the test pages. */
-  scenery: boolean;
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -65,7 +63,6 @@ export const DEFAULT_OPTIONS: Options = {
   noBackspace: false,
   blindMode: false,
   liveSpeed: true,
-  scenery: true,
 };
 
 const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {
