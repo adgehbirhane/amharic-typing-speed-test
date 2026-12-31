@@ -271,6 +271,17 @@
     color: var(--main-color);
   }
 
+  /* Blind mode: mistakes look like any typed letter until the result. */
+  [data-blind='true'] .typing-text .char.incorrect {
+    color: var(--text-color);
+    text-decoration: none;
+    background-color: transparent;
+  }
+
+  [data-live-speed='off'] .live-speed {
+    visibility: hidden;
+  }
+
   /* Smooth caret, positioned by TypingArea */
   .caret {
     position: absolute;

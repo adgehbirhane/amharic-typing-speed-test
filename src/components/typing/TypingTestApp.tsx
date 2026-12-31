@@ -254,7 +254,7 @@ export function TypingTestApp() {
               <span data-testid="test-counter" className={running ? 'opacity-100' : 'opacity-0'}>
                 {counter}
               </span>
-              <span className={`text-base text-sub ${running && session.liveWpm > 0 ? 'opacity-100' : 'opacity-0'}`}>
+              <span className={`live-speed text-base text-sub ${running && session.liveWpm > 0 ? 'opacity-100' : 'opacity-0'}`}>
                 {Math.round(session.liveWpm)} WPM
               </span>
             </div>

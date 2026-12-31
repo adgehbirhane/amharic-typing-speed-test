@@ -12,6 +12,7 @@ import {
   setOptions,
   TEXT_SIZES,
   LOCALE_OPTIONS,
+  STOP_ON_ERROR,
 } from '@/lib/options';
 import { playError, playKey } from '@/lib/sound';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -105,6 +106,7 @@ export function SettingsPage() {
   const SOUND_LABELS = labelsFor(KEY_SOUNDS, 'sound', t);
   const CARET_LABELS = labelsFor(CARET_STYLES, 'caret', t);
   const SIZE_LABELS = labelsFor(TEXT_SIZES, 'size', t);
+  const STOP_LABELS = labelsFor(STOP_ON_ERROR, 'stop', t);
 
   return (
     <div className="page page-gutter page-narrow space-y-4">
@@ -189,6 +191,32 @@ export function SettingsPage() {
           description={t('settings.keyHintsHint')}
           checked={options.keyHints}
           onChange={(keyHints) => setOptions({ keyHints })}
+        />
+        <Choice
+          label={t('settings.stopOnError')}
+          description={t('settings.stopOnErrorHint')}
+          value={options.stopOnError}
+          options={STOP_ON_ERROR}
+          labels={STOP_LABELS}
+          onChange={(stopOnError) => setOptions({ stopOnError })}
+        />
+        <Switch
+          label={t('settings.noBackspace')}
+          description={t('settings.noBackspaceHint')}
+          checked={options.noBackspace}
+          onChange={(noBackspace) => setOptions({ noBackspace })}
+        />
+        <Switch
+          label={t('settings.blind')}
+          description={t('settings.blindHint')}
+          checked={options.blindMode}
+          onChange={(blindMode) => setOptions({ blindMode })}
+        />
+        <Switch
+          label={t('settings.liveSpeed')}
+          description={t('settings.liveSpeedHint')}
+          checked={options.liveSpeed}
+          onChange={(liveSpeed) => setOptions({ liveSpeed })}
         />
       </Section>
 

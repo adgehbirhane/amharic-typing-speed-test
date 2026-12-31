@@ -97,7 +97,7 @@ export function FixedTextTest({ createText, configKey, language, kindLabel, onFi
         <span className={session.status === 'running' ? '' : 'opacity-0'}>
           {done}/{total}
         </span>
-        <span className={`text-base text-sub ${session.liveWpm > 0 ? '' : 'opacity-0'}`}>{Math.round(session.liveWpm)} WPM</span>
+        <span className={`live-speed text-base text-sub ${session.liveWpm > 0 ? '' : 'opacity-0'}`}>{Math.round(session.liveWpm)} WPM</span>
       </div>
       <TypingArea
         ref={areaRef}
