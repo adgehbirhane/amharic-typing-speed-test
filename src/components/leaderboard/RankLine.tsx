@@ -6,8 +6,9 @@ import { Icon } from '@/components/icons/Icon';
 import { getProfile } from '@/lib/profile';
 import { speedLeaderboard, type RankedScore, type SpeedLeaderboard } from '@/lib/speedLeaderboard';
 import { useT } from '@/hooks/useT';
+import { queueScore } from '@/lib/offlineQueue';
 
-type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'ranked'; rank: number; size: number } | { kind: 'noname' } | { kind: 'failed' };
+type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'ranked'; rank: number; size: number } | { kind: 'noname' } | { kind: 'failed' } | { kind: 'queued' };
 
 /**
  * Under a ranked result: sends it to the shared board once, then shows today's rank.
@@ -26,6 +27,12 @@ export function RankLine({ score, board = speedLeaderboard() }: { score: RankedS
       setState({ kind: 'noname' });
       return;
     }
+    // Offline: keep the result and send it when the device is back online.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      queueScore(score, name);
+      setState({ kind: 'queued' });
+      return;
+    }
     setState({ kind: 'sending' });
     (async () => {
       try {
@@ -34,7 +41,10 @@ export function RankLine({ score, board = speedLeaderboard() }: { score: RankedS
         const mine = rows.find((r) => r.mine);
         setState(mine ? { kind: 'ranked', rank: mine.rank, size } : { kind: 'failed' });
       } catch {
-        setState({ kind: 'failed' });
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          queueScore(score, name);
+          setState({ kind: 'queued' });
+        } else setState({ kind: 'failed' });
       }
     })();
   }, [score, board]);
@@ -62,6 +72,7 @@ export function RankLine({ score, board = speedLeaderboard() }: { score: RankedS
         </span>
       )}
       {state.kind === 'failed' && <span className="text-sub">{t('rank.failed')}</span>}
+      {state.kind === 'queued' && <span className="text-sub">{t('rank.queued')}</span>}
     </p>
   );
 }

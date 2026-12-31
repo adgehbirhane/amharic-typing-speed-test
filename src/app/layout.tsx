@@ -15,6 +15,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AchievementToaster } from '@/components/achievements/AchievementToaster';
 import { ServiceWorker } from '@/components/app/ServiceWorker';
+import { OfflineStatus } from '@/components/app/OfflineStatus';
 import { SITE_URL } from '@/lib/site';
 
 const abyssinicaSIL = localFont({
@@ -78,6 +79,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
           <AchievementToaster />
           <ServiceWorker />
+          <OfflineStatus />
           <LookSettings />
           <AccountSync />
         </ThemeProvider>

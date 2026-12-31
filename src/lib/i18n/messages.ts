@@ -104,6 +104,7 @@ export const am = {
   'rank.qualifies': 'ይህ ውጤት ለሰንጠረዡ ይበቃል።',
   'rank.join': 'ስም አስገብተው ይቀላቀሉ',
   'rank.failed': 'ውጤቱን አሁን ወደ ሰንጠረዡ መላክ አልተቻለም።',
+  'rank.queued': 'ከኢንተርኔት ውጪ ነዎት። ውጤቱ ተቀምጧል፤ ሲገናኙ ወደ ሰንጠረዡ ይላካል።',
 
   // settings
   'settings.title': 'ቅንብሮች',
@@ -275,6 +276,7 @@ export const en: Record<MessageKey, string> = {
   'rank.qualifies': 'This result qualifies for the leaderboard.',
   'rank.join': 'Add a name to join',
   'rank.failed': 'Could not send the result to the leaderboard just now.',
+  'rank.queued': 'You are offline. Your result is saved and goes to the leaderboard when you are back online.',
 
   'settings.title': 'Settings',
   'settings.subtitle': 'Changes apply at once and are kept on this device.',
