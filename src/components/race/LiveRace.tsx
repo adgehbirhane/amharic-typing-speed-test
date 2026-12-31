@@ -142,7 +142,7 @@ export function LiveRace({ provider = raceProvider(), profile: profileOverride }
 
   useEffect(() => {
     setProfile(profileOverride ?? getProfile());
-    // A shared link: /race?room=CODE
+    // A shared link: /games/live-race?room=CODE
     const code = new URLSearchParams(window.location.search).get('room')?.toUpperCase() ?? '';
     if (isValidRoomCode(code)) setJoinCode(code);
   }, [profileOverride]);
@@ -456,7 +456,7 @@ function RaceRoom({
     );
   }
 
-  const shareLink = room.code && typeof window !== 'undefined' ? `${window.location.origin}/race?room=${room.code}` : '';
+  const shareLink = room.code && typeof window !== 'undefined' ? `${window.location.origin}/games/live-race?room=${room.code}` : '';
 
   return (
     <div className="mx-auto max-w-4xl space-y-4" data-testid="race-room">
