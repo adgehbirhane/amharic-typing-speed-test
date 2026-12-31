@@ -18,6 +18,8 @@ export interface TestSettings {
   punctuation?: boolean;
   /** Words mode: mix in numbers. */
   numbers?: boolean;
+  /** Topic of the passage for Amharic timed and quote tests. */
+  topic?: import('@/lib/topics/texts').TopicId;
 }
 
 /** One per-second sample, used for the results chart and consistency. */

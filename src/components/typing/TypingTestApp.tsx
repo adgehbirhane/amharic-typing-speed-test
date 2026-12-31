@@ -13,6 +13,7 @@ import { WelcomeCard } from '@/components/onboarding/WelcomeCard';
 import { addHistory, getSavedSettings, personalBest, saveSettings } from '@/lib/storage';
 import { isHumanResult, wordSpans } from '@/lib/typing/metrics';
 import { continuationText, generateText } from '@/lib/typing/text';
+import { isTopicId, topicApplies, topicText } from '@/lib/topics/texts';
 import {
   TIME_OPTIONS,
   WORD_OPTIONS,
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS: TestSettings = {
   language: 'amharic',
   punctuation: false,
   numbers: false,
+  topic: 'general',
 };
 
 /** Accept saved settings only when every value is still a valid option. */
@@ -44,6 +46,7 @@ function sanitizeSettings(saved: Partial<TestSettings>): TestSettings {
     language: ['amharic', 'english'].includes(s.language) ? s.language : DEFAULT_SETTINGS.language,
     punctuation: s.punctuation === true,
     numbers: s.numbers === true,
+    topic: isTopicId(s.topic) ? s.topic : 'general',
   };
 }
 
@@ -71,17 +74,20 @@ export function TypingTestApp() {
     saveSettings(next);
   }, []);
 
+  const topic = settings.topic && settings.topic !== 'general' && topicApplies(settings.language, settings.mode) ? settings.topic : null;
   const createText = useCallback(
     () =>
-      generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount, Math.random, {
-        punctuation: settings.punctuation,
-        numbers: settings.numbers,
-      }),
-    [settings.mode, settings.language, settings.difficulty, settings.wordCount, settings.punctuation, settings.numbers],
+      topic
+        ? topicText(topic, settings.mode === 'time' ? 3 : 1)
+        : generateText(settings.mode, settings.language, settings.difficulty, settings.wordCount, Math.random, {
+            punctuation: settings.punctuation,
+            numbers: settings.numbers,
+          }),
+    [topic, settings.mode, settings.language, settings.difficulty, settings.wordCount, settings.punctuation, settings.numbers],
   );
   const extendText = useCallback(
-    (last: string) => continuationText(settings.language, settings.difficulty, last),
-    [settings.language, settings.difficulty],
+    (last: string) => (topic ? topicText(topic, 2, Math.random, last) : continuationText(settings.language, settings.difficulty, last)),
+    [topic, settings.language, settings.difficulty],
   );
 
   const handleFinish = useCallback(
@@ -96,6 +102,7 @@ export function TypingTestApp() {
               text: details.text,
               input: details.input,
               mistakePositions: details.mistakePositions,
+              charTimes: details.charTimes,
             })
           : null,
       );

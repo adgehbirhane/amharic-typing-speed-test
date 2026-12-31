@@ -1,9 +1,10 @@
-'use client';
+"use client";
 
 import React, { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { OptionGroup } from '@/components/ui/OptionGroup';
 import { DIFFICULTY_LABELS, LANGUAGE_LABELS, MODE_LABELS } from '@/lib/typing/labels';
+import { TOPICS, topicApplies, type TopicId } from '@/lib/topics/texts';
 import {
   TIME_OPTIONS,
   WORD_OPTIONS,
@@ -11,16 +12,16 @@ import {
   type Language,
   type TestMode,
   type TestSettings,
-} from '@/lib/typing/types';
+} from "@/lib/typing/types";
 
 interface TestConfigProps {
   settings: TestSettings;
   onChange: (settings: TestSettings) => void;
 }
 
-const MODES: TestMode[] = ['time', 'words', 'quote', 'zen'];
-const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
-const LANGUAGES: Language[] = ['amharic', 'english'];
+const MODES: TestMode[] = ["time", "words", "quote", "zen"];
+const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
+const LANGUAGES: Language[] = ["amharic", "english"];
 
 function Divider() {
   return <span className="mx-1 hidden h-5 w-px shrink-0 bg-sub/25 sm:block" aria-hidden="true" />;
@@ -79,7 +80,7 @@ function Groups({ settings, update, stacked = false }: { settings: TestSettings;
       node: <OptionGroup label="Words" options={WORD_OPTIONS} value={settings.wordCount} onChange={(wordCount) => update({ wordCount })} />,
     });
   }
-  if (settings.mode !== 'zen') {
+  if (settings.mode !== 'zen' && currentTopic(settings) === 'general') {
     groups.push({
       key: 'difficulty',
       label: 'ክብደት',
@@ -102,6 +103,10 @@ function Groups({ settings, update, stacked = false }: { settings: TestSettings;
     ),
   });
 
+  if (stacked && topicApplies(settings.language, settings.mode)) {
+    groups.push({ key: 'topic', label: 'ርዕስ', node: <TopicPicker settings={settings} update={update} wrap /> });
+  }
+
   if (stacked) {
     return (
       <div className="space-y-4">
@@ -123,6 +128,32 @@ function Groups({ settings, update, stacked = false }: { settings: TestSettings;
         </React.Fragment>
       ))}
     </>
+  );
+}
+
+function currentTopic(settings: TestSettings): TopicId {
+  return topicApplies(settings.language, settings.mode) ? (settings.topic ?? 'general') : 'general';
+}
+
+/** Topic choices for Amharic timed and quote tests. */
+function TopicPicker({ settings, update, wrap = false }: { settings: TestSettings; update: (patch: Partial<TestSettings>) => void; wrap?: boolean }) {
+  const topic = currentTopic(settings);
+  return (
+    <div role="radiogroup" aria-label="Topic" className={`flex items-center gap-1 ${wrap ? 'flex-wrap' : 'w-max'}`}>
+      {TOPICS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="radio"
+          aria-checked={topic === t.id}
+          title={t.english}
+          onClick={() => update({ topic: t.id })}
+          className={`config-button whitespace-nowrap px-2.5 py-1 ${topic === t.id ? 'active' : ''}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -162,6 +193,15 @@ export function TestConfig({ settings, onChange }: TestConfigProps) {
       >
         <Groups settings={settings} update={update} />
       </div>
+
+      {topicApplies(settings.language, settings.mode) && (
+        <div className="mt-2 hidden max-w-full items-center justify-center gap-2 text-sm sm:flex" data-testid="topic-picker">
+          <span className="eyebrow shrink-0">ርዕስ</span>
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+            <TopicPicker settings={settings} update={update} />
+          </div>
+        </div>
+      )}
 
       <div className="flex justify-center sm:hidden">
         <button

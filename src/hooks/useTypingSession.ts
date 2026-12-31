@@ -38,6 +38,8 @@ export interface FinishDetails {
   text: string;
   input: string;
   mistakePositions: ReadonlySet<number>;
+  /** Milliseconds each character took, from the previous character done to this one done right. */
+  charTimes?: ReadonlyMap<number, number>;
 }
 
 export function useTypingSession({
@@ -67,6 +69,9 @@ export function useTypingSession({
   const initialTextRef = useRef('');
   const samplesRef = useRef<SpeedSample[]>([]);
   const lastSampleRef = useRef({ second: 0, typedChars: 0, mistakes: 0 });
+  // When each character was first right, for the per-letter speed map.
+  const doneAtRef = useRef<number[]>([]);
+  const charTimesRef = useRef<Map<number, number>>(new Map());
 
   const optionsRef = useRef({ createText, extendText, durationMs, language, onFinish });
   optionsRef.current = { createText, extendText, durationMs, language, onFinish };
@@ -87,6 +92,8 @@ export function useTypingSession({
     checkedUpToRef.current = 0;
     samplesRef.current = [];
     lastSampleRef.current = { second: 0, typedChars: 0, mistakes: 0 };
+    doneAtRef.current = [];
+    charTimesRef.current = new Map();
     setText(fresh);
     setInput('');
     setResult(null);
@@ -118,6 +125,7 @@ export function useTypingSession({
       text: textRef.current,
       input: inputRef.current,
       mistakePositions: new Set(mistakesRef.current),
+      charTimes: new Map(charTimesRef.current),
     });
   }, []);
 
@@ -201,6 +209,17 @@ export function useTypingSession({
 
       inputRef.current = value;
       setInput(value);
+
+      // Time each character from the previous one done to this one done right.
+      const at = Date.now();
+      const doneAt = doneAtRef.current;
+      if (doneAt.length > value.length) doneAt.length = value.length;
+      while (doneAt.length < value.length && value[doneAt.length] === target[doneAt.length]) {
+        const i = doneAt.length;
+        // The first letter starts the clock, so it has no time of its own.
+        if (i > 0) charTimesRef.current.set(i, at - doneAt[i - 1]);
+        doneAt.push(at);
+      }
 
       const done = requireCorrect ? value === target : value.length >= target.length;
       if (done && !composing) {
