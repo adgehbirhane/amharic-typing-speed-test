@@ -17,6 +17,8 @@ export interface SceneState {
   target: number;
   /** Progress as shown: follows `target` smoothly. */
   shown: number;
+  /** How far the place has assembled itself, 0 to 1 (a short flourish when it opens). */
+  build: number;
   done: boolean;
   reduced: boolean;
   /** Seconds since the scene opened, for idle motion. */
@@ -174,7 +176,7 @@ export function Piece({
   useFrame(() => {
     const g = ref.current;
     if (!g) return;
-    const v = state.current.reduced ? 1 : smoothstep(at, at + span, state.current.shown);
+    const v = state.current.reduced ? 1 : smoothstep(at, at + span, state.current.build);
     g.visible = v > 0.002;
     g.position.set(position[0], position[1] - (1 - v) * rise, position[2]);
     const k = 1 - (1 - v) * (1 - grow);
@@ -230,12 +232,26 @@ export function Scatter({ seed, count, radius, keepOut = 0, colors }: { seed: nu
   );
 }
 
-/** The round base every place stands on, like a museum diorama. */
-export function Base({ top, side = '#6e5a46', radius = 9.5 }: { top: string; side?: string; radius?: number }) {
+/** The ground the place stands on, reaching to the horizon so a visitor never sees an edge. */
+export function Base({ top, radius = 70 }: { top: string; side?: string; radius?: number }) {
+  return <Cylinder radius={radius} height={0.5} position={[0, -0.25, 0]} color={top} segments={64} cast={false} />;
+}
+
+/** Low hills and mountains far off, fading into the haze. */
+export function Horizon({ seed, color, height = 6, from = 26, to = 46, count = 26 }: { seed: number; color: string; height?: number; from?: number; to?: number; count?: number }) {
+  const hills = useMemo(() => {
+    const rand = seeded(seed);
+    return Array.from({ length: count }, (_, i) => {
+      const a = (i / count) * Math.PI * 2 + rand() * 0.2;
+      const d = from + rand() * (to - from);
+      return { p: [Math.sin(a) * d, -0.5, Math.cos(a) * d] as Vec3, r: 4 + rand() * 6, h: height * (0.5 + rand() * 0.8), turn: rand() * 3 };
+    });
+  }, [seed, count, from, to, height]);
   return (
-    <group>
-      <Cylinder radius={radius} height={0.5} position={[0, -0.25, 0]} color={top} segments={48} cast={false} />
-      <Cylinder radius={radius * 0.985} top={radius} height={1.6} position={[0, -1.3, 0]} color={side} segments={48} cast={false} />
-    </group>
+    <>
+      {hills.map((h, i) => (
+        <Cylinder key={i} radius={h.r} top={h.r * 0.25} height={h.h} position={[h.p[0], h.p[1] + h.h / 2, h.p[2]]} rotation={[0, h.turn, 0]} color={color} segments={6} cast={false} receive={false} />
+      ))}
+    </>
   );
 }

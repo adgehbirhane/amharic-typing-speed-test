@@ -29,6 +29,7 @@ import type { TypingResult } from '@/lib/typing/types';
 import { Icon } from '@/components/icons/Icon';
 import { defineText, useText } from '@/hooks/useText';
 import { correctPrefix } from '../CarRace';
+import { LANDMARKS } from './landmarks';
 
 const HeritageScene = dynamic(() => import('./HeritageScene'), { ssr: false, loading: () => <SceneLoading /> });
 
@@ -48,8 +49,10 @@ const TEXT = defineText(
     opened: (name: string) => `${name} ተከፍቷል፤ ከላይ ካለው ካርታ ይምረጡት።`,
     allDone: 'ስምንቱንም ቦታዎች ጎብኝተዋል። ሦስት ኮከብ ለማግኘት እንደገና ይሞክሩ።',
     tooFast: 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም።',
-    i1: 'ከካርታው ቦታ ይምረጡ፤ ስለዚያ ቦታ ያለውን ጽሑፍ ሲተይቡ ቦታው በ3D ይገነባል።',
-    i2: 'ስህተት ሲሠሩ እስኪያርሙት ድረስ ግንባታው ይቆማል። በትክክል እና በቋሚ ፍጥነት መተየብ እስከ ሦስት ኮከብ ያስገኛል።',
+    i1: 'ከካርታው ቦታ ይምረጡ። ስለ ቦታው ያለውን ጽሑፍ ሲተይቡ በቦታው ውስጥ ይጓዛሉ፤ እያንዳንዱ ትክክለኛ ፊደል ወደፊት ያራምድዎታል።',
+    i2: 'ስህተት ሲሠሩ እስኪያርሙት ድረስ ይቆማሉ። በትክክል እና በቋሚ ፍጥነት መተየብ እስከ ሦስት ኮከብ ያስገኛል።',
+    fix: 'ለመቀጠል ስህተቱን ያርሙ',
+    landmarks: 'የተጎበኙ ምልክቶች',
     i3: 'እያንዳንዱ ማኅተም በጉዞው ላይ ቀጣዩን ቦታ ይከፍታል።',
     noWebgl: 'ይህ መሣሪያ 3D ማሳየት አይችልም፤ ጨዋታው ግን እንደተለመደው ይሠራል።',
     loading: 'ቦታው እየተዘጋጀ ነው…',
@@ -72,8 +75,10 @@ const TEXT = defineText(
     opened: (name: string) => `${name} is now open. Choose it on the map above.`,
     allDone: 'You have visited all eight places. Go back for three stars on each.',
     tooFast: 'This result was faster than a person can type, so it was not saved.',
-    i1: 'Choose a place on the map, then type its passage. The place builds itself in 3D as you type.',
-    i2: 'A mistake pauses the building until you fix it. Clean, steady typing earns up to three stars.',
+    i1: 'Choose a place on the map, then type its passage. You travel through the place as you type: every correct letter takes you further.',
+    i2: 'A mistake stops you until you fix it. Clean, steady typing earns up to three stars.',
+    fix: 'Fix the mistake to keep going',
+    landmarks: 'Landmarks reached',
     i3: 'Each stamp opens the next place on the journey.',
     noWebgl: 'This device cannot show 3D, but the game works as usual.',
     loading: 'Preparing the place…',
@@ -252,6 +257,7 @@ export function HeritageJourney() {
   const [lastStars, setLastStars] = useState(0);
   const [fresh, setFresh] = useState<HeritageSiteId | null>(null);
   const [runKey, setRunKey] = useState(0);
+  const [landmark, setLandmark] = useState(-1);
   const [view, setView] = useState<{ webgl: boolean; lite: boolean } | null>(null);
   const areaRef = useRef<TypingAreaHandle>(null);
 
@@ -339,6 +345,7 @@ export function HeritageJourney() {
 
   const begin = useCallback(() => {
     setSummary(null);
+    setLandmark(-1);
     setFresh(null);
     if (statusRef.current === 'over') setRunKey((k) => k + 1);
     setCountdown(COUNTDOWN);
@@ -352,11 +359,16 @@ export function HeritageJourney() {
 
   const choose = (id: HeritageSiteId) => {
     if (id === siteId && status === 'ready') return;
+    setLandmark(-1);
     setSiteId(id);
     setSummary(null);
     setStatus('ready');
     setRunKey((k) => k + 1);
   };
+
+  const onLandmark = useCallback((index: number) => {
+    if (statusRef.current === 'playing') setLandmark(index);
+  }, []);
 
   const startSession = session.start;
   useEffect(() => {
@@ -374,9 +386,12 @@ export function HeritageJourney() {
     if (status === 'playing') requestAnimationFrame(() => areaRef.current?.focus());
   }, [status]);
 
-  const typed = session.text.length ? correctPrefix(session.text, session.input) / session.text.length : 0;
-  const built = status === 'over' ? 1 : status === 'playing' ? typed : 0;
+  const correct = correctPrefix(session.text, session.input);
+  const typed = session.text.length ? correct / session.text.length : 0;
+  const walked = status === 'over' ? 1 : status === 'playing' ? typed : 0;
+  const mistake = status === 'playing' && session.input.length > correct;
   const yearLabel = site.id === 'tana' ? T.biosphere(site.listed) : T.listed(site.listed);
+  const marks = LANDMARKS[site.id];
 
   return (
     <GameShell
@@ -387,64 +402,96 @@ export function HeritageJourney() {
       countdown={countdown}
       canPause={false}
       hud={<JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
-      stage={
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sub-alt bg-sub-alt/20 sm:aspect-[16/9] lg:aspect-[2.1/1]" data-testid="heritage-stage">
-          {view === null ? (
-            <SceneLoading />
-          ) : view.webgl ? (
-            <HeritageScene siteId={site.id} progress={built} done={status === 'over'} reduced={reduced} lite={view.lite} label={T.view(siteName(site, loc))} />
-          ) : (
-            <Poster site={site} loc={loc} />
-          )}
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-bg/70 to-transparent p-3 sm:p-4">
-            <div className="min-w-0">
-              <p className="truncate text-lg font-semibold text-text sm:text-xl">{siteName(site, loc)}</p>
-              <p className="truncate text-xs text-sub sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
-            </div>
-            {!(status === 'over' && lastStars > 0) && (
-              <span className="shrink-0 rounded-md border border-sub/30 bg-bg/60 px-2 py-0.5 text-[0.7rem] font-medium text-sub">{yearLabel}</span>
-            )}
-          </div>
-          {status === 'over' && lastStars > 0 && <Stamp site={site} stars={lastStars} loc={loc} />}
-          {status === 'playing' && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-4">
-              <div className="flex items-center justify-between text-xs text-sub">
-                <span>
-                  <span className="font-semibold tabular-nums text-main">{Math.round(typed * 100)}%</span> {T.built}
-                </span>
-                <span>
-                  <span className="font-semibold tabular-nums text-main">{Math.round(session.liveWpm)}</span> WPM · {T.sec(Math.floor(session.elapsedMs / 1000))}
-                </span>
-              </div>
-              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-sub/20">
-                <div className="h-full rounded-full bg-main transition-[width] duration-200" style={{ width: `${typed * 100}%` }} />
-              </div>
-            </div>
-          )}
-        </div>
-      }
       instructions={[T.i1, T.i2, T.i3]}
       summary={summary}
       onStart={begin}
       onPause={giveUp}
       onResume={begin}
     >
-      <div className="min-h-[22rem] rounded-2xl border border-sub-alt p-3 sm:min-h-[19rem] sm:p-4">
-        <TypingArea
-          ref={areaRef}
-          text={session.text}
-          input={session.input}
-          language={settings.language}
-          onInput={session.handleInput}
-          disabled={status !== 'playing'}
-          lines={3}
-        />
-        <p className="mt-3 text-right text-xs text-sub">
-          {T.source}:{' '}
-          <a href={site.source} target="_blank" rel="noreferrer" className="underline decoration-sub/40 underline-offset-2 hover:text-text">
-            UNESCO
-          </a>
-        </p>
+      <div
+        className={`heritage-stage relative h-[min(78vh,40rem)] min-h-[30rem] w-full overflow-hidden rounded-2xl border bg-sub-alt/20 ${mistake ? 'border-error/70' : 'border-sub-alt'}`}
+        data-testid="heritage-stage"
+      >
+        {view === null ? (
+          <SceneLoading />
+        ) : view.webgl ? (
+          <HeritageScene
+            siteId={site.id}
+            progress={walked}
+            done={status === 'over'}
+            reduced={reduced}
+            lite={view.lite}
+            locale={loc}
+            label={T.view(siteName(site, loc))}
+            onLandmark={onLandmark}
+          />
+        ) : (
+          <Poster site={site} loc={loc} />
+        )}
+
+        {/* Top: the place, the landmarks passed, and the pace. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent p-3 text-white sm:p-4">
+          <div className="min-w-0">
+            <p className="truncate text-lg font-semibold drop-shadow sm:text-xl">{siteName(site, loc)}</p>
+            <p className="truncate text-xs text-white/80 sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
+            <ol className="mt-2 flex items-center gap-1.5" aria-label={T.landmarks}>
+              {marks.map((l, i) => (
+                <li
+                  key={i}
+                  className={`h-1.5 w-6 rounded-full transition-colors ${i <= landmark && status !== 'ready' ? 'bg-main' : 'bg-white/35'}`}
+                  title={loc === 'en' ? l.en : l.am}
+                />
+              ))}
+            </ol>
+          </div>
+          {status === 'playing' ? (
+            <div className="shrink-0 text-right text-xs text-white/85 drop-shadow">
+              <span className="text-lg font-semibold tabular-nums text-white">{Math.round(session.liveWpm)}</span> WPM
+              <div className="tabular-nums">{T.sec(Math.floor(session.elapsedMs / 1000))}</div>
+            </div>
+          ) : (
+            !(status === 'over' && lastStars > 0) && <span className="shrink-0 rounded-md bg-black/35 px-2 py-0.5 text-[0.7rem] font-medium text-white/90">{yearLabel}</span>
+          )}
+        </div>
+
+        {/* A landmark just reached. */}
+        {status === 'playing' && landmark >= 0 && (
+          <div key={landmark} className="heritage-reached pointer-events-none absolute left-1/2 top-[22%] -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-sm font-medium text-white backdrop-blur" aria-live="polite">
+            {loc === 'en' ? marks[landmark].en : marks[landmark].am}
+          </div>
+        )}
+
+        {status === 'over' && lastStars > 0 && <Stamp site={site} stars={lastStars} loc={loc} />}
+
+        {/* Bottom: the passage, typed right here in the scene. */}
+        <div className="absolute inset-x-0 bottom-0 p-2 sm:p-4">
+          <div className={`heritage-hud mx-auto max-w-3xl rounded-2xl border bg-bg/80 p-3 shadow-xl backdrop-blur-md sm:p-4 ${mistake ? 'border-error/80' : 'border-white/10'}`}>
+            <TypingArea
+              ref={areaRef}
+              text={session.text}
+              input={session.input}
+              language={settings.language}
+              onInput={session.handleInput}
+              disabled={status !== 'playing'}
+              lines={2}
+            />
+            <div className="mt-2 flex items-center gap-3 text-xs text-sub">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-sub/20">
+                <div className="h-full rounded-full bg-main transition-[width] duration-200" style={{ width: `${typed * 100}%` }} />
+              </div>
+              {mistake ? (
+                <span className="font-medium text-error" role="status">{T.fix}</span>
+              ) : (
+                <span>
+                  {T.source}:{' '}
+                  <a href={site.source} target="_blank" rel="noreferrer" className="pointer-events-auto underline decoration-sub/40 underline-offset-2 hover:text-text">
+                    UNESCO
+                  </a>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </GameShell>
   );
