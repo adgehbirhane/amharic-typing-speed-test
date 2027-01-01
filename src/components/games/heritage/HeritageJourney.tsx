@@ -7,6 +7,7 @@ import { TypingArea, type TypingAreaHandle } from '@/components/typing/TypingAre
 import { useTypingSession, type FinishDetails } from '@/hooks/useTypingSession';
 import type { PlayStatus } from '@/hooks/useWordGame';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useWakeLock } from '@/hooks/useWakeLock';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { useOptions } from '@/hooks/useOptions';
 import { gameById } from '@/lib/games/registry';
@@ -77,6 +78,9 @@ const TEXT = defineText(
     retry: 'እንደገና ሞክር',
     finale: 'ጉዞውን ጨርሰዋል! ስምንቱንም ቦታዎች አልፈዋል።',
     exitFullscreen: 'ከሙሉ ገጽ ውጣ',
+    hintKeys: 'ከሙሉ ገጽ ለመውጣት Esc ይጫኑ',
+    hintTouch: 'ከሙሉ ገጽ ለመውጣት ከላይ በቀኝ ያለውን ቁልፍ ይንኩ',
+    quitWalk: 'ጉዞውን አቁም',
     soundOn: 'የቦታውን ድምፅ አጥፋ',
     soundOff: 'የቦታውን ድምፅ አብራ',
   },
@@ -120,6 +124,9 @@ const TEXT = defineText(
     retry: 'Try again',
     finale: 'You finished the journey and passed all eight places!',
     exitFullscreen: 'Exit fullscreen',
+    hintKeys: 'Press Esc to leave fullscreen',
+    hintTouch: 'Tap the button at the top right to leave fullscreen',
+    quitWalk: 'Stop the walk',
     soundOn: 'Turn off the sounds of the place',
     soundOff: 'Turn on the sounds of the place',
   },
@@ -361,6 +368,21 @@ export function HeritageJourney() {
       // Private mode: keep the default.
     }
   }, []);
+  // On entering the full-window view (which has no browser notice), or on a touch screen, a
+  // short line says how to leave, as browsers do for their own fullscreen.
+  const [hint, setHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!fullscreen.mode) {
+      setHint(null);
+      return;
+    }
+    const touch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (fullscreen.mode === 'native' && !touch) return;
+    setHint(touch ? T.hintTouch : T.hintKeys);
+    const id = window.setTimeout(() => setHint(null), 2800);
+    return () => window.clearTimeout(id);
+  }, [fullscreen.mode, T]);
+
   // F fills the screen (except while typing the passage); Esc leaves fullscreen before anything else.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -594,6 +616,7 @@ export function HeritageJourney() {
   }, [words, status]);
 
   const immersive = fullscreen.active;
+  useWakeLock(status === 'playing' || status === 'countdown');
   return (
     <div ref={gameRef} className={immersive ? 'heritage-immersive' : undefined} data-testid="heritage-game">
     <GameShell
@@ -603,27 +626,8 @@ export function HeritageJourney() {
       status={status}
       countdown={countdown}
       canPause={false}
-      actions={
-        <button
-          type="button"
-          onClick={() => void fullscreen.toggle()}
-          className="config-button flex items-center gap-1.5"
-          aria-pressed={immersive}
-          title={immersive ? T.exitFullscreen : T.fullscreen}
-          data-testid="heritage-fullscreen"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {immersive ? (
-              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-            ) : (
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-            )}
-          </svg>
-          <span className="text-sm">{immersive ? T.exitFullscreen : T.fullscreen}</span>
-          <kbd className="kbd hidden sm:inline">{immersive ? 'Esc' : 'F'}</kbd>
-        </button>
-      }
-      hud={immersive && (status === 'playing' || status === 'countdown') ? null : <JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
+      immersive={immersive}
+      hud={immersive ? null : <JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
       instructions={[T.i1, T.i2, T.i3]}
       summary={
         summary && pendingNext && status === 'over'
@@ -650,7 +654,9 @@ export function HeritageJourney() {
       onResume={begin}
     >
       <div
-        className={`heritage-stage relative ${immersive ? 'h-[calc(100dvh-6.5rem)] min-h-[20rem]' : 'h-[min(68vh,38rem)] min-h-[24rem]'} w-full overflow-hidden rounded-2xl border bg-sub-alt/20 ${mistake ? 'border-error/70' : 'border-sub-alt'}`}
+        className={`heritage-stage relative w-full overflow-hidden bg-sub-alt/20 ${
+          immersive ? `h-full ${mistake ? 'shadow-[inset_0_0_0_3px_var(--error-color)]' : ''}` : `h-[min(68vh,38rem)] min-h-[24rem] rounded-2xl border ${mistake ? 'border-error/70' : 'border-sub-alt'}`
+        }`}
         data-testid="heritage-stage"
         ref={stageRef}
       >
@@ -672,7 +678,7 @@ export function HeritageJourney() {
         )}
 
         {/* Top: the place, the landmarks passed, and the pace. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-black/45 to-transparent p-3 text-white sm:p-4">
+        <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-black/50 to-transparent text-white ${immersive ? 'safe-top z-30 pb-6 sm:px-5' : 'z-10 p-3 sm:p-4'}`}>
           <div className="min-w-0">
             <p className="truncate text-lg font-semibold drop-shadow sm:text-xl">{siteName(site, loc)}</p>
             <p className="truncate text-xs text-white/80 sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
@@ -691,20 +697,7 @@ export function HeritageJourney() {
               ))}
             </ol>
           </div>
-          <button
-            type="button"
-            onClick={toggleSound}
-            className="pointer-events-auto order-last ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/35 text-white/90 transition-colors hover:bg-black/55"
-            aria-label={soundOn ? T.soundOn : T.soundOff}
-            aria-pressed={soundOn}
-            title={soundOn ? T.soundOn : T.soundOff}
-            data-testid="heritage-sound"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M11 5 6 9H3v6h3l5 4z" />
-              {soundOn ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
-            </svg>
-          </button>
+          <div className="flex shrink-0 items-start gap-3">
           {status === 'playing' ? (
             <div className="shrink-0 text-right text-xs text-white/85 drop-shadow">
               <span className="text-lg font-semibold tabular-nums text-white">{Math.round(session.liveWpm)}</span> WPM
@@ -713,7 +706,52 @@ export function HeritageJourney() {
           ) : (
             !(status === 'over' && lastStars > 0) && <span className="shrink-0 rounded-md bg-black/35 px-2 py-0.5 text-[0.7rem] font-medium text-white/90">{yearLabel}</span>
           )}
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleSound}
+              className="stage-button pointer-events-auto !px-0"
+              aria-label={soundOn ? T.soundOn : T.soundOff}
+              aria-pressed={soundOn}
+              title={soundOn ? T.soundOn : T.soundOff}
+              data-testid="heritage-sound"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4z" />
+                {soundOn ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void fullscreen.toggle().then(() => status === 'playing' && areaRef.current?.focus());
+              }}
+              className="stage-button !px-0"
+              aria-label={immersive ? T.exitFullscreen : T.fullscreen}
+              aria-pressed={immersive}
+              title={`${immersive ? T.exitFullscreen : T.fullscreen} (${immersive ? 'Esc' : 'F'})`}
+              data-testid="heritage-fullscreen"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {immersive ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+              </svg>
+            </button>
+            {immersive && (status === 'playing' || status === 'countdown') && (
+              <button type="button" onClick={giveUp} className="stage-button !px-0" aria-label={T.quitWalk} title={T.quitWalk} data-testid="heritage-quit">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            )}
+          </div>
+          </div>
         </div>
+
+        {hint && (
+          <div className="fullscreen-hint pointer-events-none absolute left-1/2 top-20 z-40 max-w-[90%] rounded-full bg-black/65 px-4 py-1.5 text-center text-sm text-white backdrop-blur" role="status" data-testid="fullscreen-hint">
+            {hint}
+          </div>
+        )}
 
         {/* A landmark just reached. */}
         {status === 'playing' && reachedMark >= 0 && (
@@ -725,8 +763,8 @@ export function HeritageJourney() {
         {status === 'over' && lastStars > 0 && <Stamp site={site} stars={lastStars} loc={loc} />}
 
         {/* Bottom: the passage, typed right here in the scene. */}
-        <div className="absolute inset-x-0 bottom-0 p-2 sm:p-4">
-          <div className={`heritage-hud mx-auto max-w-3xl rounded-2xl border bg-bg/80 p-3 shadow-xl backdrop-blur-md sm:p-4 ${mistake ? 'border-error/80' : 'border-white/10'}`}>
+        <div className={`absolute inset-x-0 bottom-0 z-10 ${immersive ? 'safe-bottom sm:px-6' : 'p-2 sm:p-4'}`}>
+          <div className={`heritage-hud mx-auto ${immersive ? 'max-w-4xl' : 'max-w-3xl'} rounded-2xl border bg-bg/80 p-3 shadow-xl backdrop-blur-md sm:p-4 ${mistake ? 'border-error/80' : 'border-white/10'}`}>
             <TypingArea
               ref={areaRef}
               text={session.text}

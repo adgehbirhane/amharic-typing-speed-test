@@ -170,4 +170,26 @@ describe('heritage journey game', () => {
     expect(game).toHaveClass('heritage-immersive');
     expect(screen.getByTestId('heritage-fullscreen')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('plays edge to edge in fullscreen, with settings on the start card and a way to leave', async () => {
+    render(<HeritageJourney />);
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('heritage-fullscreen'));
+    });
+    // The page's header and the journey map step aside; the game fills the screen.
+    expect(screen.getByTestId('game-immersive')).toBeInTheDocument();
+    expect(screen.queryByTestId('journey-map')).not.toBeInTheDocument();
+    expect(screen.getByTestId('heritage-stage').className).toContain('h-full');
+    // The start screen is a card over the game and still lets you pick difficulty and language.
+    const ready = screen.getByTestId('game-ready');
+    expect(ready.querySelector('[role="radiogroup"]')).not.toBeNull();
+    // Without the browser's own fullscreen (as on iPhone), a short line says how to leave.
+    expect(screen.getByTestId('fullscreen-hint')).toHaveTextContent('Esc');
+    // During the walk, a stop button is on the picture.
+    fireEvent.click(screen.getByRole('button', { name: /ጀምር/ }));
+    expect(screen.getByTestId('heritage-quit')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('heritage-quit'));
+    expect(screen.getByTestId('game-ready')).toBeInTheDocument();
+  });
 });
