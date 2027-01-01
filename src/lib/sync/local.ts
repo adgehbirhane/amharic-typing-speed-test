@@ -11,7 +11,12 @@ import {
   type CharStats,
 } from '@/lib/storage';
 import type { Language } from '@/lib/typing/types';
-import { addAdditive, EMPTY_ADDITIVE, othersTotal, subtractAdditive, type Additive, type Prefs, type Snapshot } from './merge';
+import { addAdditive, EMPTY_ADDITIVE, othersTotal, parseSnapshot, subtractAdditive, type Additive, type Prefs, type Snapshot } from './merge';
+
+/** The heritage journey's saved places, checked the same way as data from the account. */
+function parseLocalPlaces(): Snapshot['heritage'] {
+  return parseSnapshot({ version: 1, heritage: readStored<unknown>(STORAGE_KEYS.heritage, {}) }).heritage;
+}
 
 function localAdditive(): Additive {
   const charStats = readStored<Partial<Record<Language, CharStats>>>(STORAGE_KEYS.charStats, {});
@@ -34,6 +39,7 @@ export function localSnapshot(): Snapshot {
     goal: readStored<number | undefined>(STORAGE_KEYS.goal, undefined),
     onboarding: readStored(STORAGE_KEYS.onboarding, undefined),
     profileName: getProfile().name || undefined,
+    gameSettings: readStored(STORAGE_KEYS.gameSettings, undefined),
   };
   for (const k of Object.keys(prefs) as (keyof Prefs)[]) if (prefs[k] === undefined) delete prefs[k];
   return {
@@ -44,6 +50,7 @@ export function localSnapshot(): Snapshot {
     daily: readStored<Record<string, DailyResult>>(STORAGE_KEYS.daily, {}),
     lessons: readStored(STORAGE_KEYS.lessons, null),
     achievementsSeen: readStored(STORAGE_KEYS.achievementsSeen, null),
+    heritage: parseLocalPlaces(),
     prefs,
     prefsAt: prefsAt(),
   };
@@ -80,12 +87,14 @@ function writeAll(merged: Snapshot): void {
     writeStored(STORAGE_KEYS.daily, merged.daily);
     if (merged.lessons) writeStored(STORAGE_KEYS.lessons, merged.lessons);
     if (merged.achievementsSeen) writeStored(STORAGE_KEYS.achievementsSeen, merged.achievementsSeen);
+    writeStored(STORAGE_KEYS.heritage, merged.heritage);
     const p = merged.prefs;
     if (p.settings !== undefined) writeStored(STORAGE_KEYS.settings, p.settings);
     if (p.options !== undefined) writeStored(STORAGE_KEYS.options, p.options);
     if (p.goal !== undefined) writeStored(STORAGE_KEYS.goal, p.goal);
     if (p.onboarding !== undefined) writeStored(STORAGE_KEYS.onboarding, p.onboarding);
     if (p.profileName) writeStored(STORAGE_KEYS.profile, { ...getProfile(), name: p.profileName });
+    if (p.gameSettings !== undefined) writeStored(STORAGE_KEYS.gameSettings, p.gameSettings);
   });
   window.localStorage.setItem(STORAGE_KEYS.syncPrefsAt, String(merged.prefsAt));
   window.localStorage.setItem(STORAGE_KEYS.syncAt, String(Date.now()));

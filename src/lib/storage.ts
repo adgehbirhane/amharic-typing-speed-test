@@ -27,6 +27,12 @@ export const STORAGE_KEYS = {
   syncOthers: 'amharic-typing-sync-others',
   syncPrefsAt: 'amharic-typing-sync-prefs-at',
   syncAt: 'amharic-typing-sync-at',
+  /** Which account this device last synced with, so another account's progress is never mixed in unasked. */
+  syncUser: 'amharic-typing-sync-user',
+  /** "off" when the person turned automatic sync off on this device. */
+  syncAuto: 'amharic-typing-sync-auto',
+  /** What the last sync brought together, for the Account page. */
+  syncSummary: 'amharic-typing-sync-summary',
   /** Old keys from earlier versions, removed by "clear history". */
   legacy: ['amharic-typing-leaderboard', 'amharic-typing-preferences'],
 } as const;
@@ -60,6 +66,7 @@ const PREF_KEYS: ReadonlySet<string> = new Set([
   'amharic-typing-onboarding',
   'amharic-typing-profile',
   'amharic-typing-lessons',
+  'amharic-typing-game-settings',
 ]);
 let stampPrefs = true;
 
