@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { CarRace, correctPrefix, finishPlace, racerProgress, BOTS } from './CarRace';
+import { CarRace, correctPrefix, finishPlace, racerProgress, BOTS, botsForLevel, MAX_RIVAL_WPM } from './CarRace';
+import { getLadder, saveLevelRun } from '@/lib/games/levels';
 import { GamesHub } from './GamesHub';
 import { WordRain } from './WordRain';
 import { BalloonPop } from './BalloonPop';
@@ -40,7 +41,31 @@ describe('car race helpers', () => {
   });
 });
 
+describe('car race levels', () => {
+  it('level 1 keeps the usual rivals and every level after is faster', () => {
+    expect(botsForLevel('medium', 1).map((b) => b.wpm)).toEqual(BOTS.medium.map((b) => b.wpm));
+    let last = botsForLevel('medium', 1);
+    for (let level = 2; level <= 20; level++) {
+      const bots = botsForLevel('medium', level);
+      bots.forEach((b, i) => expect(b.wpm).toBeGreaterThanOrEqual(last[i].wpm));
+      expect(Math.max(...bots.map((b) => b.wpm))).toBeGreaterThan(Math.max(...last.map((b) => b.wpm)) - 1);
+      last = bots;
+    }
+    expect(botsForLevel('hard', 500).every((b) => b.wpm <= MAX_RIVAL_WPM)).toBe(true);
+  });
+});
+
 describe('games hub', () => {
+  it('shows the highest level reached in a game', async () => {
+    saveGameResult('car-race', { score: 30, wpm: 30, accuracy: 97 });
+    saveLevelRun('car-race', 'easy', 1, 30, true);
+    saveLevelRun('car-race', 'hard', 1, 40, true);
+    saveLevelRun('car-race', 'hard', 2, 42, true);
+    render(<GamesHub />);
+    expect(await screen.findByText(/ደረጃ 3/)).toBeInTheDocument();
+  });
+
+
   it('lists the four games with links and best scores', () => {
     saveGameResult('word-rain', { score: 340, wpm: 20, accuracy: 95 });
     render(<GamesHub />);
@@ -107,6 +132,38 @@ describe('car race', () => {
     expect(await screen.findByTestId('game-over')).toBeInTheDocument();
     expect(getGameBests()['car-race']?.plays).toBe(1);
   }, 20000);
+
+  it('a win opens the next level, and Enter races it with faster rivals', async () => {
+    render(<CarRace />);
+    expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 1');
+    await startGame();
+    const input = screen.getByTestId('typing-input') as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const text = (document.querySelector('.typing-text')?.textContent ?? '').replace(/\u00A0/g, ' ');
+    const now = Date.now();
+    // Type at a steady human pace, far faster than level 1's rivals.
+    const spy = vi.spyOn(Date, 'now');
+    for (let i = 1; i <= text.length; i++) {
+      spy.mockReturnValue(now + i * 120);
+      fireEvent.change(input, { target: { value: text.slice(0, i) } });
+    }
+    expect(await screen.findByText('ደረጃ 1ን አሸነፉ!')).toBeInTheDocument();
+    expect(getLadder('car-race', 'easy').unlocked).toBe(2);
+    spy.mockRestore();
+    fireEvent.click(within(screen.getByTestId('game-over')).getByRole('button', { name: /ቀጣዩ ደረጃ/ }));
+    await waitFor(() => expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 2'));
+  }, 30000);
+
+  it('opens the newest level and lets the player go back to an earlier one', () => {
+    saveLevelRun('car-race', 'easy', 1, 30, true);
+    saveLevelRun('car-race', 'easy', 2, 32, true);
+    render(<CarRace />);
+    expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 3');
+    expect(screen.getByRole('button', { name: 'ቀጣዩ ደረጃ' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'ያለፈው ደረጃ' }));
+    expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 2');
+    expect(screen.getByRole('button', { name: 'ቀጣዩ ደረጃ' })).not.toBeDisabled();
+  });
 
   it('does not save a race when the whole text arrives at once', async () => {
     render(<CarRace />);

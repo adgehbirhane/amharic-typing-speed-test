@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, Trophy, Users } from 'lucide-react';
 import { GAMES, gameText, type GameId } from '@/lib/games/registry';
 import { getGameBests, type GameBest } from '@/lib/storage';
+import { getLevels, type LevelStore } from '@/lib/games/levels';
 import { getJourneyProgress, HERITAGE_SITES } from '@/lib/games/heritage';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { Icon } from '@/components/icons/Icon';
@@ -27,6 +28,7 @@ const TEXT = defineText(
     trains: 'የሚያለማምደው',
     best: 'ምርጥ',
     plays: (n: number) => `${n} ጊዜ`,
+    level: (n: number) => `ደረጃ ${n}`,
     never: 'ገና አልተጫወቱም',
     play: 'ተጫወት',
     wpm: 'WPM',
@@ -54,6 +56,7 @@ const TEXT = defineText(
     trains: 'Trains',
     best: 'Best',
     plays: (n: number) => `${n} ${n === 1 ? 'play' : 'plays'}`,
+    level: (n: number) => `level ${n}`,
     never: 'Not played yet',
     play: 'Play',
     wpm: 'WPM',
@@ -74,13 +77,19 @@ function visitedPlaces(): number {
   return HERITAGE_SITES.filter((s) => (progress[s.id]?.stars ?? 0) > 0).length;
 }
 
-function BestLine({ best, unit, T }: { best?: GameBest; unit: string; T: (typeof TEXT)['en'] }) {
+/** The highest level open in a game, across its difficulties. */
+export function topLevel(levels: LevelStore, game: string): number {
+  return Object.entries(levels).reduce((top, [key, ladder]) => (key.startsWith(`${game}:`) ? Math.max(top, ladder.unlocked) : top), 1);
+}
+
+function BestLine({ best, unit, level, T }: { best?: GameBest; unit: string; level: number; T: (typeof TEXT)['en'] }) {
   if (!best) return <span className="text-sub">{T.never}</span>;
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-sub">
       <Trophy size={14} aria-hidden="true" className="shrink-0 text-main" />
       <span className="truncate">
-        {T.best} <span className="font-semibold tabular-nums text-text">{best.score}</span> {unit} · {T.plays(best.plays)}
+        {T.best} <span className="font-semibold tabular-nums text-text">{best.score}</span> {unit} · {level > 1 ? `${T.level(level)} · ` : ''}
+        {T.plays(best.plays)}
       </span>
     </span>
   );
@@ -91,6 +100,7 @@ export function GamesHub() {
   const loc = T.loc as 'am' | 'en';
   const bests = useStoredValue(getGameBests, {} as Record<string, GameBest>);
   const visited = useStoredValue(visitedPlaces, 0);
+  const levels = useStoredValue(getLevels, {} as LevelStore);
   // The newest, richest game leads the page; the others follow in the order of the list.
   const featured = GAMES.find((g) => g.badge);
   const rest = GAMES.filter((g) => g !== featured);
@@ -168,7 +178,7 @@ export function GamesHub() {
                       <span className="font-medium text-text/80">{T.trains}:</span> {text.skill}
                     </p>
                     <div className="mt-3 flex items-center justify-between gap-3 border-t border-sub-alt pt-3 text-sm">
-                      <BestLine best={bests[game.id]} unit={game.id === 'car-race' ? T.wpm : T.points} T={T} />
+                      <BestLine best={bests[game.id]} unit={game.id === 'car-race' ? T.wpm : T.points} level={topLevel(levels, game.id)} T={T} />
                       <span className="inline-flex shrink-0 items-center gap-1 font-medium text-main">
                         {T.play}
                         <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
