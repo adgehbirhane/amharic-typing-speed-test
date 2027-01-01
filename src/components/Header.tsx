@@ -4,16 +4,13 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Settings, Sun, UserRound, X } from 'lucide-react';
-import { useAccount } from '@/components/account/useAccount';
-import { accountsAvailable } from '@/lib/sync/account';
-import { useTheme } from '@/components/ThemeProvider';
+import { Menu, X } from 'lucide-react';
+import { AccountMenu } from '@/components/AccountMenu';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
 import { Icon, type IconName } from '@/components/icons/Icon';
 import { LevelPill } from '@/components/achievements/LevelPill';
 import { useT } from '@/hooks/useT';
-import { setOptions } from '@/lib/options';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 function readStreak() {
@@ -32,9 +29,7 @@ export const NAV_LINKS: { href: string; key: MessageKey; icon: IconName }[] = [
 
 /** Shown in the phone menu, under the main sections. */
 const MORE_LINKS: { href: string; key: MessageKey }[] = [
-  { href: '/account', key: 'nav.account' },
   { href: '/custom', key: 'nav.custom' },
-  { href: '/settings', key: 'nav.settings' },
   { href: '/keyboard', key: 'nav.keyboard' },
   { href: '/about', key: 'nav.about' },
 ];
@@ -44,12 +39,10 @@ function isActive(pathname: string, href: string) {
 }
 
 export function Header() {
-  const { theme, toggleTheme } = useTheme();
   const pathname = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const streak = useStoredValue(readStreak, 0);
-  const account = useAccount();
-  const { t, locale } = useT();
+  const { t } = useT();
 
   // Close the phone menu after moving to another page.
   useEffect(() => setOpen(false), [pathname]);
@@ -83,60 +76,18 @@ export function Header() {
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
-            <LevelPill />
+          <div className="flex shrink-0 items-center gap-1">
+            {/* The level has its own place on the progress page; on narrow phones the top bar keeps to the essentials. */}
+            <span className="hidden min-[400px]:contents">
+              <LevelPill />
+            </span>
             {streak > 0 && (
               <Link href="/progress" className="config-button flex items-center gap-1 px-2" title={t('header.streak')} aria-label={`${streak} day streak`}>
                 <Icon name="flame" size={17} motion="enter loop" className="text-main" />
                 <span className="text-sm tabular-nums">{streak}</span>
               </Link>
             )}
-            <Link
-              href="/settings"
-              className={`config-button hidden p-2 sm:flex ${isActive(pathname, '/settings') ? 'text-main' : ''}`}
-              aria-label="Settings"
-              title={t('nav.settings')}
-            >
-              <Settings size={18} />
-            </Link>
-            {accountsAvailable() && (
-              <Link
-                href="/account"
-                className={`config-button flex items-center p-2 ${isActive(pathname, '/account') ? 'text-main' : ''}`}
-                aria-label={account ? `Account: ${account.email}` : 'Sign in'}
-                title={account ? account.email : t('header.signIn')}
-              >
-                {account ? (
-                  <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-main text-xs font-semibold uppercase text-bg">{account.email[0]}</span>
-                ) : (
-                  <UserRound size={18} />
-                )}
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setOptions({ locale: locale === 'am' ? 'en' : 'am' })}
-              className="lang-switch"
-              aria-label={locale === 'am' ? 'Switch to English' : 'ወደ አማርኛ ቀይር'}
-              title={locale === 'am' ? 'English' : 'አማርኛ'}
-              data-testid="language-switch"
-            >
-              <span className={locale === 'am' ? 'is-on' : ''} lang="am">
-                አማ
-              </span>
-              <span className={locale === 'en' ? 'is-on' : ''} lang="en">
-                EN
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="config-button flex p-2"
-              aria-label="Toggle theme"
-              title={theme === 'light' ? t('header.darkTheme') : t('header.lightTheme')}
-            >
-              {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-            </button>
+            <AccountMenu />
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}

@@ -21,20 +21,20 @@ Supabase's free plan is enough for this site.
 2. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and run it.
 3. Open **Project Settings → API Keys** and copy the **Project URL** and the **publishable** key
    (`sb_publishable_…`; older projects call it the **anon public** key). Never put the
-   **secret** or **service_role** key on Netlify or in this repository.
+   **secret** or **service_role** key on Vercel or in this repository.
 
-## 2. Add the settings on Netlify
+## 2. Add the settings on Vercel
 
-In Netlify: **Site configuration → Environment variables**, add:
+In Vercel: open the project, then **Settings → Environment Variables**, and add:
 
 | Name | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | the Project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable key (`NEXT_PUBLIC_SUPABASE_ANON_KEY` also works) |
 
-Give both the scope **All scopes** and every deploy context (Production, Deploy Previews,
-Branch deploys), then trigger a new deploy: Next.js puts these values into the site when it
-builds. The publishable key is meant to be public: every table is protected by row-level
+Tick all three environments (Production, Preview and Development), then redeploy from
+**Deployments → ⋯ → Redeploy**: Next.js puts these values into the site when it builds, so a
+change only shows after a new build. The publishable key is meant to be public: every table is protected by row-level
 security or reachable only through checked database functions.
 
 For local development, put the same two lines in `.env.local` (already ignored by git).
@@ -42,7 +42,7 @@ For local development, put the same two lines in `.env.local` (already ignored b
 ## 3. Daily reminders
 
 1. Make a key pair for web push (once, on your computer): `npx web-push generate-vapid-keys`
-2. On Netlify, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = the **public** key, and redeploy.
+2. On Vercel, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = the **public** key, and redeploy.
 3. Install the Supabase CLI, then from this repository:
    ```sh
    supabase login
@@ -90,33 +90,66 @@ access** on (the default); if it is off, races cannot connect.
 
 ## 6. Accounts and sync
 
-People can sign in with a link sent to their email; no password. Playing as a guest keeps
-working, and on first sign-in everything done on that device is added to the account.
+People sign in with Google in one click (or, if they prefer, with a link sent to their email; no
+password either way). Playing as a guest keeps working, and on first sign-in everything done on
+that device is added to the account.
 
-1. **Authentication → URL Configuration**: set **Site URL** to `https://typing.belay.et`
-   and add these **Redirect URLs**:
-   - `https://typing.belay.et/account`
-   - `https://*--typeamharic.netlify.app/account` (deploy previews)
-   - `http://localhost:3000/account` (local development)
-2. **Authentication → Sign In / Providers → Email**: leave **Enable email provider** on. A guest
+### 6a. Where sign-in sends people back (do this first)
+
+The site always asks Supabase to send people back to the address they signed in from, for
+example `https://typing.belay.et/account`. Supabase only does that when the address is on its
+list; otherwise it falls back to the **Site URL**, which is `http://localhost:3000` in a new
+project. That is why a sign-in or confirmation link can open `localhost`.
+
+In Supabase, **Authentication → URL Configuration**:
+
+1. **Site URL**: `https://typing.belay.et`
+2. **Redirect URLs**, add each of these:
+   - `https://typing.belay.et/**`
+   - `https://*-YOUR_VERCEL_TEAM.vercel.app/**` (Vercel preview builds; the team part is the end
+     of any preview address, for example `-belay-birhanus-projects.vercel.app`)
+   - `http://localhost:3000/**` (local development)
+
+Links already sent before this change still point to the old address; ask for a new one.
+
+### 6b. Sign in with Google
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services →
+   OAuth consent screen** (Google Auth Platform → **Branding**) and fill in the app name
+   (for example *አማርኛን እንጻፍ · Amharic Typing Test*), support email, the logo, and the home page,
+   privacy policy and terms links. Under **Audience**, publish the app so anyone can sign in.
+   Under **Data Access**, the default `email`, `profile` and `openid` scopes are all this site uses.
+2. Under **Clients**, create an **OAuth client ID** of type *Web application*:
+   - **Authorised JavaScript origins**: `https://typing.belay.et`
+   - **Authorised redirect URIs**: the callback that Supabase shows under **Authentication →
+     Sign In / Providers → Google**, which looks like
+     `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`
+3. Paste the client ID and client secret into that Google provider page in Supabase, turn it on
+   and save.
+4. On Vercel add `NEXT_PUBLIC_AUTH_GOOGLE` = `true` (all environments) and redeploy. The Google
+   button appears only then, as the first choice on the sign-in page; the email link moves to a
+   smaller "Sign in with an email link instead" option under it.
+
+Once signed in, the top bar shows the person's Google photo, and the account menu shows their
+name and email.
+
+Google's sign-in page says "to continue to YOUR_PROJECT_REF.supabase.co". To show your own
+address there instead, set up a custom domain for Supabase Auth (a paid Supabase add-on) and use
+its callback address in step 2.
+
+### 6c. Email links (optional)
+
+1. **Authentication → Sign In / Providers → Email**: leave **Enable email provider** on. A guest
    who adds an email keeps the same account, so their leaderboard results stay theirs.
-3. Supabase's built-in email sender is limited to a few emails an hour and is meant for testing.
-   Before many people sign up, add your own SMTP under **Authentication → Emails → SMTP Settings**
-   (for example Resend, Brevo or Amazon SES).
-
-Optional: **Sign in with Google**
-
-1. In Google Cloud Console create an **OAuth client ID** (type *Web application*). Add the
-   authorised redirect URI that Supabase shows under **Authentication → Sign In / Providers →
-   Google** (it looks like `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`).
-2. Paste the client ID and secret into that Google provider page in Supabase and turn it on.
-3. On Netlify add `NEXT_PUBLIC_AUTH_GOOGLE` = `true` and redeploy. The Google button appears
-   only then.
+2. Supabase's built-in email sender is limited to a few emails an hour and is meant for testing.
+   Before many people use email links, add your own SMTP under **Authentication → Emails → SMTP
+   Settings** (for example Resend, Brevo or Amazon SES).
 
 ## What people see before this is set up
 
-- **/race** shows that live races are not open yet and points to the car race against the computer.
+- **/games/live-race** shows that live races are not open yet and points to the car race against the computer.
 - **/daily** keeps the personal, on-device history only.
 - The **Daily reminder** card is hidden.
 - **/leaderboard** shows the best results on this device only.
 - **/account** says accounts are not open yet; everything keeps working without one.
+- The account menu in the top bar still holds the language, theme and settings, without the sign-in part.

@@ -6,6 +6,10 @@ import { getProfile } from '@/lib/profile';
 
 export interface Account {
   email: string;
+  /** The name from Google, when signed in with Google. */
+  name?: string;
+  /** The profile photo from Google, when there is one. */
+  avatar?: string;
 }
 
 /** Google sign-in shows only once it is set up in Supabase (see SUPABASE_SETUP.md). */
@@ -19,11 +23,32 @@ export function accountsAvailable(): boolean {
 export function accountFrom(session: Session | null): Account | null {
   const user = session?.user;
   if (!user || user.is_anonymous || !user.email) return null;
-  return { email: user.email };
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+  const name = text(meta.full_name) ?? text(meta.name);
+  const photo = text(meta.avatar_url) ?? text(meta.picture);
+  // Only an https photo from the sign-in provider is shown.
+  const avatar = photo && /^https:\/\//.test(photo) ? photo : undefined;
+  return { email: user.email, ...(name ? { name } : {}), ...(avatar ? { avatar } : {}) };
 }
 
-function redirectTo(): string {
-  return `${window.location.origin}/account`;
+/**
+ * Where a sign-in link or Google sends people back to: always this site's own address, so a
+ * preview or the live site never sends people to another one. Supabase uses it only when it is
+ * on the project's list of redirect URLs; otherwise it falls back to the project's Site URL.
+ */
+export function redirectTo(origin: string = window.location.origin): string {
+  return `${origin}/account`;
+}
+
+/** The message Supabase adds to the address when a sign-in fails or is cancelled, if any. */
+export function signInError(search: string, hash: string): string | null {
+  for (const part of [search.replace(/^\?/, ''), hash.replace(/^#/, '')]) {
+    const params = new URLSearchParams(part);
+    const message = params.get('error_description') ?? params.get('error');
+    if (message) return message.replace(/\+/g, ' ');
+  }
+  return null;
 }
 
 export type LinkResult = 'sent' | 'invalid' | 'failed' | 'unavailable';
@@ -49,7 +74,11 @@ export async function sendSignInLink(email: string): Promise<LinkResult> {
 export async function signInWithGoogle(): Promise<boolean> {
   const db = await getSupabase();
   if (!db) return false;
-  const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } });
+  const { error } = await db.auth.signInWithOAuth({
+    provider: 'google',
+    // Always offer the account chooser, so someone with more than one Google account picks one.
+    options: { redirectTo: redirectTo(), queryParams: { prompt: 'select_account' } },
+  });
   return !error;
 }
 

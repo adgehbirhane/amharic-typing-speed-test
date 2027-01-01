@@ -46,3 +46,7 @@ export const motion = new Proxy(
 export function AnimatePresence({ children }: { children?: React.ReactNode }) {
   return <>{children}</>;
 }
+
+export function MotionConfig({ children }: { children?: React.ReactNode }) {
+  return <>{children}</>;
+}

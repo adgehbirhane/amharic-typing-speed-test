@@ -10,12 +10,15 @@ import {
   GOOGLE_SIGN_IN,
   lastSyncedAt,
   sendSignInLink,
+  signInError,
   signInWithGoogle,
   signOut,
   syncNow,
   type LinkResult,
 } from '@/lib/sync/account';
 import { useAccount } from './useAccount';
+import { Avatar } from './Avatar';
+import type { Account } from '@/lib/sync/account';
 import { defineText, useText } from '@/hooks/useText';
 
 const TEXT = defineText(
@@ -41,7 +44,14 @@ const TEXT = defineText(
     invalid: 'ትክክለኛ የኢሜይል አድራሻ ያስገቡ።',
     failed: 'ሊንኩን መላክ አልተቻለም። ትንሽ ቆይተው ይሞክሩ።',
     or: 'ወይም',
-    google: 'በGoogle ይግቡ',
+    google: 'በGoogle ይቀጥሉ',
+    googleTitle: 'ይግቡ',
+    googleText: 'በGoogle አካውንትዎ በአንድ ጠቅታ ይግቡ። እስከዛሬ በዚህ መሣሪያ ያደረጉት ሁሉ ወደ አካውንትዎ ይገባል፤ በማንኛውም መሣሪያ ላይ ይቀጥሉ።',
+    opening: 'ወደ Google እየሄድን ነው…',
+    googleFailed: 'ወደ Google መሄድ አልተቻለም። ትንሽ ቆይተው ይሞክሩ።',
+    useEmail: 'በኢሜይል ሊንክ ይግቡ',
+    emailTitle: 'በኢሜይል ይግቡ',
+    returned: (message: string) => `መግባት አልተሳካም፦ ${message}`,
     syncOffline: 'ከኢንተርኔት ጋር ሲገናኙ ይመሳሰላል',
     syncing: 'እየተመሳሰለ ነው…',
     syncFailed: 'ማመሳሰል አልተቻለም',
@@ -77,7 +87,14 @@ const TEXT = defineText(
     invalid: 'Enter a valid email address.',
     failed: 'Could not send the link. Try again in a little while.',
     or: 'or',
-    google: 'Sign in with Google',
+    google: 'Continue with Google',
+    googleTitle: 'Sign in',
+    googleText: 'Sign in with your Google account in one click. Everything you have done on this device goes into your account, and you can carry on from any device.',
+    opening: 'Opening Google…',
+    googleFailed: 'Could not open Google sign-in. Try again in a little while.',
+    useEmail: 'Sign in with an email link instead',
+    emailTitle: 'Sign in with email',
+    returned: (message: string) => `Sign-in did not finish: ${message}`,
     syncOffline: 'Syncs when you are online',
     syncing: 'Syncing…',
     syncFailed: 'Could not sync',
@@ -114,7 +131,7 @@ function GoogleMark() {
   );
 }
 
-function SignedOut() {
+function EmailForm({ showTitle }: { showTitle: boolean }) {
   const T = useText(TEXT);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | LinkResult>('idle');
@@ -128,13 +145,14 @@ function SignedOut() {
 
   if (state === 'sent') {
     return (
-      <div className="panel text-center" role="status" data-testid="link-sent">
+      <div className="text-center" role="status" data-testid="link-sent">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-main/12 text-main">
           <Mail size={22} />
         </span>
         <h2 className="mt-3 text-lg font-semibold text-text">{T.checkMail}</h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-sub">
-          {T.sentTo} <span className="text-text">{email.trim()}</span>{T.sentText}
+          {T.sentTo} <span className="text-text">{email.trim()}</span>
+          {T.sentText}
         </p>
         <button type="button" className="config-button mt-3 text-sm" onClick={() => setState('idle')}>
           {T.otherEmail}
@@ -144,10 +162,14 @@ function SignedOut() {
   }
 
   return (
-    <div className="panel">
-      <h2 className="font-semibold text-text">{T.signInTitle}</h2>
-      <p className="mt-1 text-sm text-sub">{T.signInText}</p>
-      <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
+    <div>
+      {showTitle && (
+        <>
+          <h2 className="font-semibold text-text">{T.signInTitle}</h2>
+          <p className="mt-1 text-sm text-sub">{T.signInText}</p>
+        </>
+      )}
+      <form onSubmit={submit} className={`${showTitle ? 'mt-4' : ''} flex flex-col gap-2 sm:flex-row`}>
         <label className="sr-only" htmlFor="account-email">
           Email
         </label>
@@ -166,7 +188,7 @@ function SignedOut() {
           aria-invalid={state === 'invalid'}
           className="min-w-0 flex-1 rounded-lg border border-sub-alt bg-bg px-3 py-2.5 text-text outline-none focus:border-main"
         />
-        <button type="submit" className="btn-primary" disabled={state === 'sending' || !online}>
+        <button type="submit" className={showTitle ? 'btn-primary' : 'btn-secondary'} disabled={state === 'sending' || !online}>
           {state === 'sending' ? T.sending : T.send}
         </button>
       </form>
@@ -175,21 +197,80 @@ function SignedOut() {
         {online && state === 'invalid' && <span className="text-error">{T.invalid}</span>}
         {online && state === 'failed' && <span className="text-error">{T.failed}</span>}
       </p>
-      {GOOGLE_SIGN_IN && (
-        <>
-          <div className="my-4 flex items-center gap-3 text-xs text-sub" aria-hidden="true">
-            <span className="h-px flex-1 bg-sub-alt" /> {T.or} <span className="h-px flex-1 bg-sub-alt" />
-          </div>
-          <button type="button" className="btn-secondary w-full" disabled={!online} onClick={() => void signInWithGoogle()}>
-            <GoogleMark /> {T.google}
-          </button>
-        </>
-      )}
     </div>
   );
 }
 
-function SignedIn({ email }: { email: string }) {
+function SignedOut() {
+  const T = useText(TEXT);
+  const online = useOnline();
+  const [google, setGoogle] = useState<'idle' | 'opening' | 'failed'>('idle');
+  const [showEmail, setShowEmail] = useState(false);
+  const [returned, setReturned] = useState<string | null>(null);
+
+  // Supabase puts the reason in the address when Google sign-in is cancelled or refused.
+  useEffect(() => {
+    const message = signInError(window.location.search, window.location.hash);
+    if (message) {
+      setReturned(message);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
+
+  if (!GOOGLE_SIGN_IN) {
+    return (
+      <div className="panel">
+        <EmailForm showTitle />
+      </div>
+    );
+  }
+
+  const continueWithGoogle = async () => {
+    setGoogle('opening');
+    // On success the browser leaves for Google, so only a failure comes back here.
+    if (!(await signInWithGoogle())) setGoogle('failed');
+  };
+
+  return (
+    <div className="panel">
+      <h2 className="text-lg font-semibold text-text">{T.googleTitle}</h2>
+      <p className="mt-1 text-sm text-sub">{T.googleText}</p>
+      {returned && (
+        <p className="mt-3 rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-text" role="alert">
+          {T.returned(returned)}
+        </p>
+      )}
+      <button
+        type="button"
+        className="google-button mt-4"
+        disabled={!online || google === 'opening'}
+        onClick={() => void continueWithGoogle()}
+        data-testid="google-sign-in"
+      >
+        <GoogleMark />
+        <span>{google === 'opening' ? T.opening : T.google}</span>
+      </button>
+      <p className="mt-2 min-h-5 text-sm" aria-live="polite">
+        {!online && <span className="text-sub">{T.offline}</span>}
+        {online && google === 'failed' && <span className="text-error">{T.googleFailed}</span>}
+      </p>
+      <div className="mt-2 border-t border-sub-alt pt-3">
+        {showEmail ? (
+          <>
+            <h3 className="mb-2 text-sm font-medium text-text">{T.emailTitle}</h3>
+            <EmailForm showTitle={false} />
+          </>
+        ) : (
+          <button type="button" className="text-sm text-sub underline-offset-4 transition-colors hover:text-text hover:underline" onClick={() => setShowEmail(true)} aria-expanded={false}>
+            {T.useEmail}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SignedIn({ account }: { account: Account }) {
   const T = useText(TEXT);
   const [synced, setSynced] = useState<number | null>(null);
   const [state, setState] = useState<'idle' | 'syncing' | 'failed'>('idle');
@@ -212,11 +293,10 @@ function SignedIn({ email }: { email: string }) {
     <div className="panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-main text-lg font-semibold uppercase text-bg" aria-hidden="true">
-            {email[0]}
-          </span>
+          <Avatar account={account} size={44} />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-text">{email}</p>
+            <p className="truncate font-semibold text-text">{account.name ?? account.email}</p>
+            {account.name && <p className="truncate text-sm text-sub">{account.email}</p>}
             <p className="text-sm text-sub" aria-live="polite" data-testid="sync-state">
               {!online
                 ? T.syncOffline
@@ -264,7 +344,7 @@ export function AccountPage() {
           <div className="h-10 animate-pulse rounded bg-sub-alt motion-reduce:animate-none" />
         </div>
       ) : account ? (
-        <SignedIn email={account.email} />
+        <SignedIn account={account} />
       ) : (
         <SignedOut />
       )}

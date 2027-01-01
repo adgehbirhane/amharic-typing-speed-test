@@ -146,7 +146,7 @@ describe('heritage journey game', () => {
     expect(featured).toHaveAttribute('href', '/games/heritage-journey');
     const live = screen.getByTestId('live-race-link');
     expect(featured.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(names).toEqual(['የመኪና ውድድር', 'ምሽጉን ጠብቅ', 'የቃላት ዝናብ', 'ፊኛ ማፈንዳት']);
   });
 
