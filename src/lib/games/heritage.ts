@@ -198,11 +198,24 @@ const MAX_ACCURACY = 97;
 
 const FACT_COUNT: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3 };
 
-/** What a place asks for: a little more speed at every stop and more accuracy every second one. */
-export function passRule(index: number, difficulty: Difficulty, language: Language): { wpm: number; accuracy: number } {
+/**
+ * The journey never ends: once every place of a round has its stamp, the next round opens
+ * over the same route, with goals 15% faster each round, a point more accuracy, and longer
+ * passages, like the rising levels of typing tutors. Goals stop rising at a top typist's pace.
+ */
+export const ROUND_SPEED_STEP = 0.15;
+/** The fastest goal any place asks for, in English words a minute (Amharic is scaled as above). */
+export const MAX_GOAL_WPM = 120;
+const MAX_ROUND_ACCURACY = 98;
+
+/** What a place asks for: a little more speed at every stop, more accuracy every second one, and more each round. */
+export function passRule(index: number, difficulty: Difficulty, language: Language, round = 1): { wpm: number; accuracy: number } {
   const base = PASS_RULES[difficulty];
-  const speed = base.wpm * (1 + 0.05 * Math.max(0, index)) * (language === 'amharic' ? AMHARIC_SPEED_FACTOR : 1);
-  return { wpm: Math.max(1, Math.round(speed)), accuracy: Math.min(MAX_ACCURACY, base.accuracy + Math.floor(Math.max(0, index) / 2)) };
+  const r = Math.max(1, Math.floor(round));
+  const scale = language === 'amharic' ? AMHARIC_SPEED_FACTOR : 1;
+  const speed = Math.min(MAX_GOAL_WPM, base.wpm * (1 + 0.05 * Math.max(0, index)) * (1 + ROUND_SPEED_STEP * (r - 1))) * scale;
+  const accuracy = base.accuracy + Math.floor(Math.max(0, index) / 2) + (r - 1);
+  return { wpm: Math.max(1, Math.round(speed)), accuracy: Math.min(r > 1 ? MAX_ROUND_ACCURACY : MAX_ACCURACY, accuracy) };
 }
 
 export interface RunResult {
@@ -215,8 +228,8 @@ export interface RunResult {
 }
 
 /** Grades a finished place against its pass rule. */
-export function evaluateRun(index: number, wpm: number, accuracy: number, difficulty: Difficulty, language: Language): RunResult {
-  const rule = passRule(index, difficulty, language);
+export function evaluateRun(index: number, wpm: number, accuracy: number, difficulty: Difficulty, language: Language, round = 1): RunResult {
+  const rule = passRule(index, difficulty, language, round);
   const shownWpm = Math.round(wpm);
   const shownAccuracy = Math.round(accuracy);
   const passed = shownWpm >= rule.wpm && shownAccuracy >= rule.accuracy;
@@ -233,10 +246,10 @@ export function siteById(id: string): HeritageSite | undefined {
   return HERITAGE_SITES.find((s) => s.id === id);
 }
 
-/** The passage for a site: one, two or three facts by difficulty, in the game's language. */
-export function heritagePassage(site: HeritageSite, language: Language, difficulty: Difficulty): string {
+/** The passage for a site: one, two or three facts by difficulty, and one more each round, in the game's language. */
+export function heritagePassage(site: HeritageSite, language: Language, difficulty: Difficulty, round = 1): string {
   const facts = language === 'english' ? site.facts.en : site.facts.am;
-  return facts.slice(0, FACT_COUNT[difficulty]).join(' ');
+  return facts.slice(0, Math.min(facts.length, FACT_COUNT[difficulty] + Math.max(0, Math.floor(round) - 1))).join(' ');
 }
 
 /** Points for a run: net speed, so accuracy counts as much as pace. */
@@ -252,8 +265,7 @@ export interface SiteProgress {
 
 export type JourneyProgress = Partial<Record<HeritageSiteId, SiteProgress>>;
 
-export function getJourneyProgress(): JourneyProgress {
-  const raw = readStored<unknown>(STORAGE_KEYS.heritage, {});
+function parseProgress(raw: unknown): JourneyProgress {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: JourneyProgress = {};
   for (const site of HERITAGE_SITES) {
@@ -263,6 +275,36 @@ export function getJourneyProgress(): JourneyProgress {
     out[site.id] = { stars, bestWpm: Math.max(0, Number(entry.bestWpm) || 0), plays: Math.max(0, Math.round(Number(entry.plays) || 0)) };
   }
   return out;
+}
+
+/** Rounds after the first, by round number. The first round keeps its own older key. */
+function readRounds(): Record<string, unknown> {
+  const raw = readStored<unknown>(STORAGE_KEYS.heritageRounds, {});
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+}
+
+/** Stamps, best speed and plays for each place in a round (the first round by default). */
+export function getJourneyProgress(round = 1): JourneyProgress {
+  if (round <= 1) return parseProgress(readStored<unknown>(STORAGE_KEYS.heritage, {}));
+  return parseProgress(readRounds()[String(Math.floor(round))]);
+}
+
+function writeProgress(round: number, progress: JourneyProgress): void {
+  if (round <= 1) writeStored(STORAGE_KEYS.heritage, progress);
+  else writeStored(STORAGE_KEYS.heritageRounds, { ...readRounds(), [String(Math.floor(round))]: progress });
+}
+
+/** Whether every place in a round has its stamp. */
+export function roundComplete(round: number, progress: JourneyProgress = getJourneyProgress(round)): boolean {
+  return HERITAGE_SITES.every((s) => (progress[s.id]?.stars ?? 0) > 0);
+}
+
+/** The newest round open: the first one not yet complete. It always exists, so there is always a next goal. */
+export function highestRound(): number {
+  let round = 1;
+  // A safety limit far beyond what anyone plays keeps bad saved data from looping forever.
+  while (round < 1000 && roundComplete(round)) round += 1;
+  return round;
 }
 
 /** A site opens once the one before it has a stamp; the first is always open. */
@@ -281,16 +323,30 @@ export interface JourneyRunOutcome extends RunResult {
   gained: number;
   /** The place this run opened, if any. */
   opened: HeritageSite | null;
-  /** The next place on the route, when this run passed and there is one. */
+  /** The next place to play after a pass: the next on the route, or the first of the next round. */
   next: HeritageSite | null;
+  /** The round of that next place. */
+  nextRound: number;
+  /** True when this pass completed the round for the first time. */
+  roundDone: boolean;
+  /** The best speed at this place in this round before this run (0 if never played). */
+  previousBest: number;
   progress: JourneyProgress;
 }
 
 /** Saves a finished place and says what it earned. A place without a pass earns no stamp. */
-export function saveJourneyRun(id: HeritageSiteId, wpm: number, accuracy: number, difficulty: Difficulty, language: Language = 'amharic'): JourneyRunOutcome {
-  const before = getJourneyProgress();
+export function saveJourneyRun(
+  id: HeritageSiteId,
+  wpm: number,
+  accuracy: number,
+  difficulty: Difficulty,
+  language: Language = 'amharic',
+  round = 1,
+): JourneyRunOutcome {
+  const r = Math.max(1, Math.floor(round));
+  const before = getJourneyProgress(r);
   const index = HERITAGE_SITES.findIndex((s) => s.id === id);
-  const result = evaluateRun(index, wpm, accuracy, difficulty, language);
+  const result = evaluateRun(index, wpm, accuracy, difficulty, language, r);
   const previous = before[id];
   const next: JourneyProgress = {
     ...before,
@@ -300,8 +356,19 @@ export function saveJourneyRun(id: HeritageSiteId, wpm: number, accuracy: number
       plays: (previous?.plays ?? 0) + 1,
     },
   };
-  writeStored(STORAGE_KEYS.heritage, next);
+  writeProgress(r, next);
   const following = HERITAGE_SITES[index + 1] ?? null;
   const opened = following && !isSiteOpen(index + 1, before) && isSiteOpen(index + 1, next) ? following : null;
-  return { ...result, gained: Math.max(0, result.stars - (previous?.stars ?? 0)), opened, next: result.passed ? following : null, progress: next };
+  const roundDone = !roundComplete(r, before) && roundComplete(r, next);
+  const last = !following;
+  return {
+    ...result,
+    gained: Math.max(0, result.stars - (previous?.stars ?? 0)),
+    opened,
+    next: result.passed ? (last ? (roundComplete(r, next) ? HERITAGE_SITES[0] : null) : following) : null,
+    nextRound: last && result.passed && roundComplete(r, next) ? r + 1 : r,
+    roundDone,
+    previousBest: previous?.bestWpm ?? 0,
+    progress: next,
+  };
 }
