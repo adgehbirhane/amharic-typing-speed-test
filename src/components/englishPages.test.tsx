@@ -43,7 +43,8 @@ describe('pages in English', () => {
       </ThemeProvider>,
     );
     expect(screen.getAllByText('Leaderboard').length).toBeGreaterThan(0);
-    act(() => screen.getByTestId('language-switch').click());
+    act(() => screen.getByTestId('account-menu-button').click());
+    act(() => screen.getByRole('radio', { name: 'አማርኛ' }).click());
     expect(screen.getAllByText('ሰንጠረዥ').length).toBeGreaterThan(0);
     expect(document.documentElement.getAttribute('lang')).not.toBe('en');
   });

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { THEME_IDS, themeById, type ThemeChoice, type ThemeId, type ThemeScheme, DEFAULT_DARK, DEFAULT_LIGHT } from '@/lib/themes';
 
 /** Kept for older callers: the light or dark side of the current theme. */
@@ -91,5 +92,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const scheme = themeById(themeId).scheme;
   const toggleTheme = useCallback(() => setTheme(scheme === 'light' ? DEFAULT_DARK : DEFAULT_LIGHT), [scheme, setTheme]);
 
-  return <ThemeContext.Provider value={{ choice, themeId, theme: scheme, setTheme, toggleTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ choice, themeId, theme: scheme, setTheme, toggleTheme }}>
+      {/* Every animation on the site follows the device's reduce-motion setting. */}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </ThemeContext.Provider>
+  );
 }
