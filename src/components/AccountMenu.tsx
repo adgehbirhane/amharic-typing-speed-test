@@ -167,7 +167,16 @@ export function AccountMenu() {
   const buttonLabel = signedIn && account ? `${T.open}: ${account.name ?? account.email}` : T.open;
 
   return (
-    <div className="relative" ref={wrapRef}>
+    <div
+      className="relative"
+      ref={wrapRef}
+      // Keys pressed in the menu belong to it, not to the page's shortcuts (such as Tab for the
+      // next test on the results screen). Stopping them here, after the menu's own handlers,
+      // keeps them from reaching the page's listeners.
+      onKeyDown={(e) => {
+        if (open) e.stopPropagation();
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -176,7 +185,6 @@ export function AccountMenu() {
         aria-label={buttonLabel}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-haspopup="true"
         title={T.open}
         data-testid="account-menu-button"
       >
