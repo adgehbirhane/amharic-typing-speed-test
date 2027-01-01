@@ -12,7 +12,8 @@ const LINKS: { href: string; key: MessageKey }[] = [
   { href: '/about', key: 'nav.about' },
   { href: '/keyboard', key: 'nav.keyboard' },
   { href: '/settings', key: 'nav.settings' },
-  { href: '/about#privacy', key: 'nav.privacy' },
+  { href: '/privacy', key: 'nav.privacy' },
+  { href: '/terms', key: 'nav.terms' },
 ];
 
 export function Footer() {

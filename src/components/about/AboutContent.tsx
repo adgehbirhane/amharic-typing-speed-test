@@ -74,6 +74,15 @@ function English() {
           removes them from this browser. Clearing your browser data, or &quot;Clear history&quot; on the progress page, deletes what
           is on this device.
         </p>
+              <p className="text-sm">
+          <Link href="/privacy" className="text-main underline underline-offset-2">
+            Read the full privacy policy
+          </Link>{' '}
+          ·{' '}
+          <Link href="/terms" className="text-main underline underline-offset-2">
+            Terms of use
+          </Link>
+        </p>
       </Card>
       <Card id="credits" title="Credits">
         <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -142,6 +151,15 @@ function Amharic() {
           ከውጤቶችዎ ጋር ያሳያሉ፣ ከገቡ ደግሞ እድገትዎ በአካውንትዎ ውስጥ ተቀምጦ ወደ ሌሎች መሣሪያዎች ይከተልዎታል። በGoogle ከገቡ
           ጣቢያው ከGoogle የሚቀበለው ስምዎን፣ የኢሜይል አድራሻዎን እና የመገለጫ ፎቶዎን ብቻ ነው፤ ኢሜይሉ ለመግቢያ፣ ስሙ እና ፎቶው ደግሞ የትኛውን አካውንት እንደሚጠቀሙ
           ለማሳየት ነው። ለሌሎች አይታዩም፣ አይጋሩም። ሲወጡ ከዚህ አሳሽ ይወገዳሉ። የአሳሽዎን መረጃ ማጽዳት ወይም በእድገት ገጹ ላይ &quot;ታሪክ አጽዳ&quot; በዚህ መሣሪያ ላይ ያለውን ይሰርዛል።
+        </p>
+              <p className="text-sm">
+          <Link href="/privacy" className="text-main underline underline-offset-2">
+            ሙሉውን የግላዊነት ፖሊሲ ያንብቡ
+          </Link>{' '}
+          ·{' '}
+          <Link href="/terms" className="text-main underline underline-offset-2">
+            የአጠቃቀም ደንቦች
+          </Link>
         </p>
       </Card>
       <Card id="credits" title="ምስጋና">
