@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /**
  * Optional shared services (live races, a shared daily leaderboard, daily
  * reminders) run on Supabase. They switch on only when these public settings
- * are set on Netlify; until then the site works fully on its own, offline too.
+ * are set on the host (Vercel); until then the site works fully on its own, offline too.
  * See SUPABASE_SETUP.md.
  */
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
