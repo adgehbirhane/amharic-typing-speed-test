@@ -82,6 +82,21 @@ export async function signInWithGoogle(): Promise<boolean> {
   return !error;
 }
 
+export type DeleteResult = 'deleted' | 'failed' | 'unavailable';
+
+/**
+ * Deletes the signed-in account and everything the server keeps for it, then signs out.
+ * What is saved in this browser stays, as it does after signing out.
+ */
+export async function deleteAccount(): Promise<DeleteResult> {
+  const db = await getSupabase();
+  if (!db) return 'unavailable';
+  const { error } = await db.rpc('delete_my_account');
+  if (error) return 'failed';
+  await db.auth.signOut({ scope: 'local' });
+  return 'deleted';
+}
+
 export async function signOut(): Promise<void> {
   const db = await getSupabase();
   await db?.auth.signOut();
