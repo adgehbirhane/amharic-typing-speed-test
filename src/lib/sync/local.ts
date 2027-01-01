@@ -51,6 +51,7 @@ export function localSnapshot(): Snapshot {
     lessons: readStored(STORAGE_KEYS.lessons, null),
     achievementsSeen: readStored(STORAGE_KEYS.achievementsSeen, null),
     heritage: parseLocalPlaces(),
+    heritageRounds: parseSnapshot({ version: 1, heritageRounds: readStored<unknown>(STORAGE_KEYS.heritageRounds, {}) }).heritageRounds,
     prefs,
     prefsAt: prefsAt(),
   };
@@ -88,6 +89,7 @@ function writeAll(merged: Snapshot): void {
     if (merged.lessons) writeStored(STORAGE_KEYS.lessons, merged.lessons);
     if (merged.achievementsSeen) writeStored(STORAGE_KEYS.achievementsSeen, merged.achievementsSeen);
     writeStored(STORAGE_KEYS.heritage, merged.heritage);
+    writeStored(STORAGE_KEYS.heritageRounds, merged.heritageRounds);
     const p = merged.prefs;
     if (p.settings !== undefined) writeStored(STORAGE_KEYS.settings, p.settings);
     if (p.options !== undefined) writeStored(STORAGE_KEYS.options, p.options);

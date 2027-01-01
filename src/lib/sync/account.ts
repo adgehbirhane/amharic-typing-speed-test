@@ -180,6 +180,7 @@ export function hasProgress(s: Snapshot): boolean {
     Object.keys(s.gameBests).length > 0 ||
     Object.keys(s.daily).length > 0 ||
     Object.keys(s.heritage).length > 0 ||
+    Object.keys(s.heritageRounds).length > 0 ||
     Object.values(s.devices).some((d) => Object.keys(d.activity).length > 0)
   );
 }
