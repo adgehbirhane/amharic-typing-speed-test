@@ -106,6 +106,28 @@ describe('word games', () => {
     }
   }, 20000);
 
+  it('typing defense shows the level goal and opens the newest level', () => {
+    const { unmount } = render(<TypingDefense />);
+    expect(screen.getByTestId('game-goal').textContent).toBe('ደረጃ 1፦ ማዕበል 1 እስከ 3 ይመክቱ');
+    unmount();
+    saveLevelRun('typing-defense', 'easy', 1, 400, true);
+    saveLevelRun('typing-defense', 'easy', 2, 500, true);
+    render(<TypingDefense />);
+    expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 3');
+    expect(screen.getByTestId('game-goal').textContent).toBe('ደረጃ 3፦ ማዕበል 3 እስከ 5 ይመክቱ');
+    fireEvent.click(screen.getByRole('button', { name: 'ያለፈው ደረጃ' }));
+    expect(screen.getByTestId('game-goal').textContent).toBe('ደረጃ 2፦ ማዕበል 2 እስከ 4 ይመክቱ');
+  });
+
+  it('typing defense starts a level at its first wave', async () => {
+    saveLevelRun('typing-defense', 'easy', 1, 400, true);
+    saveLevelRun('typing-defense', 'easy', 2, 500, true);
+    render(<TypingDefense />);
+    await startGame();
+    expect(screen.getByText('ማዕበል').nextSibling?.textContent).toBe('3');
+    expect(screen.getByText('የደረጃው ማዕበል').nextSibling?.textContent).toBe('1/3');
+  }, 20000);
+
   it('a won level says so, opens the next level and Enter plays it', async () => {
     const words = ['ሰላም'];
     const build = (_s: unknown, level: number) => ({

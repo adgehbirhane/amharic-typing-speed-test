@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useCallback } from 'react';
-import { HudItem, TargetWord, WordGamePlayer, type FieldProps } from './WordGamePlayer';
+import React, { useCallback, useMemo } from 'react';
+import { HudItem, TargetWord, WordGamePlayer, type FieldProps, type LevelRules } from './WordGamePlayer';
 import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
@@ -21,7 +21,9 @@ const TEXT = defineText(
     stopped: 'የቆሙ ቃላት',
     i1: 'ቃላት ከቀኝ ወደ ምሽግዎ ይጓዛሉ። ቃሉን በመተየብ ያስቁሙት።',
     i2: (n: number) => `ምሽጉ ${n} ጥንካሬ አለው። ምሽጉ የደረሰ ቃል 1 ይቀንሳል፤ ጋሻ ያላቸው ቃላት 2 ይቀንሳሉ።`,
-    i3: 'እያንዳንዱ ማዕበል ከበፊቱ የበለጠ እና ፈጣን ነው።',
+    i3: 'እያንዳንዱ ማዕበል ከበፊቱ የበለጠ እና ፈጣን ነው። የደረጃውን ሦስት ማዕበሎች ሲመክቱ ቀጣዩ ደረጃ ይከፈታል፤ እሱም ከአንድ ማዕበል ከፍ ብሎ ይጀምራል።',
+    goal: (from: number, to: number) => `ማዕበል ${from} እስከ ${to} ይመክቱ`,
+    levelWave: 'የደረጃው ማዕበል',
     i4: 'ጋሻ ያላቸው ቃላት ሦስት እጥፍ ነጥብ ይሰጣሉ።',
   },
   {
@@ -36,7 +38,9 @@ const TEXT = defineText(
     stopped: 'Words stopped',
     i1: 'Words march from the right toward your fort. Stop each one by typing it.',
     i2: (n: number) => `The fort has ${n} strength. A word that reaches it takes 1; shielded words take 2.`,
-    i3: 'Each wave is bigger and faster than the last.',
+    i3: 'Each wave is bigger and faster than the last. Hold off a level\'s three waves to open the next level, which starts one wave further on.',
+    goal: (from: number, to: number) => `hold off waves ${from} to ${to}`,
+    levelWave: 'Level wave',
     i4: 'Shielded words score triple.',
   },
 );
@@ -46,11 +50,26 @@ const LANES = 5;
 export const CASTLE_HP = 10;
 const CASTLE_WIDTH = 14; // percent of the field
 
-export function defenseConfig({ difficulty, language }: GameSettings): WordGameConfig {
-  const pace = DIFFICULTY_SPEED[difficulty];
+/** Waves to hold off in each level. */
+export const WAVES_PER_LEVEL = 3;
+/** The first and last wave of a level: level 1 is waves 1 to 3, level 2 is waves 2 to 4, and so on. */
+export function levelWaves(level: number): { from: number; to: number } {
+  const from = Math.max(1, Math.floor(level));
+  return { from, to: from + WAVES_PER_LEVEL - 1 };
+}
+/** Once the waves reach their top speed, higher levels still speed the words up a little, up to 60% more. */
+export function levelBoost(level: number): number {
+  return Math.min(1.6, 1 + 0.03 * (Math.max(1, level) - 1));
+}
+
+export function defenseConfig({ difficulty, language }: GameSettings, level = 1): WordGameConfig {
+  const pace = DIFFICULTY_SPEED[difficulty] * levelBoost(level);
+  const { from, to } = levelWaves(level);
   return {
     lanes: LANES,
     lives: CASTLE_HP,
+    startLevel: from,
+    finalWave: to,
     waveSize: (wave) => 4 + wave * 2,
     waveBreakSec: 2.5,
     spawnIntervalMs: (wave) => Math.max(800, 2600 - (wave - 1) * 250) / pace,
@@ -168,10 +187,24 @@ export function TypingDefense() {
     ],
     [T],
   );
+  const levels = useMemo<LevelRules>(
+    () => ({
+      goal: (_settings, level) => {
+        const { from, to } = levelWaves(level);
+        return T.goal(from, to);
+      },
+      progress: (state, _settings, level) => ({
+        label: T.levelWave,
+        value: `${Math.min(WAVES_PER_LEVEL, state.level - levelWaves(level).from + 1)}/${WAVES_PER_LEVEL}`,
+      }),
+    }),
+    [T],
+  );
   return (
     <WordGamePlayer
       gameId="typing-defense"
       buildConfig={defenseConfig}
+      levels={levels}
       instructions={[
         T.i1,
         T.i2(CASTLE_HP),

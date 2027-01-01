@@ -3,7 +3,7 @@ import { createWordGame, gameStats, makeWordPicker, pointsFor, type WordGameConf
 import { gameWordPool } from './words';
 import { wordRainConfig } from '@/components/games/WordRain';
 import { balloonConfig, BALLOON_SECONDS } from '@/components/games/BalloonPop';
-import { defenseConfig, CASTLE_HP } from '@/components/games/TypingDefense';
+import { defenseConfig, CASTLE_HP, levelBoost, levelWaves } from '@/components/games/TypingDefense';
 
 function config(overrides: Partial<WordGameConfig> = {}, words = ['ሰላም', 'ቤት', 'ውሃ']): WordGameConfig {
   let i = 0;
@@ -189,6 +189,39 @@ describe('winning a level', () => {
     const game = createWordGame(config({ durationSec: 1 }));
     run(game, 1100);
     expect(game.state.won).toBe(false);
+  });
+});
+
+describe('typing defense levels', () => {
+  const settings = { difficulty: 'medium', language: 'amharic' } as const;
+
+  it('each level is three waves, starting one wave later than the level before', () => {
+    expect(levelWaves(1)).toEqual({ from: 1, to: 3 });
+    expect(levelWaves(7)).toEqual({ from: 7, to: 9 });
+    const c = defenseConfig(settings, 5);
+    expect(c.startLevel).toBe(5);
+    expect(c.finalWave).toBe(7);
+  });
+
+  it('level 1 plays exactly like the original game and later levels are faster', () => {
+    const one = defenseConfig(settings, 1);
+    expect(one.speed(1, 'ቤት')).toBeCloseTo(defenseConfig(settings).speed(1, 'ቤት'));
+    // Past the wave speed limit, higher levels still speed up, up to a limit.
+    expect(defenseConfig(settings, 30).speed(30, 'ቤት')).toBeGreaterThan(defenseConfig(settings, 12).speed(30, 'ቤት'));
+    expect(levelBoost(999)).toBe(1.6);
+  });
+
+  it('a level can be held off by a perfect typist', () => {
+    for (const level of [1, 5, 20, 100]) {
+      const game = createWordGame({ ...defenseConfig(settings, level), bonusChance: 0 });
+      for (let t = 0; t < 600_000 && game.state.status === 'playing'; t += 50) {
+        game.step(50);
+        // Type every word as soon as it is a quarter of the way across.
+        for (const w of game.state.targets.filter((x) => x.progress > 0.25)) game.input(w.word, { submit: true });
+      }
+      expect(game.state.won).toBe(true);
+      expect(game.state.lives).toBe(CASTLE_HP);
+    }
   });
 });
 
