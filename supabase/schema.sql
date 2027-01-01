@@ -145,33 +145,58 @@ grant execute on function public.submit_daily_score(date, int, int, int, int, te
 -- table is needed. Keep "Realtime" enabled for the project (it is on by default).
 
 -- ---------------------------------------------------------------------------
--- Speed test leaderboard (15 and 60 second tests, daily and all-time)
--- Like Monkeytype's: only timed tests at the default difficulty count, each person's best
--- result is ranked, and a test needs at least 75% accuracy. People sign in anonymously,
--- as for the daily board above.
+-- Speed test leaderboard (15, 30 and 60 second tests, medium and hard, daily and all-time)
+-- Each language, length and difficulty has its own board, and each person's best result is
+-- ranked. A result is ranked with more than 85% accuracy and more than 30 WPM in Amharic or 40 WPM in English (see
+-- speed_rank_ok below). People sign in anonymously, as for the daily board above.
 
 create table if not exists public.speed_scores (
   id          bigint generated always as identity primary key,
   user_id     uuid not null references auth.users (id) on delete cascade,
   name        text not null check (char_length(name) between 2 and 20),
   language    text not null check (language in ('amharic', 'english')),
-  seconds     smallint not null check (seconds in (15, 60)),
+  seconds     smallint not null check (seconds in (15, 30, 60)),
+  difficulty  text not null default 'medium' check (difficulty in ('medium', 'hard')),
   wpm         smallint not null check (wpm between 1 and 250),
   raw         smallint not null check (raw between 0 and 300),
-  accuracy    numeric(5, 2) not null check (accuracy between 75 and 100),
+  accuracy    numeric(5, 2) not null check (accuracy between 0 and 100),
   consistency numeric(5, 2) not null check (consistency between 0 and 100),
   chars       integer not null check (chars between 1 and 5000),
   created_at  timestamptz not null default now()
 );
-create index if not exists speed_scores_board on public.speed_scores (language, seconds, wpm desc, created_at);
+-- Databases made before 30 second tests and difficulties were ranked: add the column and widen the
+-- checks. The ranking rules themselves live in speed_rank_ok, so older results that no longer
+-- meet them are kept but not shown.
+alter table public.speed_scores add column if not exists difficulty text not null default 'medium';
+alter table public.speed_scores drop constraint if exists speed_scores_difficulty_check;
+alter table public.speed_scores add constraint speed_scores_difficulty_check check (difficulty in ('medium', 'hard'));
+alter table public.speed_scores drop constraint if exists speed_scores_seconds_check;
+alter table public.speed_scores add constraint speed_scores_seconds_check check (seconds in (15, 30, 60));
+alter table public.speed_scores drop constraint if exists speed_scores_accuracy_check;
+alter table public.speed_scores add constraint speed_scores_accuracy_check check (accuracy between 0 and 100);
+
+drop index if exists public.speed_scores_board;
+create index if not exists speed_scores_board_v2 on public.speed_scores (language, seconds, difficulty, wpm desc, created_at);
 create index if not exists speed_scores_user on public.speed_scores (user_id, created_at desc);
 
 alter table public.speed_scores enable row level security;
 -- No policies: nobody reads or writes the table directly. The functions below are the only way in,
 -- so names are shown but user ids never leave the database.
 
+-- The ranking bar: more than 85% accuracy, and more than 30 WPM in Amharic or 40 WPM in English. To change it, edit this function
+-- (and MIN_RANKED_ACCURACY and MIN_RANKED_WPM in src/lib/speedLeaderboard.ts) and run this file again.
+create or replace function public.speed_rank_ok(p_language text, p_wpm numeric, p_accuracy numeric)
+returns boolean
+language sql immutable set search_path = public as $$
+  select p_accuracy > 85 and p_wpm > case p_language when 'amharic' then 30 else 40 end;
+$$;
+
+-- The older version without a difficulty is replaced; results from apps that still call it
+-- without one count as medium.
+drop function if exists public.submit_speed_score(text, int, int, int, numeric, numeric, int, text);
 create or replace function public.submit_speed_score(
-  p_language text, p_seconds int, p_wpm int, p_raw int, p_accuracy numeric, p_consistency numeric, p_chars int, p_name text
+  p_language text, p_seconds int, p_wpm int, p_raw int, p_accuracy numeric, p_consistency numeric, p_chars int, p_name text,
+  p_difficulty text default 'medium'
 ) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -181,21 +206,27 @@ begin
   if auth.uid() is null then
     raise exception 'sign in first';
   end if;
-  if p_language not in ('amharic', 'english') or p_seconds not in (15, 60) then
+  if p_language not in ('amharic', 'english') or p_seconds not in (15, 30, 60)
+     or coalesce(p_difficulty, 'medium') not in ('medium', 'hard') then
     raise exception 'not a ranked test';
   end if;
   if p_wpm is null or p_wpm < 1 or p_wpm > 250 or p_raw is null or p_raw < 0 or p_raw > 300
-     or p_accuracy is null or p_accuracy < 75 or p_accuracy > 100 or p_consistency is null or p_consistency < 0 or p_consistency > 100
+     or p_accuracy is null or p_accuracy < 0 or p_accuracy > 100 or p_consistency is null or p_consistency < 0 or p_consistency > 100
      or p_chars is null or p_chars < 1 or p_chars > 5000 then
     raise exception 'impossible score';
+  end if;
+  if not public.speed_rank_ok(p_language, p_wpm, p_accuracy) then
+    raise exception 'below the ranking bar';
   end if;
   v_cpm := p_chars * 60.0 / p_seconds;
   -- No more than 1,250 correct letters a minute, and words a minute that fit the letters typed:
   -- an Amharic word is at least a letter and a space; an English word is five characters.
+  -- Raw speed is compared only in English: in Amharic it is worked out from the passage's average
+  -- word length, so a run of short words can honestly put the real word count above it.
   if v_cpm > 1250
      or (p_language = 'amharic' and p_wpm > v_cpm / 2 + 2)
      or (p_language = 'english' and p_wpm > v_cpm / 4 + 2)
-     or p_raw + 5 < p_wpm then
+     or (p_language = 'english' and p_raw + 5 < p_wpm) then
     raise exception 'faster than a person can type';
   end if;
   if char_length(v_name) < 2 or v_name ~* '(https?:|www\.|\.(com|net|org|et)\M)' then
@@ -205,12 +236,12 @@ begin
   if exists (select 1 from public.speed_scores where user_id = auth.uid() and created_at > now() - interval '10 seconds') then
     raise exception 'too many results';
   end if;
-  insert into public.speed_scores (user_id, name, language, seconds, wpm, raw, accuracy, consistency, chars)
-  values (auth.uid(), v_name, p_language, p_seconds, p_wpm, p_raw, p_accuracy, p_consistency, p_chars);
+  insert into public.speed_scores (user_id, name, language, seconds, difficulty, wpm, raw, accuracy, consistency, chars)
+  values (auth.uid(), v_name, p_language, p_seconds, coalesce(p_difficulty, 'medium'), p_wpm, p_raw, p_accuracy, p_consistency, p_chars);
 end;
 $$;
-revoke all on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text) from public, anon;
-grant execute on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text) to authenticated;
+revoke all on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text, text) from public, anon;
+grant execute on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text, text) to authenticated;
 
 -- The board itself (speed_board and speed_board_size) is defined after the profiles table below,
 -- because it shows each account's chosen name and photo.
@@ -296,14 +327,16 @@ grant select, insert, update on public.profiles to authenticated;
 -- It shows the account's name and photo and leaves out anyone who chose not to be shown.
 -- Older versions returned fewer columns, so the function is dropped first.
 drop function if exists public.speed_board(text, int, text, int);
-create function public.speed_board(p_language text, p_seconds int, p_period text, p_limit int default 50)
+drop function if exists public.speed_board(text, int, text, int, text);
+create function public.speed_board(p_language text, p_seconds int, p_period text, p_limit int default 20, p_difficulty text default 'medium')
 returns table (rank bigint, name text, wpm smallint, raw smallint, accuracy numeric, consistency numeric, created_at timestamptz, mine boolean, avatar_url text)
 language sql stable security definer set search_path = public as $$
   with best as (
     select distinct on (s.user_id) s.*, p.display_name, p.avatar_url as photo
     from public.speed_scores s
     left join public.profiles p on p.user_id = s.user_id
-    where s.language = p_language and s.seconds = p_seconds
+    where s.language = p_language and s.seconds = p_seconds and s.difficulty = p_difficulty
+      and public.speed_rank_ok(s.language, s.wpm, s.accuracy)
       and coalesce(p.show_on_leaderboard, true)
       and (p_period = 'alltime' or s.created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')
     order by s.user_id, s.wpm desc, s.accuracy desc, s.created_at
@@ -317,18 +350,20 @@ language sql stable security definer set search_path = public as $$
   where r.rank <= least(greatest(p_limit, 1), 100) or r.user_id = auth.uid()
   order by r.rank;
 $$;
-grant execute on function public.speed_board(text, int, text, int) to anon, authenticated;
+grant execute on function public.speed_board(text, int, text, int, text) to anon, authenticated;
 
-create or replace function public.speed_board_size(p_language text, p_seconds int, p_period text)
+drop function if exists public.speed_board_size(text, int, text);
+create or replace function public.speed_board_size(p_language text, p_seconds int, p_period text, p_difficulty text default 'medium')
 returns bigint
 language sql stable security definer set search_path = public as $$
   select count(distinct s.user_id) from public.speed_scores s
   left join public.profiles p on p.user_id = s.user_id
-  where s.language = p_language and s.seconds = p_seconds
+  where s.language = p_language and s.seconds = p_seconds and s.difficulty = p_difficulty
+    and public.speed_rank_ok(s.language, s.wpm, s.accuracy)
     and coalesce(p.show_on_leaderboard, true)
     and (p_period = 'alltime' or s.created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC');
 $$;
-grant execute on function public.speed_board_size(text, int, text) to anon, authenticated;
+grant execute on function public.speed_board_size(text, int, text, text) to anon, authenticated;
 
 -- The daily challenge board, with the same names, photos and choice to be hidden.
 create or replace function public.daily_board(p_day date, p_limit int default 10)

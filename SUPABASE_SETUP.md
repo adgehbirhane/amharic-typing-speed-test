@@ -78,10 +78,13 @@ Every score is checked by the database before it is saved: today's challenge onl
 0–100% accuracy, at least 5 seconds, no more than 1,250 correct letters a minute, and words a
 minute that fit the letters typed. A score that fails any of these is refused.
 
-The speed test leaderboard uses the same anonymous sign-in. Only 15 and 60 second tests at the
-default (medium) difficulty with at least 75% accuracy count, and the database checks each result
-the same way: no more than 1,250 correct letters a minute, words a minute that fit the letters
-typed, raw speed not below the result, and at most one result every 10 seconds per person.
+The speed test leaderboard uses the same anonymous sign-in. It has a board for each language,
+test length (15, 30 or 60 seconds) and difficulty (medium or hard). A result is ranked with more
+than 85% accuracy and more than 30 WPM in Amharic or 40 WPM in English; to change these, edit
+`speed_rank_ok` in the schema and `MIN_RANKED_ACCURACY` and `MIN_RANKED_WPM` in
+`src/lib/speedLeaderboard.ts`, then run the schema again. The database also checks each result:
+no more than 1,250 correct letters a minute, words a minute that fit the letters typed, in
+English raw speed not below the result, and at most one result every 10 seconds per person.
 Re-running `supabase/schema.sql` adds the new tables and functions without touching existing data.
 
 ## 5. Live races
@@ -158,6 +161,8 @@ updates the functions; it never deletes scores or progress.
 | --- | --- |
 | The leaderboard says it is **not fully set up yet** (details `PGRST202` or `42883`) | Run `supabase/schema.sql` in the SQL Editor, as in step 1. |
 | Results are not sent to the leaderboard for people who are not signed in | Turn on **Allow anonymous sign-ins** (step 4). |
+| A result says **Not ranked** | The line under the result gives the reason: the test length, the difficulty, a topic text, or accuracy or speed below the bar. |
+| A result says it **could not be sent**, with a code | `P0001` with a message means the database refused it (for example, two results within 10 seconds). Press **Send again**. `PGRST202` means the schema needs running again. |
 | The leaderboard says **could not load** with another code | Check the project is not paused in the Supabase dashboard, then press **Try again**. |
 | Sign-in links or Google open `localhost` | Fix the **Site URL** and **Redirect URLs** (step 6a). |
 | **Delete account** fails | Run `supabase/schema.sql` again: it adds the delete step. |
