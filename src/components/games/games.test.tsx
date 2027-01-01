@@ -6,6 +6,7 @@ import { GamesHub } from './GamesHub';
 import { WordRain } from './WordRain';
 import { BalloonPop } from './BalloonPop';
 import { TypingDefense } from './TypingDefense';
+import { WordGamePlayer } from './WordGamePlayer';
 import { getGameBests, saveGameResult } from '@/lib/storage';
 
 /** Waits in small steps so React runs effects (and schedules the next timer) in between. */
@@ -103,6 +104,37 @@ describe('word games', () => {
       await waitFor(() => expect(screen.getByTestId('game-field').querySelector('.game-word')).not.toBeNull());
       unmount();
     }
+  }, 20000);
+
+  it('a won level says so, opens the next level and Enter plays it', async () => {
+    const words = ['ሰላም'];
+    const build = (_s: unknown, level: number) => ({
+      lanes: 1,
+      spawnIntervalMs: () => 200,
+      speed: () => 0.01,
+      maxActive: () => 1,
+      startLevel: level,
+      winWhen: (st: { hits: number }) => st.hits >= 1,
+      pickWord: () => words[0],
+    });
+    render(
+      <WordGamePlayer
+        gameId="word-rain"
+        buildConfig={build}
+        levels={{ goal: () => 'ቃል ይተይቡ' }}
+        instructions={[]}
+        renderField={(p) => <div data-testid="game-field">{p.state.targets.map((t) => <span key={t.id} className="game-word">{t.word}</span>)}</div>}
+        renderHud={() => null}
+        details={() => []}
+      />,
+    );
+    await startGame();
+    await waitFor(() => expect(screen.getByTestId('game-field').querySelector('.game-word')).not.toBeNull());
+    fireEvent.change(screen.getByTestId('game-input'), { target: { value: 'ሰላም' } });
+    expect(await screen.findByText('ደረጃ 1ን አሸነፉ!')).toBeInTheDocument();
+    expect(getLadder('word-rain', 'easy').unlocked).toBe(2);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    await waitFor(() => expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 2'));
   }, 20000);
 
   it('Escape pauses and resumes', async () => {

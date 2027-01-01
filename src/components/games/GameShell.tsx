@@ -89,6 +89,8 @@ interface GameShellProps {
   /** Extra controls shown first at the top right, such as a fullscreen button. */
   actions?: React.ReactNode;
   instructions: string[];
+  /** What this level asks for, shown on the start screen. */
+  goal?: React.ReactNode;
   summary: GameSummary | null;
   onStart: () => void;
   onPause: () => void;
@@ -118,6 +120,7 @@ export function GameShell({
   stage,
   actions,
   instructions,
+  goal,
   summary,
   onStart,
   onPause,
@@ -137,8 +140,8 @@ export function GameShell({
         if (status === 'playing' || status === 'countdown') onPause();
         else if (status === 'paused') onResume();
       } else if (e.key === 'Enter' && (status === 'ready' || status === 'over')) {
-        const target = e.target as HTMLElement | null;
-        if (target?.closest('button, a')) return;
+        // Enter on a focused button or link presses that control, not Start.
+        if (e.target instanceof Element && e.target.closest('button, a')) return;
         e.preventDefault();
         onStart();
       }
@@ -187,6 +190,11 @@ export function GameShell({
                 <li key={line}>• {line}</li>
               ))}
             </ul>
+            {goal && (
+              <div className="mt-4 rounded-xl border border-main/30 bg-main/10 px-4 py-2.5 text-sm text-text" data-testid="game-goal">
+                {goal}
+              </div>
+            )}
             {immersive && <div className="mt-4">{settingsBar}</div>}
             <button type="button" onClick={onStart} className="btn-primary mt-6">
               {T.start} <kbd className="kbd">Enter</kbd>

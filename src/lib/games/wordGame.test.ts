@@ -131,6 +131,67 @@ describe('word game engine', () => {
   });
 });
 
+describe('winning a level', () => {
+  it('starts at the level it is given', () => {
+    const waves = createWordGame(config({ startLevel: 4, waveSize: (w) => w }));
+    expect(waves.state.level).toBe(4);
+    expect(waves.state.waveRemaining).toBe(4);
+    const timed = createWordGame(config({ startLevel: 3, levelEverySec: 2, speed: () => 0.01 }));
+    run(timed, 2100);
+    expect(timed.state.level).toBe(4);
+  });
+
+  it('is won once the final wave is cleared, and not before', () => {
+    const game = createWordGame(config({ waveSize: () => 1, waveBreakSec: 0.5, finalWave: 2, speed: () => 0.01 }));
+    const clear = () => {
+      run(game, 1100);
+      for (const t of [...game.state.targets]) game.input(t.word);
+      game.step(16);
+    };
+    clear();
+    expect(game.state.status).toBe('playing');
+    run(game, 600);
+    expect(game.state.level).toBe(2);
+    clear();
+    expect(game.state.status).toBe('over');
+    expect(game.state.won).toBe(true);
+    expect(game.drainEvents().some((e) => e.type === 'won')).toBe(true);
+  });
+
+  it('losing every life is never a win', () => {
+    const game = createWordGame(config({ lives: 1, waveSize: () => 3, finalWave: 1 }));
+    run(game, 6000);
+    expect(game.state.status).toBe('over');
+    expect(game.state.won).toBe(false);
+  });
+
+  it('a timed game with lives is won by lasting until the end', () => {
+    const lasted = createWordGame(config({ lives: 3, durationSec: 2, winOnTime: true }));
+    run(lasted, 2100);
+    expect(lasted.state.won).toBe(true);
+    const lost = createWordGame(config({ lives: 1, durationSec: 20, winOnTime: true }));
+    run(lost, 20_000);
+    expect(lost.state.won).toBe(false);
+  });
+
+  it('is won the moment its goal is reached', () => {
+    const game = createWordGame(config({ durationSec: 60, winWhen: (s) => s.hits >= 2, speed: () => 0.01 }));
+    run(game, 2100);
+    game.input(game.state.targets[0].word);
+    expect(game.state.status).toBe('playing');
+    game.input(game.state.targets[0].word);
+    expect(game.state.status).toBe('over');
+    expect(game.state.won).toBe(true);
+    expect(game.state.targets).toHaveLength(0);
+  });
+
+  it('without a goal a timed game simply ends', () => {
+    const game = createWordGame(config({ durationSec: 1 }));
+    run(game, 1100);
+    expect(game.state.won).toBe(false);
+  });
+});
+
 describe('scoring', () => {
   it('rewards longer words, higher levels, combos and bonus words', () => {
     expect(pointsFor('ቤት', 1, 0, false)).toBe(20);

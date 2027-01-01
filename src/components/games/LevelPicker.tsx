@@ -23,6 +23,30 @@ const TEXT = defineText(
   },
 );
 
+/** Lines every levelled game shares. */
+export const LEVEL_TEXT = defineText(
+  {
+    level: (n: number) => `ደረጃ ${n}`,
+    goal: (n: number, goal: string) => `ደረጃ ${n}፦ ${goal}`,
+    goalLabel: 'ግብ',
+    cleared: (n: number) => `ደረጃ ${n}ን አሸነፉ!`,
+    notCleared: (n: number) => `ደረጃ ${n} አልተሳካም`,
+    opened: (n: number) => `ደረጃ ${n} ተከፍቷል፤ ከዚህኛው ይከብዳል።`,
+    nextLevel: 'ቀጣዩ ደረጃ',
+    tryAgain: 'እንደገና ይሞክሩ',
+  },
+  {
+    level: (n: number) => `Level ${n}`,
+    goal: (n: number, goal: string) => `Level ${n}: ${goal}`,
+    goalLabel: 'Goal',
+    cleared: (n: number) => `Level ${n} cleared!`,
+    notCleared: (n: number) => `Level ${n} not cleared`,
+    opened: (n: number) => `Level ${n} is open, and it is a little harder.`,
+    nextLevel: 'Next level',
+    tryAgain: 'Try again',
+  },
+);
+
 /**
  * Moves between a game's levels: any level already open can be replayed, and the next one opens
  * once the current top level is cleared. Arrow keys move too when it has focus.

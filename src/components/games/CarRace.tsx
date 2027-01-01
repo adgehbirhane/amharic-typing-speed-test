@@ -14,7 +14,7 @@ import { recordPractice } from '@/lib/progress';
 import type { Difficulty, TypingResult } from '@/lib/typing/types';
 import { defineText, useText } from '@/hooks/useText';
 import { LevelPicker } from './LevelPicker';
-import { getLadder, saveLevelRun } from '@/lib/games/levels';
+import { useLevels } from '@/hooks/useLevels';
 
 const BOT_KEYS: Record<string, 'Abebe' | 'Selam' | 'Kebede'> = { አበበ: 'Abebe', ሰላም: 'Selam', ከበደ: 'Kebede' };
 
@@ -175,34 +175,14 @@ export function CarRace() {
   const [summary, setSummary] = useState<GameSummary | null>(null);
   const [ghostWpm, setGhostWpm] = useState<number | null>(null);
   const [raceKey, setRaceKey] = useState(0);
-  const [level, setLevel] = useState(1);
-  const [unlocked, setUnlocked] = useState(1);
-  const [best, setBest] = useState(0);
-  const [nextReady, setNextReady] = useState(false);
-  const levelRef = useRef(level);
-  levelRef.current = level;
-  const nextRef = useRef(nextReady);
-  nextRef.current = nextReady;
+  const levels = useLevels('car-race', settings.difficulty);
+  const { level, levelRef, record, advance } = levels;
   const areaRef = useRef<TypingAreaHandle>(null);
 
   useEffect(() => {
     const saved = getGameSettings();
     setSettings(saved);
     setGhostWpm(getGameBests()['car-race']?.wpm ?? null);
-    // Open the newest level for this difficulty.
-    const ladder = getLadder('car-race', saved.difficulty);
-    setUnlocked(ladder.unlocked);
-    setLevel(ladder.unlocked);
-    setBest(ladder.best[String(ladder.unlocked)] ?? 0);
-  }, []);
-
-  const pickLevel = useCallback((next: number, difficulty = settingsRef.current.difficulty) => {
-    const ladder = getLadder('car-race', difficulty);
-    const l = Math.min(Math.max(1, next), ladder.unlocked);
-    setUnlocked(ladder.unlocked);
-    setLevel(l);
-    setBest(ladder.best[String(l)] ?? 0);
-    setNextReady(false);
   }, []);
 
   const racers = useMemo<Racer[]>(() => {
@@ -228,12 +208,7 @@ export function CarRace() {
       const wpm = Math.round(result.wpm);
       const current = levelRef.current;
       const cleared = human && place === 1;
-      const outcome = human ? saveLevelRun('car-race', settingsRef.current.difficulty, current, wpm, cleared) : null;
-      if (outcome) {
-        setUnlocked(outcome.ladder.unlocked);
-        setBest(outcome.ladder.best[String(current)] ?? 0);
-      }
-      setNextReady(cleared);
+      if (human) record(wpm, cleared);
       const saved = human
         ? saveGameResult('car-race', { score: wpm, wpm, accuracy: Math.round(result.accuracy) })
         : { previousBest: getGameBests()['car-race']?.score ?? null, isNewBest: false };
@@ -260,7 +235,7 @@ export function CarRace() {
       });
       setStatus('over');
     },
-    [T],
+    [T, record, levelRef],
   );
 
   const createText = useCallback(
@@ -282,8 +257,6 @@ export function CarRace() {
   const changeSettings = (next: GameSettings) => {
     setSettings(next);
     saveGameSettings(next);
-    // Each difficulty has its own ladder: open its newest level.
-    if (next.difficulty !== settings.difficulty) pickLevel(getLadder('car-race', next.difficulty).unlocked, next.difficulty);
   };
 
   const statusRef = useRef(status);
@@ -291,19 +264,14 @@ export function CarRace() {
 
   const begin = useCallback(() => {
     // After a win, the main button (or Enter) races the next level.
-    if (statusRef.current === 'over' && nextRef.current) {
-      const next = levelRef.current + 1;
-      setLevel(next);
-      setBest(getLadder('car-race', settingsRef.current.difficulty).best[String(next)] ?? 0);
-      setNextReady(false);
-    }
+    if (statusRef.current === 'over') advance();
     setSummary(null);
     // Keep the passage the player has already seen; a new one only for the next race.
     if (statusRef.current === 'over') setRaceKey((k) => k + 1);
     setGhostWpm(getGameBests()['car-race']?.wpm ?? null);
     setCountdown(COUNTDOWN);
     setStatus('countdown');
-  }, []);
+  }, [advance]);
 
   const giveUp = useCallback(() => {
     setStatus('ready');
@@ -342,10 +310,10 @@ export function CarRace() {
       actions={
         <LevelPicker
           level={level}
-          unlocked={unlocked}
-          onChange={(l) => pickLevel(l)}
+          unlocked={levels.unlocked}
+          onChange={levels.pick}
           disabled={status === 'playing' || status === 'countdown'}
-          best={best || undefined}
+          best={levels.best || undefined}
           note={T.fastest(Math.max(...botsForLevel(settings.difficulty, level).map((b) => b.wpm)))}
         />
       }
