@@ -1,10 +1,13 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabase, supabaseConfigured } from '@/lib/supabase/config';
+import { toServiceError } from '@/lib/supabase/errors';
 
 export interface BoardEntry {
   name: string;
   wpm: number;
   accuracy: number;
   mine: boolean;
+  avatar?: string;
 }
 
 /**
@@ -61,30 +64,58 @@ export const supabaseSharedLeaderboard: SharedLeaderboard = {
       p_chars: score.chars,
       p_name: name,
     });
-    if (error) throw error;
+    if (error) throw toServiceError(error);
   },
   async top(day, limit = 10) {
     // Reading the board needs no account.
     const db = await getSupabase();
     if (!db) return [];
-    const { data: session } = await db.auth.getSession();
-    const myId = session.session?.user.id;
-    const { data, error } = await db
-      .from('daily_scores')
-      .select('user_id, name, wpm, accuracy')
-      .eq('day', day)
-      .order('wpm', { ascending: false })
-      .order('created_at', { ascending: true })
-      .limit(limit);
-    if (error) throw error;
-    return (data ?? []).map((row) => ({
-      name: row.name as string,
-      wpm: row.wpm as number,
-      accuracy: row.accuracy as number,
-      mine: !!myId && row.user_id === myId,
-    }));
+    try {
+      return await readDay(db, day, limit);
+    } catch (error) {
+      const failure = toServiceError(error);
+      if (failure.problem === 'session') {
+        await db.auth.signOut({ scope: 'local' }).catch(() => {});
+        return readDay(db, day, limit).catch((e) => {
+          throw toServiceError(e);
+        });
+      }
+      throw failure;
+    }
   },
 };
+
+async function readDay(db: SupabaseClient, day: string, limit: number): Promise<BoardEntry[]> {
+  const res = await db.rpc('daily_board', { p_day: day, p_limit: limit });
+  if (!res.error) {
+    return ((res.data ?? []) as Record<string, unknown>[]).map((row) => ({
+      name: String(row.name),
+      wpm: Number(row.wpm),
+      accuracy: Number(row.accuracy),
+      mine: row.mine === true,
+      ...(typeof row.avatar_url === 'string' && row.avatar_url.startsWith('https://') ? { avatar: row.avatar_url } : {}),
+    }));
+  }
+  const failure = toServiceError(res.error, res.status);
+  if (failure.problem !== 'not-set-up') throw failure;
+  // An older database without daily_board: read the table as before.
+  const { data: session } = await db.auth.getSession();
+  const myId = session.session?.user.id;
+  const { data, error, status } = await db
+    .from('daily_scores')
+    .select('user_id, name, wpm, accuracy')
+    .eq('day', day)
+    .order('wpm', { ascending: false })
+    .order('created_at', { ascending: true })
+    .limit(limit);
+  if (error) throw toServiceError(error, status);
+  return (data ?? []).map((row) => ({
+    name: row.name as string,
+    wpm: row.wpm as number,
+    accuracy: row.accuracy as number,
+    mine: !!myId && row.user_id === myId,
+  }));
+}
 
 export function sharedLeaderboard(): SharedLeaderboard {
   return supabaseSharedLeaderboard.available ? supabaseSharedLeaderboard : noSharedLeaderboard;

@@ -1,4 +1,6 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabase, supabaseConfigured } from '@/lib/supabase/config';
+import { toServiceError } from '@/lib/supabase/errors';
 import { getHistory } from '@/lib/storage';
 import type { HistoryEntry, Language, TestSettings, TypingResult } from '@/lib/typing/types';
 
@@ -18,6 +20,8 @@ export interface BoardRow {
   consistency: number;
   at: string;
   mine: boolean;
+  /** The account's photo, when signed in with Google and the person shows it. */
+  avatar?: string;
 }
 
 export interface BoardQuery {
@@ -88,30 +92,47 @@ export const supabaseSpeedLeaderboard: SpeedLeaderboard = {
       p_chars: score.chars,
       p_name: name,
     });
-    if (error) throw error;
+    if (error) throw toServiceError(error);
   },
   async board(query, limit = 50) {
     const db = await getSupabase();
     if (!db) return { rows: [], size: 0 };
-    const args = { p_language: query.language, p_seconds: query.seconds, p_period: query.period };
-    const [rows, size] = await Promise.all([db.rpc('speed_board', { ...args, p_limit: limit }), db.rpc('speed_board_size', args)]);
-    if (rows.error) throw rows.error;
-    if (size.error) throw size.error;
-    return {
-      rows: ((rows.data ?? []) as Record<string, unknown>[]).map((r) => ({
-        rank: Number(r.rank),
-        name: String(r.name),
-        wpm: Number(r.wpm),
-        raw: Number(r.raw),
-        accuracy: Number(r.accuracy),
-        consistency: Number(r.consistency),
-        at: String(r.created_at),
-        mine: r.mine === true,
-      })),
-      size: Number(size.data ?? 0),
-    };
+    try {
+      return await readBoard(db, query, limit);
+    } catch (error) {
+      const failure = toServiceError(error);
+      // A saved sign-in that the server no longer accepts: the board needs no sign-in, so drop it and read again.
+      if (failure.problem === 'session') {
+        await db.auth.signOut({ scope: 'local' }).catch(() => {});
+        return readBoard(db, query, limit).catch((e) => {
+          throw toServiceError(e);
+        });
+      }
+      throw failure;
+    }
   },
 };
+
+async function readBoard(db: SupabaseClient, query: BoardQuery, limit: number): Promise<{ rows: BoardRow[]; size: number }> {
+  const args = { p_language: query.language, p_seconds: query.seconds, p_period: query.period };
+  const [rows, size] = await Promise.all([db.rpc('speed_board', { ...args, p_limit: limit }), db.rpc('speed_board_size', args)]);
+  if (rows.error) throw toServiceError(rows.error, rows.status);
+  if (size.error) throw toServiceError(size.error, size.status);
+  return {
+    rows: ((rows.data ?? []) as Record<string, unknown>[]).map((r) => ({
+      rank: Number(r.rank),
+      name: String(r.name),
+      wpm: Number(r.wpm),
+      raw: Number(r.raw),
+      accuracy: Number(r.accuracy),
+      consistency: Number(r.consistency),
+      at: String(r.created_at),
+      mine: r.mine === true,
+      ...(typeof r.avatar_url === 'string' && r.avatar_url.startsWith('https://') ? { avatar: r.avatar_url } : {}),
+    })),
+    size: Number(size.data ?? 0),
+  };
+}
 
 export const noSpeedLeaderboard: SpeedLeaderboard = {
   available: false,

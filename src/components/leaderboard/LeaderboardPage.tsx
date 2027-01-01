@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { NameField } from '@/components/race/NameField';
 import { OptionGroup } from '@/components/ui/OptionGroup';
@@ -20,6 +20,8 @@ import {
   type SpeedLeaderboard,
 } from '@/lib/speedLeaderboard';
 import { getHistory } from '@/lib/storage';
+import { classifyError, type ServiceProblem } from '@/lib/supabase/errors';
+import { getOptions } from '@/lib/options';
 import { languageLabel } from '@/lib/typing/labels';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
 import { defineText, useText } from '@/hooks/useText';
@@ -40,6 +42,13 @@ const TEXT = defineText(
     take: (s: number) => `የ${s} ሰከንድ ፈተና ውሰድ`,
     offline: 'ሰንጠረዡ ከኢንተርኔት ጋር ሲገናኙ ይታያል።',
     failed: 'ሰንጠረዡን አሁን መጫን አልተቻለም።',
+    failedOffline: 'ወደ አገልጋዩ መድረስ አልተቻለም። ግንኙነትዎን ይፈትሹና እንደገና ይሞክሩ።',
+    notReady: 'የጋራ ሰንጠረዡ ገና ሙሉ በሙሉ አልተዘጋጀም። እስከዚያው የዚህ መሣሪያ ምርጥ ውጤቶች እነዚህ ናቸው።',
+    retrying: 'እንደገና እየሞከርን ነው…',
+    stillFailing: (time: string) => `አሁንም አልተሳካም (${time})።`,
+    details: 'ዝርዝር',
+    hiddenNote: 'በሰንጠረዦች ላይ ላለመታየት መርጠዋል፤ ውጤቶችዎ አይላኩም።',
+    showMe: 'አሳየኝ',
     retry: 'እንደገና ሞክር',
     count: (n: number) => `${n} ተወዳዳሪዎች`,
     todayUtc: ' ዛሬ (በዓለም ሰዓት UTC)',
@@ -61,6 +70,13 @@ const TEXT = defineText(
     take: (s: number) => `Take a ${s} second test`,
     offline: 'The leaderboard shows when you are online.',
     failed: 'Could not load the leaderboard just now.',
+    failedOffline: 'Could not reach the server. Check your connection and try again.',
+    notReady: 'The shared leaderboard is not fully set up yet. Until then, these are the best results on this device.',
+    retrying: 'Trying again…',
+    stillFailing: (time: string) => `Still not loading (tried at ${time}).`,
+    details: 'Details',
+    hiddenNote: 'You chose not to appear on leaderboards, so your results are not sent.',
+    showMe: 'Show me',
     retry: 'Try again',
     count: (n: number) => `${n} typists`,
     todayUtc: ' today (UTC)',
@@ -81,9 +97,19 @@ function Row({ row }: { row: BoardRow }) {
   return (
     <tr className={`border-b border-sub-alt/60 last:border-0 ${row.mine ? 'bg-main/10' : ''}`} aria-current={row.mine ? 'true' : undefined}>
       <td className="px-3 py-2.5 tabular-nums text-sub">{row.rank <= 3 ? <span className="font-semibold text-main">{row.rank}</span> : row.rank}</td>
-      <td className="max-w-[10rem] truncate px-3 py-2.5 text-text">
-        {row.name}
-        {row.mine && <span className="ml-1 text-xs text-main">({T.you})</span>}
+      <td className="max-w-[12rem] px-3 py-2.5 text-text">
+        <span className="flex min-w-0 items-center gap-2">
+          {row.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={row.avatar} alt="" width={22} height={22} referrerPolicy="no-referrer" className="h-[22px] w-[22px] shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-sub-alt text-[0.7rem] font-semibold uppercase text-sub" aria-hidden="true">
+              {row.name.trim()[0] ?? '?'}
+            </span>
+          )}
+          <span className="truncate">{row.name}</span>
+          {row.mine && <span className="shrink-0 text-xs text-main">({T.you})</span>}
+        </span>
       </td>
       <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-main">{row.wpm}</td>
       <td className="hidden px-3 py-2.5 text-right tabular-nums text-sub sm:table-cell">{row.raw}</td>
@@ -112,13 +138,13 @@ function TableHead() {
 }
 
 /** When there is no shared board: this device's own best ranked results. */
-function DeviceBoard({ seconds, language, period }: { seconds: RankedSeconds; language: Language; period: BoardPeriod }) {
+function DeviceBoard({ seconds, language, period, note }: { seconds: RankedSeconds; language: Language; period: BoardPeriod; note?: string }) {
   const T = useText(TEXT);
   const history = useStoredValue(getHistory, [] as HistoryEntry[]);
   const bests = localBests({ seconds, language, period }, history);
   return (
     <>
-      <p className="mb-3 text-sm text-sub">{T.deviceOnly}</p>
+      <p className="mb-3 text-sm text-sub">{note ?? T.deviceOnly}</p>
       {bests.length === 0 ? (
         <EmptyState seconds={seconds} />
       ) : (
@@ -159,8 +185,10 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
   const [period, setPeriod] = useState<BoardPeriod>('daily');
   const [rows, setRows] = useState<BoardRow[] | null>(null);
   const [size, setSize] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ problem: ServiceProblem; code?: string; at: number; again: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [name, setName] = useState<string | null>(null);
   const online = useOnline();
 
@@ -172,24 +200,42 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
     const l = params.get('language');
     if (l === 'amharic' || l === 'english') setLanguage(l);
     setName(getProfile().name);
+    setVisible(getOptions().leaderboardVisible);
   }, []);
 
-  const load = useCallback(async () => {
-    if (!board.available || !online) return;
-    setRows(null);
-    setFailed(false);
-    try {
-      const result = await board.board({ seconds, language, period }, 50);
-      setRows(result.rows);
-      setSize(result.size);
-    } catch {
-      setFailed(true);
-    }
-  }, [board, seconds, language, period, online]);
-
   useEffect(() => {
-    void load();
-  }, [load, attempt]);
+    if (!board.available || !online) return;
+    let cancelled = false;
+    const again = attempt > 0;
+    setRows(null);
+    if (!again) setFailed(null);
+    (async () => {
+      const started = Date.now();
+      try {
+        const result = await board.board({ seconds, language, period }, 50);
+        if (cancelled) return;
+        setRows(result.rows);
+        setSize(result.size);
+        setFailed(null);
+      } catch (error) {
+        // A retry always shows that it tried, even when the answer comes back at once.
+        if (again) await new Promise((r) => window.setTimeout(r, Math.max(0, 600 - (Date.now() - started))));
+        if (cancelled) return;
+        const code = (error as { code?: unknown })?.code;
+        setFailed({ problem: classifyError(error), code: typeof code === 'string' ? code : undefined, at: Date.now(), again });
+      } finally {
+        if (!cancelled) setRetrying(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [board, seconds, language, period, online, attempt]);
+
+  const retry = () => {
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  };
 
   const top = rows?.filter((r) => r.rank <= 50) ?? [];
   const mine = rows?.find((r) => r.mine && r.rank > 50);
@@ -217,15 +263,22 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
           <DeviceBoard seconds={seconds} language={language} period={period} />
         ) : !online ? (
           <p className="py-8 text-center text-sm text-sub">{T.offline}</p>
-        ) : failed ? (
-          <p className="flex flex-wrap items-center justify-center gap-2 py-8 text-sm text-sub" role="alert">
-            {T.failed}
-            <button type="button" className="text-main underline-offset-4 hover:underline" onClick={() => setAttempt((n) => n + 1)}>
+        ) : failed && failed.problem === 'not-set-up' ? (
+          <>
+            <DeviceBoard seconds={seconds} language={language} period={period} note={T.notReady} />
+            {failed.code && <p className="mt-3 text-xs text-sub/80">{T.details}: {failed.code}</p>}
+          </>
+        ) : failed && !retrying ? (
+          <div className="py-8 text-center text-sm" role="alert" data-testid="board-failed">
+            <p className="text-text">{failed.problem === 'offline' ? T.failedOffline : T.failed}</p>
+            {failed.again && <p className="mt-1 text-sub">{T.stillFailing(new Date(failed.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</p>}
+            <button type="button" className="btn-secondary mt-3" onClick={retry}>
               {T.retry}
             </button>
-          </p>
+            {failed.code && <p className="mt-3 text-xs text-sub/80">{T.details}: {failed.code}</p>}
+          </div>
         ) : rows === null ? (
-          <ol className="space-y-3 py-2" aria-label="Loading" data-testid="board-loading">
+          <ol className="space-y-3 py-2" aria-label={retrying ? T.retrying : 'Loading'} aria-busy="true" data-testid="board-loading">
             {[0, 1, 2, 3, 4].map((i) => (
               <li key={i} className="h-5 animate-pulse rounded bg-sub-alt motion-reduce:animate-none" style={{ width: `${95 - i * 8}%` }} />
             ))}
@@ -254,7 +307,16 @@ export function LeaderboardPage({ board = speedLeaderboard() }: { board?: SpeedL
         )}
       </div>
 
-      {board.available && name === '' && (
+      {board.available && !visible && (
+        <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-sub" data-testid="board-hidden-note">
+          {T.hiddenNote}
+          <Link href="/settings#leaderboards" className="text-main underline-offset-4 hover:underline">
+            {T.showMe}
+          </Link>
+        </p>
+      )}
+
+      {board.available && visible && name === '' && (
         <div className="panel mt-4 max-w-xl">
           <h2 className="mb-1 font-semibold text-text">{T.joinTitle}</h2>
           <p className="mb-3 text-sm text-sub">{T.joinHint}</p>
