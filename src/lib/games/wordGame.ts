@@ -29,6 +29,14 @@ export interface WordGameConfig {
   lives?: number;
   /** Game length in seconds; omit for no time limit. */
   durationSec?: number;
+  /** The level (or wave) the game starts at. Defaults to 1. */
+  startLevel?: number;
+  /** Wave mode: the game is won once this wave is cleared. */
+  finalWave?: number;
+  /** Timed games with lives: still having lives when the time runs out wins the game. */
+  winOnTime?: boolean;
+  /** Won as soon as this returns true, such as a number of words popped. */
+  winWhen?: (state: Readonly<WordGameState>) => boolean;
   /** Seconds per level when not using waves. */
   levelEverySec?: number;
   /** Wave mode: how many words a wave has. The next wave starts when one is cleared. */
@@ -51,7 +59,7 @@ export interface WordGameConfig {
 export type GameStatus = 'playing' | 'over';
 
 export interface GameEvent {
-  type: 'hit' | 'miss' | 'mistake' | 'level' | 'wave-cleared';
+  type: 'hit' | 'miss' | 'mistake' | 'level' | 'wave-cleared' | 'won';
   target?: Target;
   points?: number;
 }
@@ -75,6 +83,8 @@ export interface WordGameState {
   waveBreak: number;
   /** Words still to appear in the current wave (wave mode only). */
   waveRemaining: number;
+  /** True when the game ended by reaching its goal. */
+  won: boolean;
 }
 
 export interface InputOutcome {
@@ -99,11 +109,12 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
   let lastInputBad = false;
   const events: GameEvent[] = [];
 
+  const startLevel = Math.max(1, Math.floor(config.startLevel ?? 1));
   const state: WordGameState = {
     status: 'playing',
     targets: [],
     elapsed: 0,
-    level: 1,
+    level: startLevel,
     score: 0,
     hits: 0,
     misses: 0,
@@ -113,7 +124,8 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
     mistakes: 0,
     lives: config.lives ?? null,
     waveBreak: 0,
-    waveRemaining: config.waveSize ? config.waveSize(1) : 0,
+    waveRemaining: config.waveSize ? config.waveSize(startLevel) : 0,
+    won: false,
   };
 
   function freeLane(): number {
@@ -144,6 +156,13 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
     state.status = 'over';
   }
 
+  function win() {
+    state.won = true;
+    state.targets = [];
+    events.push({ type: 'won' });
+    end();
+  }
+
   function step(dtMs: number) {
     if (state.status !== 'playing') return;
     // Clamp long gaps (a background tab) so words never jump across the screen.
@@ -152,7 +171,8 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
 
     if (config.durationSec !== undefined && state.elapsed >= config.durationSec) {
       state.elapsed = config.durationSec;
-      end();
+      if (config.winOnTime && (state.lives === null || state.lives > 0)) win();
+      else end();
       return;
     }
 
@@ -167,7 +187,7 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
         }
       }
     } else if (config.levelEverySec) {
-      const level = 1 + Math.floor(state.elapsed / config.levelEverySec);
+      const level = startLevel + Math.floor(state.elapsed / config.levelEverySec);
       if (level !== state.level) {
         state.level = level;
         events.push({ type: 'level' });
@@ -206,8 +226,12 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
 
     // Wave cleared.
     if (config.waveSize && state.waveBreak === 0 && state.waveRemaining <= 0 && state.targets.length === 0) {
-      state.waveBreak = config.waveBreakSec ?? 3;
       events.push({ type: 'wave-cleared' });
+      if (config.finalWave !== undefined && state.level >= config.finalWave) {
+        win();
+        return;
+      }
+      state.waveBreak = config.waveBreakSec ?? 3;
     }
   }
 
@@ -220,6 +244,7 @@ export function createWordGame(config: WordGameConfig, random: () => number = Ma
     state.bestCombo = Math.max(state.bestCombo, state.combo);
     state.score += points;
     events.push({ type: 'hit', target, points });
+    if (config.winWhen?.(state)) win();
   }
 
   function mistake() {

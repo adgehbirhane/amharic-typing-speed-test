@@ -212,36 +212,8 @@ $$;
 revoke all on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text) from public, anon;
 grant execute on function public.submit_speed_score(text, int, int, int, numeric, numeric, int, text) to authenticated;
 
--- Each person's best result for the board, ranked. p_period is 'daily' (today, UTC) or 'alltime'.
-create or replace function public.speed_board(p_language text, p_seconds int, p_period text, p_limit int default 50)
-returns table (rank bigint, name text, wpm smallint, raw smallint, accuracy numeric, consistency numeric, created_at timestamptz, mine boolean)
-language sql stable security definer set search_path = public as $$
-  with best as (
-    select distinct on (s.user_id) s.*
-    from public.speed_scores s
-    where s.language = p_language and s.seconds = p_seconds
-      and (p_period = 'alltime' or s.created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')
-    order by s.user_id, s.wpm desc, s.accuracy desc, s.created_at
-  ), ranked as (
-    select rank() over (order by b.wpm desc, b.accuracy desc, b.created_at) as rank, b.*
-    from best b
-  )
-  select r.rank, r.name, r.wpm, r.raw, r.accuracy, r.consistency, r.created_at, coalesce(r.user_id = auth.uid(), false)
-  from ranked r
-  where r.rank <= least(greatest(p_limit, 1), 100) or r.user_id = auth.uid()
-  order by r.rank;
-$$;
-grant execute on function public.speed_board(text, int, text, int) to anon, authenticated;
-
--- How many people are on a board, to show "your rank of N".
-create or replace function public.speed_board_size(p_language text, p_seconds int, p_period text)
-returns bigint
-language sql stable security definer set search_path = public as $$
-  select count(distinct user_id) from public.speed_scores
-  where language = p_language and seconds = p_seconds
-    and (p_period = 'alltime' or created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC');
-$$;
-grant execute on function public.speed_board_size(text, int, text) to anon, authenticated;
+-- The board itself (speed_board and speed_board_size) is defined after the profiles table below,
+-- because it shows each account's chosen name and photo.
 
 -- ---------------------------------------------------------------------------
 -- Accounts: progress kept in sync across devices
@@ -289,3 +261,84 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Public profiles: the name and photo shown on leaderboards, and whether to be shown at all
+-- One row per signed-in account. Only its owner can read or change it; the leaderboard
+-- functions below read it for everyone. Leaving it out keeps a person shown, under the name
+-- they typed with their result.
+
+create table if not exists public.profiles (
+  user_id             uuid primary key references auth.users (id) on delete cascade,
+  display_name        text check (display_name is null or char_length(display_name) between 2 and 20),
+  avatar_url          text check (avatar_url is null or (avatar_url ~ '^https://' and char_length(avatar_url) <= 500)),
+  show_on_leaderboard boolean not null default true,
+  updated_at          timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "own profile: read" on public.profiles;
+drop policy if exists "own profile: add" on public.profiles;
+drop policy if exists "own profile: change" on public.profiles;
+create policy "own profile: read" on public.profiles for select to authenticated
+  using (user_id = auth.uid());
+create policy "own profile: add" on public.profiles for insert to authenticated
+  with check (user_id = auth.uid() and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false
+    and (display_name is null or display_name !~* '(https?:|www\.|\.(com|net|org|et)\M)'));
+create policy "own profile: change" on public.profiles for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and (display_name is null or display_name !~* '(https?:|www\.|\.(com|net|org|et)\M)'));
+
+grant select, insert, update on public.profiles to authenticated;
+
+-- Each person's best result for the board, ranked. p_period is 'daily' (today, UTC) or 'alltime'.
+-- It shows the account's name and photo and leaves out anyone who chose not to be shown.
+-- Older versions returned fewer columns, so the function is dropped first.
+drop function if exists public.speed_board(text, int, text, int);
+create function public.speed_board(p_language text, p_seconds int, p_period text, p_limit int default 50)
+returns table (rank bigint, name text, wpm smallint, raw smallint, accuracy numeric, consistency numeric, created_at timestamptz, mine boolean, avatar_url text)
+language sql stable security definer set search_path = public as $$
+  with best as (
+    select distinct on (s.user_id) s.*, p.display_name, p.avatar_url as photo
+    from public.speed_scores s
+    left join public.profiles p on p.user_id = s.user_id
+    where s.language = p_language and s.seconds = p_seconds
+      and coalesce(p.show_on_leaderboard, true)
+      and (p_period = 'alltime' or s.created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC')
+    order by s.user_id, s.wpm desc, s.accuracy desc, s.created_at
+  ), ranked as (
+    select rank() over (order by b.wpm desc, b.accuracy desc, b.created_at) as rank, b.*
+    from best b
+  )
+  select r.rank, coalesce(r.display_name, r.name), r.wpm, r.raw, r.accuracy, r.consistency, r.created_at,
+         coalesce(r.user_id = auth.uid(), false), r.photo
+  from ranked r
+  where r.rank <= least(greatest(p_limit, 1), 100) or r.user_id = auth.uid()
+  order by r.rank;
+$$;
+grant execute on function public.speed_board(text, int, text, int) to anon, authenticated;
+
+create or replace function public.speed_board_size(p_language text, p_seconds int, p_period text)
+returns bigint
+language sql stable security definer set search_path = public as $$
+  select count(distinct s.user_id) from public.speed_scores s
+  left join public.profiles p on p.user_id = s.user_id
+  where s.language = p_language and s.seconds = p_seconds
+    and coalesce(p.show_on_leaderboard, true)
+    and (p_period = 'alltime' or s.created_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC');
+$$;
+grant execute on function public.speed_board_size(text, int, text) to anon, authenticated;
+
+-- The daily challenge board, with the same names, photos and choice to be hidden.
+create or replace function public.daily_board(p_day date, p_limit int default 10)
+returns table (name text, wpm smallint, accuracy smallint, mine boolean, avatar_url text)
+language sql stable security definer set search_path = public as $$
+  select coalesce(p.display_name, d.name), d.wpm, d.accuracy, coalesce(d.user_id = auth.uid(), false), p.avatar_url
+  from public.daily_scores d
+  left join public.profiles p on p.user_id = d.user_id
+  where d.day = p_day and coalesce(p.show_on_leaderboard, true)
+  order by d.wpm desc, d.created_at
+  limit least(greatest(p_limit, 1), 100);
+$$;
+grant execute on function public.daily_board(date, int) to anon, authenticated;

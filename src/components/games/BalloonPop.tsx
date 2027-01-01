@@ -1,37 +1,39 @@
 'use client';
 
-import React, { useCallback } from 'react';
-import { HudItem, TargetWord, WordGamePlayer, type FieldProps } from './WordGamePlayer';
+import React, { useCallback, useMemo } from 'react';
+import { HudItem, TargetWord, WordGamePlayer, type FieldProps, type LevelRules } from './WordGamePlayer';
+import { levelBoost } from '@/lib/games/levels';
 import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } from '@/lib/games/wordGame';
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
+import type { Difficulty } from '@/lib/typing/types';
 import { Icon } from '@/components/icons/Icon';
 import { defineText, useText } from '@/hooks/useText';
 
 const TEXT = defineText(
   {
     score: 'ነጥብ',
-    level: 'ደረጃ',
     combo: 'ተከታታይ',
     bestCombo: 'ረጅም ተከታታይ',
     seconds: 'ሰከንድ',
     popped: 'የፈነዱ',
     missed: 'ያመለጡ',
     i1: 'ፊኛው ላይ ያለውን ቃል ይተይቡ፤ ፊኛው ይፈነዳል።',
-    i2: (n: number) => `${n} ሰከንድ አለዎት። ፊኛዎቹ ቀስ በቀስ ይፈጥናሉ።`,
+    i2: (n: number) => `${n} ሰከንድ አለዎት። ፊኛዎቹ ቀስ በቀስ ይፈጥናሉ። የደረጃውን ያህል ፊኛ ሲያፈነዱ ቀጣዩ ደረጃ ይከፈታል።`,
+    goal: (pops: number, sec: number) => `በ${sec} ሰከንድ ${pops} ፊኛዎችን ያፈንዱ`,
     i3: 'ወርቃማ ፊኛዎች ሦስት እጥፍ ነጥብ አላቸው።',
     i4: 'ስህተት ተከታታይ ጉርሻዎን ያቋርጣል፤ ትክክለኛነት ይክሳል።',
   },
   {
     score: 'Score',
-    level: 'Level',
     combo: 'Combo',
     bestCombo: 'Best combo',
     seconds: 'Seconds',
     popped: 'Popped',
     missed: 'Missed',
     i1: 'Type the word on a balloon to pop it.',
-    i2: (n: number) => `You have ${n} seconds. The balloons slowly speed up.`,
+    i2: (n: number) => `You have ${n} seconds. The balloons slowly speed up. Pop the level's number of balloons to open the next level.`,
+    goal: (pops: number, sec: number) => `pop ${pops} balloons in ${sec} seconds`,
     i3: 'Golden balloons score triple.',
     i4: 'A mistake breaks your combo bonus; accuracy pays.',
   },
@@ -42,11 +44,29 @@ const LANES = 5;
 export const BALLOON_SECONDS = 60;
 const COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#a855f7', '#f97316', '#ec4899'];
 
-export function balloonConfig({ difficulty, language }: GameSettings): WordGameConfig {
-  const pace = DIFFICULTY_SPEED[difficulty];
+/** Balloons to pop at level 1, and the most any level asks for (about 80% of all the balloons). */
+const FIRST_GOAL: Record<Difficulty, number> = { easy: 15, medium: 20, hard: 25 };
+const TOP_GOAL: Record<Difficulty, number> = { easy: 95, medium: 119, hard: 159 };
+/** Each level asks for this many more balloons. */
+export const GOAL_STEP = 3;
+
+/** How many balloons level N asks for. */
+export function popGoal(difficulty: Difficulty, level: number): number {
+  return Math.min(TOP_GOAL[difficulty], FIRST_GOAL[difficulty] + GOAL_STEP * (Math.max(1, Math.floor(level)) - 1));
+}
+
+/**
+ * Level N is a minute of balloons that start at speed N. Popping the level's number of
+ * balloons before the minute is up wins it.
+ */
+export function balloonConfig({ difficulty, language }: GameSettings, level = 1): WordGameConfig {
+  const pace = DIFFICULTY_SPEED[difficulty] * levelBoost(level);
+  const goal = popGoal(difficulty, level);
   return {
     lanes: LANES,
     durationSec: BALLOON_SECONDS,
+    startLevel: Math.max(1, Math.floor(level)),
+    winWhen: (state) => state.hits >= goal,
     levelEverySec: 15,
     spawnIntervalMs: (level) => Math.max(600, 1700 - (level - 1) * 280) / pace,
     // Seconds to float away: 8 at the start, 4 near the end of the minute.
@@ -116,7 +136,6 @@ function Hud(state: WordGameState) {
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
       <HudItem label={T.seconds} value={left} />
       <HudItem label={T.score} value={state.score} />
-      <HudItem label={T.popped} value={state.hits} />
       <HudItem label={T.combo} value={`×${state.combo}`} />
       <HudItem label="WPM" value={Math.round(wpm)} />
     </div>
@@ -133,10 +152,18 @@ export function BalloonPop() {
     ],
     [T],
   );
+  const levels = useMemo<LevelRules>(
+    () => ({
+      goal: (settings, level) => T.goal(popGoal(settings.difficulty, level), BALLOON_SECONDS),
+      progress: (state, settings, level) => ({ label: T.popped, value: `${state.hits}/${popGoal(settings.difficulty, level)}` }),
+    }),
+    [T],
+  );
   return (
     <WordGamePlayer
       gameId="balloon-pop"
       buildConfig={balloonConfig}
+      levels={levels}
       instructions={[
         T.i1,
         T.i2(BALLOON_SECONDS),

@@ -11,6 +11,7 @@ the on-device version.
 | Live races (quick races and private rooms) | Supabase (steps 1, 2 and 5) |
 | Speed test leaderboard (15 and 60 seconds, daily and all-time) | Supabase (steps 1, 2 and 4) |
 | Accounts with progress sync across devices | Supabase (steps 1, 2, 4 and 6) |
+| Google name and photo on leaderboards, and the choice to stay off them | Supabase (steps 1, 2, 4 and 6) |
 | Daily reminder notifications | Supabase + VAPID keys + the `send-reminders` function (steps 1, 2 and 3) |
 
 Supabase's free plan is enough for this site.
@@ -144,6 +145,22 @@ its callback address in step 2.
 2. Supabase's built-in email sender is limited to a few emails an hour and is meant for testing.
    Before many people use email links, add your own SMTP under **Authentication → Emails → SMTP
    Settings** (for example Resend, Brevo or Amazon SES).
+
+## Updating the database after a new version
+
+New features sometimes add tables or functions. Each time, open **SQL Editor**, paste the whole of
+[`supabase/schema.sql`](supabase/schema.sql) again and run it. It only adds what is missing and
+updates the functions; it never deletes scores or progress.
+
+## When something does not work
+
+| What you see | What to do |
+| --- | --- |
+| The leaderboard says it is **not fully set up yet** (details `PGRST202` or `42883`) | Run `supabase/schema.sql` in the SQL Editor, as in step 1. |
+| Results are not sent to the leaderboard for people who are not signed in | Turn on **Allow anonymous sign-ins** (step 4). |
+| The leaderboard says **could not load** with another code | Check the project is not paused in the Supabase dashboard, then press **Try again**. |
+| Sign-in links or Google open `localhost` | Fix the **Site URL** and **Redirect URLs** (step 6a). |
+| **Delete account** fails | Run `supabase/schema.sql` again: it adds the delete step. |
 
 ## What people see before this is set up
 

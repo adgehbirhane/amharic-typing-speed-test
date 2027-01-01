@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   available: true,
-  account: null as null | { id?: string; email: string; name?: string; avatar?: string },
+  account: null as null | { id?: string; email: string; name?: string; avatar?: string; provider?: 'google' | 'email'; createdAt?: string },
   auto: true,
   choice: false,
   summary: null as null | { at: number; added: number; firstTime: boolean },
@@ -13,6 +13,7 @@ const auth = vi.hoisted(() => ({
   sync: vi.fn(async (): Promise<{ kind: string; added?: number; firstTime?: boolean; tests?: number }> => ({ kind: 'synced', added: 0, firstTime: false })),
   signOut: vi.fn(async () => {}),
   remove: vi.fn(async () => 'deleted' as const),
+  everywhere: vi.fn(async () => true),
 }));
 
 vi.mock('@/lib/sync/account', () => ({
@@ -35,6 +36,7 @@ vi.mock('@/lib/sync/account', () => ({
   signInWithGoogle: vi.fn(async () => auth.googleOk),
   signOut: auth.signOut,
   deleteAccount: auth.remove,
+  signOutEverywhere: auth.everywhere,
   syncNow: auth.sync,
   lastSyncedAt: () => null,
   autoSyncOn: () => auth.auto,
@@ -178,5 +180,49 @@ describe('account page', () => {
     expect(screen.queryByTestId('sync-choice')).not.toBeInTheDocument();
     auth.choice = false;
     auth.account = null;
+  });
+
+  it('shows how the person signed in, when they joined, their stats and their leaderboard name', async () => {
+    window.localStorage.clear();
+    window.localStorage.setItem(
+      'amharic-typing-history',
+      JSON.stringify([
+        { id: 'a', timestamp: 1, wpm: 40, accuracy: 96, mode: 'time', difficulty: 'medium' },
+        { id: 'b', timestamp: 2, wpm: 50, accuracy: 98, mode: 'time', difficulty: 'medium' },
+      ]),
+    );
+    window.localStorage.setItem('amharic-typing-profile', JSON.stringify({ id: 'x', name: 'Abebe' }));
+    auth.account = { id: 'u1', email: 'me@example.com', name: 'Abebe Kebede', provider: 'google', createdAt: '2026-12-01T00:00:00Z' };
+    render(<AccountPage />);
+    await act(async () => {});
+    expect(screen.getByTestId('account-meta')).toHaveTextContent('በGoogle ገብተዋል');
+    const stats = screen.getByTestId('account-stats');
+    expect(stats).toHaveTextContent('50 WPM');
+    expect(stats).toHaveTextContent('45 WPM');
+    expect(screen.getByTestId('account-board')).toHaveTextContent('«Abebe»');
+    expect(screen.getByRole('link', { name: 'ቀይር' })).toHaveAttribute('href', '/settings#leaderboards');
+    auth.account = null;
+  });
+
+  it('signs out on all devices only after confirming', async () => {
+    auth.account = { id: 'u1', email: 'me@example.com' };
+    render(<AccountPage />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'ከሁሉም መሣሪያዎች ውጣ' }));
+    expect(auth.everywhere).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'አዎ፣ ከሁሉም ውጣ' }));
+    });
+    expect(auth.everywhere).toHaveBeenCalledTimes(1);
+    auth.account = null;
+  });
+
+  it('lets guests download their data and see their stats too', async () => {
+    auth.account = null;
+    render(<AccountPage />);
+    await act(async () => {});
+    expect(screen.getByTestId('download-data')).toBeInTheDocument();
+    expect(screen.getByTestId('account-stats')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'ከሁሉም መሣሪያዎች ውጣ' })).not.toBeInTheDocument();
   });
 });

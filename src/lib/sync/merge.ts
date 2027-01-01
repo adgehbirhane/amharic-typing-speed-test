@@ -1,6 +1,7 @@
 import type { DailyResult } from '@/lib/daily';
 import type { Activity, CharStat, CharStats, GameBest } from '@/lib/storage';
 import type { HistoryEntry, Language } from '@/lib/typing/types';
+import { mergeLevels, parseLevels, type LevelStore } from '@/lib/games/levels';
 
 /**
  * What is kept in the account. Counts that add up over time (practice minutes,
@@ -45,6 +46,10 @@ export interface Snapshot {
   achievementsSeen: { badges: string[]; level?: number } | null;
   /** Heritage journey: stars, best speed and plays for each place. */
   heritage: Record<string, PlaceRecord>;
+  /** Heritage journey rounds after the first, by round number. */
+  heritageRounds: Record<string, Record<string, PlaceRecord>>;
+  /** Levels opened in the arcade games. */
+  gameLevels: LevelStore;
   prefs: Prefs;
   /** When the preferences last changed, so the newest wins. */
   prefsAt: number;
@@ -55,7 +60,7 @@ export const MAX_HISTORY = 500;
 export const EMPTY_ADDITIVE: Additive = { activity: {}, charStats: {} };
 
 export function emptySnapshot(): Snapshot {
-  return { version: 1, devices: {}, history: [], gameBests: {}, daily: {}, lessons: null, achievementsSeen: null, heritage: {}, prefs: {}, prefsAt: 0 };
+  return { version: 1, devices: {}, history: [], gameBests: {}, daily: {}, lessons: null, achievementsSeen: null, heritage: {}, heritageRounds: {}, gameLevels: {}, prefs: {}, prefsAt: 0 };
 }
 
 // ------------------------------------------------------------------ additive data
@@ -157,6 +162,24 @@ export function mergeHeritage(a: Record<string, PlaceRecord>, b: Record<string, 
   return out;
 }
 
+export function mergeRounds(
+  a: Record<string, Record<string, PlaceRecord>>,
+  b: Record<string, Record<string, PlaceRecord>>,
+): Record<string, Record<string, PlaceRecord>> {
+  const out: Record<string, Record<string, PlaceRecord>> = { ...a };
+  for (const [round, places] of Object.entries(b)) out[round] = mergeHeritage(out[round] ?? {}, places);
+  return out;
+}
+
+function parseRounds(value: unknown): Record<string, Record<string, PlaceRecord>> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, Record<string, PlaceRecord>> = {};
+  for (const [round, places] of Object.entries(value as Record<string, unknown>)) {
+    if (/^\d{1,4}$/.test(round) && Number(round) >= 2) out[round] = parsePlaces(places);
+  }
+  return out;
+}
+
 function parsePlaces(value: unknown): Record<string, PlaceRecord> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const out: Record<string, PlaceRecord> = {};
@@ -187,6 +210,8 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot, device: string
     lessons: mergeLessons(local.lessons, remote.lessons, remoteNewer),
     achievementsSeen: mergeSeen(local.achievementsSeen, remote.achievementsSeen),
     heritage: mergeHeritage(remote.heritage, local.heritage),
+    heritageRounds: mergeRounds(remote.heritageRounds, local.heritageRounds),
+    gameLevels: mergeLevels(remote.gameLevels, local.gameLevels),
     prefs: remoteNewer ? { ...local.prefs, ...remote.prefs } : { ...remote.prefs, ...local.prefs },
     prefsAt: Math.max(local.prefsAt, remote.prefsAt),
   };
@@ -205,6 +230,8 @@ export function parseSnapshot(value: unknown): Snapshot {
     lessons: v.lessons ?? null,
     achievementsSeen: v.achievementsSeen && Array.isArray(v.achievementsSeen.badges) ? v.achievementsSeen : null,
     heritage: parsePlaces(v.heritage),
+    heritageRounds: parseRounds(v.heritageRounds),
+    gameLevels: parseLevels(v.gameLevels),
     prefs: v.prefs && typeof v.prefs === 'object' ? v.prefs : {},
     prefsAt: typeof v.prefsAt === 'number' ? v.prefsAt : 0,
   };

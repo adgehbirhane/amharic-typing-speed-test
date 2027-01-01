@@ -194,7 +194,8 @@ export function TypingTestApp() {
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       // The missed-words practice has its own keys.
       if (drill !== null) return;
-      const target = e.target as HTMLElement | null;
+      // Keys can also arrive from the window itself, which is not an element.
+      const target = e.target instanceof Element ? e.target : null;
       const inField = target?.closest('input, textarea, select, [contenteditable="true"]');
       if (status === 'finished') {
         if (e.key === 'Tab' && !e.shiftKey) {

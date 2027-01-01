@@ -13,6 +13,8 @@ import { racePassage } from '@/lib/typing/text';
 import { recordPractice } from '@/lib/progress';
 import type { Difficulty, TypingResult } from '@/lib/typing/types';
 import { defineText, useText } from '@/hooks/useText';
+import { LevelPicker } from './LevelPicker';
+import { useLevels } from '@/hooks/useLevels';
 
 const BOT_KEYS: Record<string, 'Abebe' | 'Selam' | 'Kebede'> = { አበበ: 'Abebe', ሰላም: 'Selam', ከበደ: 'Kebede' };
 
@@ -20,17 +22,21 @@ const TEXT = defineText(
   {
     loc: 'am',
     yourBest: 'የእርስዎ ምርጥ',
-    place: 'ደረጃ',
+    place: 'የወጡበት ቦታ',
     placeOf: (p: number, n: number) => `${p}ኛ ከ${n}`,
     time: 'ጊዜ',
     sec: (n: number) => `${n}ሰ`,
     fixed: 'የታረሙ ስህተቶች',
     tooFast: 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም። የቃል ጥቆማ (autocomplete) ካለ ያጥፉት።',
-    won: 'አሸነፉ! ቀጣዩን የክብደት ደረጃ ይሞክሩ።',
+    cleared: (n: number) => `ደረጃ ${n}ን አሸነፉ!`,
+    notCleared: (n: number) => `ደረጃ ${n}ን ለማለፍ አንደኛ ይውጡ`,
+    opened: (n: number) => `ደረጃ ${n} ተከፍቷል፤ ተወዳዳሪዎቹ ይበልጥ ፈጣን ናቸው።`,
+    nextLevel: 'ቀጣዩ ደረጃ',
+    fastest: (wpm: number) => `ፈጣኑ ተወዳዳሪ ${wpm} WPM`,
     distance: 'ርቀት',
     i1: 'ከታች ያለውን አንቀጽ ይተይቡ። መኪናዎ የሚሄደው በትክክል ሲተይቡ ብቻ ነው።',
     i2: 'ስህተት ከሠሩ እስኪያርሙት ድረስ መኪናዎ ይቆማል።',
-    i3: 'ከሦስት ተወዳዳሪዎች ጋር ይወዳደራሉ፤ ምርጥ ውጤትዎም እንደ ጥላ መኪና አብሮ ይሮጣል።',
+    i3: 'ከሦስት ተወዳዳሪዎች ጋር ይወዳደራሉ፤ አንደኛ ሲወጡ ቀጣዩ ደረጃ ይከፈታል፤ ተወዳዳሪዎቹም በየደረጃው ይፈጥናሉ። ምርጥ ውጤትዎ እንደ ጥላ መኪና አብሮ ይሮጣል።',
     you: 'እርስዎ',
     Abebe: 'አበበ',
     Selam: 'ሰላም',
@@ -45,11 +51,15 @@ const TEXT = defineText(
     sec: (n: number) => `${n}s`,
     fixed: 'Corrected',
     tooFast: 'This result was faster than a person can type, so it was not saved. Turn off autocomplete if it is on.',
-    won: 'You won! Try the next difficulty.',
+    cleared: (n: number) => `Level ${n} cleared!`,
+    notCleared: (n: number) => `Finish first to clear level ${n}`,
+    opened: (n: number) => `Level ${n} is open, with faster rivals.`,
+    nextLevel: 'Next level',
+    fastest: (wpm: number) => `Fastest rival ${wpm} WPM`,
     distance: 'Distance',
     i1: 'Type the passage below. Your car moves only when you type correctly.',
     i2: 'If you make a mistake, your car stops until you fix it.',
-    i3: 'You race three rivals, and your best result runs along as a ghost car.',
+    i3: 'You race three rivals. Finish first to open the next level, where the rivals are faster. Your best result runs along as a ghost car.',
     you: 'You',
     Abebe: 'Abebe',
     Selam: 'Selam',
@@ -83,6 +93,17 @@ export const BOTS: Record<Difficulty, Racer[]> = {
     { name: 'ከበደ', wpm: 45, color: '#a855f7' },
   ],
 };
+
+/** Each level makes the rivals this much faster than the level before. */
+export const LEVEL_SPEED_STEP = 0.08;
+/** The rivals never go faster than a top typist. */
+export const MAX_RIVAL_WPM = 150;
+
+/** The rivals at a level: the difficulty's three cars, 8% faster for every level above the first. */
+export function botsForLevel(difficulty: Difficulty, level: number): Racer[] {
+  const factor = 1 + LEVEL_SPEED_STEP * (Math.max(1, Math.floor(level)) - 1);
+  return BOTS[difficulty].map((b) => ({ ...b, wpm: Math.min(MAX_RIVAL_WPM, Math.round(b.wpm * factor)) }));
+}
 
 const PLAYER_COLOR = '#f97316';
 const COUNTDOWN = 3;
@@ -154,19 +175,22 @@ export function CarRace() {
   const [summary, setSummary] = useState<GameSummary | null>(null);
   const [ghostWpm, setGhostWpm] = useState<number | null>(null);
   const [raceKey, setRaceKey] = useState(0);
+  const levels = useLevels('car-race', settings.difficulty);
+  const { level, levelRef, record, advance } = levels;
   const areaRef = useRef<TypingAreaHandle>(null);
 
   useEffect(() => {
-    setSettings(getGameSettings());
+    const saved = getGameSettings();
+    setSettings(saved);
     setGhostWpm(getGameBests()['car-race']?.wpm ?? null);
   }, []);
 
   const racers = useMemo<Racer[]>(() => {
-    const bots = BOTS[settings.difficulty].map((b) => ({ ...b, name: T[BOT_KEYS[b.name] ?? 'you'] }));
+    const bots = botsForLevel(settings.difficulty, level).map((b) => ({ ...b, name: T[BOT_KEYS[b.name] ?? 'you'] }));
     return ghostWpm && ghostWpm > 0
       ? [...bots, { name: T.yourBest, wpm: ghostWpm, color: PLAYER_COLOR, ghost: true }]
       : bots;
-  }, [settings.difficulty, ghostWpm, T]);
+  }, [settings.difficulty, level, ghostWpm, T]);
 
   const racersRef = useRef(racers);
   racersRef.current = racers;
@@ -182,6 +206,9 @@ export function CarRace() {
       const words = wordSpans(details.text).length;
       const place = finishPlace(result.elapsedMs, racersRef.current, words);
       const wpm = Math.round(result.wpm);
+      const current = levelRef.current;
+      const cleared = human && place === 1;
+      if (human) record(wpm, cleared);
       const saved = human
         ? saveGameResult('car-race', { score: wpm, wpm, accuracy: Math.round(result.accuracy) })
         : { previousBest: getGameBests()['car-race']?.score ?? null, isNewBest: false };
@@ -191,6 +218,9 @@ export function CarRace() {
         accuracy: result.accuracy,
         previousBest: saved.previousBest,
         isNewBest: saved.isNewBest,
+        headline: human ? (cleared ? T.cleared(current) : T.notCleared(current)) : undefined,
+        missed: human && !cleared,
+        againLabel: cleared ? T.nextLevel : undefined,
         details: [
           { label: T.place, value: T.placeOf(place, racersRef.current.length + 1) },
           { label: T.time, value: T.sec(Math.round(result.elapsedMs / 1000)) },
@@ -198,14 +228,14 @@ export function CarRace() {
         ],
         tip: !human
           ? T.tooFast
-          : place === 1
-            ? { icon: 'trophy', text: T.won }
+          : cleared
+            ? { icon: 'trophy', text: T.opened(current + 1) }
             : improvementTip(result.accuracy, result.wpm, T.loc as 'am' | 'en'),
         notice,
       });
       setStatus('over');
     },
-    [T],
+    [T, record, levelRef],
   );
 
   const createText = useCallback(
@@ -218,7 +248,7 @@ export function CarRace() {
   const session = useTypingSession({
     createText,
     language: settings.language,
-    configKey: `${settings.language}-${settings.difficulty}-${raceKey}`,
+    configKey: `${settings.language}-${settings.difficulty}-${level}-${raceKey}`,
     startOnType: false,
     requireCorrect: true,
     onFinish: handleFinish,
@@ -233,13 +263,15 @@ export function CarRace() {
   statusRef.current = status;
 
   const begin = useCallback(() => {
+    // After a win, the main button (or Enter) races the next level.
+    if (statusRef.current === 'over') advance();
     setSummary(null);
     // Keep the passage the player has already seen; a new one only for the next race.
     if (statusRef.current === 'over') setRaceKey((k) => k + 1);
     setGhostWpm(getGameBests()['car-race']?.wpm ?? null);
     setCountdown(COUNTDOWN);
     setStatus('countdown');
-  }, []);
+  }, [advance]);
 
   const giveUp = useCallback(() => {
     setStatus('ready');
@@ -275,6 +307,16 @@ export function CarRace() {
       status={status}
       countdown={countdown}
       canPause={false}
+      actions={
+        <LevelPicker
+          level={level}
+          unlocked={levels.unlocked}
+          onChange={levels.pick}
+          disabled={status === 'playing' || status === 'countdown'}
+          best={levels.best || undefined}
+          note={T.fastest(Math.max(...botsForLevel(settings.difficulty, level).map((b) => b.wpm)))}
+        />
+      }
       hud={
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <HudItem label="WPM" value={Math.round(session.liveWpm)} />

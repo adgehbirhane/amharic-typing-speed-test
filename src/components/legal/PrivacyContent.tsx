@@ -27,11 +27,12 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
           {
             list: [
               'Your email address: to create and identify your account.',
-              'Your name: to show you which account you are signed in with.',
-              'Your profile photo: shown next to your name in the top bar and on the Account page.',
+              'Your name: to show you which account you are signed in with, and, unless you pick another name, your first name on leaderboards.',
+              'Your profile photo: shown next to your name in the top bar, on the Account page and on leaderboards.',
             ],
           },
           'We do not receive your Google password, and we do not ask for access to your Gmail, contacts, Drive, calendar or any other Google data. We never show your email to other people, never sell it, and never use it for advertising.',
+          'Leaderboards show your leaderboard name and photo next to your results. In Settings \u2192 Leaderboards you can change the name, hide the photo, or stop appearing on leaderboards at all.',
           {
             text: 'Our use of information received from Google APIs follows the {link}, including its Limited Use requirements.',
             link: { href: GOOGLE_POLICY, label: 'Google API Services User Data Policy' },
@@ -46,6 +47,7 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
           {
             list: [
               'Your account: email address, name and profile photo link from Google (or just the email, if you sign in with an email link).',
+              'Your leaderboard profile: the name and photo leaderboards show, and whether you chose to appear on them.',
               'Your synced progress, so it is the same on every device you sign in on: the same kinds of results and settings listed above.',
               'Leaderboard results you send: the name you chose, speed, accuracy, test length, language and the date. These are public on the leaderboard.',
               'For leaderboards without an account, a random anonymous ID made by this browser, so each person gets one official score.',
@@ -80,7 +82,7 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
         id: 'delete',
         title: 'Keeping and deleting your information',
         blocks: [
-          'Account information is kept until you delete your account.',
+          'Account information is kept until you delete your account. You can download a copy of your data at any time with "Download my data" on the Account page.',
           {
             text: 'To delete your account, sign in and open the {link}, then choose "Delete account". This removes your account, your synced progress and your leaderboard results from our server straight away.',
             link: { href: '/account', label: 'Account page' },
@@ -132,11 +134,12 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
           {
             list: [
               'የኢሜይል አድራሻዎ፦ አካውንትዎን ለመክፈትና ለመለየት።',
-              'ስምዎ፦ በየትኛው አካውንት እንደገቡ ለማሳየት።',
-              'የመገለጫ ፎቶዎ፦ ከላይኛው አሞሌ እና ከአካውንት ገጹ ላይ ከስምዎ ጋር ይታያል።',
+              'ስምዎ፦ በየትኛው አካውንት እንደገቡ ለማሳየት፤ ሌላ ስም ካልመረጡ ደግሞ የመጀመሪያ ስምዎ በሰንጠረዦች ላይ።',
+              'የመገለጫ ፎቶዎ፦ ከላይኛው አሞሌ፣ ከአካውንት ገጹ እና ከሰንጠረዦች ላይ ከስምዎ ጋር ይታያል።',
             ],
           },
           'የGoogle የይለፍ ቃልዎን አንቀበልም፤ Gmail፣ እውቂያዎች፣ Drive፣ የቀን መቁጠሪያ ወይም ሌላ የGoogle መረጃዎን አንጠይቅም። ኢሜይልዎን ለሌሎች አናሳይም፣ አንሸጥም፣ ለማስታወቂያም አንጠቀምበትም።',
+          'ሰንጠረዦች ከውጤቶችዎ ጋር የሰንጠረዥ ስምዎን እና ፎቶዎን ያሳያሉ። በቅንብሮች → ሰንጠረዦች ውስጥ ስሙን መቀየር፣ ፎቶውን መደበቅ ወይም ጨርሶ በሰንጠረዦች ላይ ላለመታየት መምረጥ ይችላሉ።',
           {
             text: 'ከGoogle APIs የምንቀበለውን መረጃ የምንጠቀመው የ{link} በሚፈቅደው መሠረት ነው፤ የLimited Use ገደቦችንም ጨምሮ።',
             link: { href: GOOGLE_POLICY, label: 'Google API Services User Data Policy' },
@@ -151,6 +154,7 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
           {
             list: [
               'አካውንትዎ፦ ከGoogle የመጣው የኢሜይል አድራሻ፣ ስም እና የፎቶ ሊንክ (በኢሜይል ሊንክ ከገቡ ኢሜይሉ ብቻ)።',
+              'የሰንጠረዥ መገለጫዎ፦ ሰንጠረዦች የሚያሳዩት ስም እና ፎቶ፣ እንዲሁም በሰንጠረዦች ላይ ለመታየት መምረጥዎ።',
               'የተመሳሰለው እድገትዎ፦ በገቡበት መሣሪያ ሁሉ አንድ እንዲሆን፤ ከላይ የተዘረዘሩት ዓይነት ውጤቶችና ቅንብሮች።',
               'የሚልኳቸው የሰንጠረዥ ውጤቶች፦ የመረጡት ስም፣ ፍጥነት፣ ትክክለኛነት፣ የፈተናው ርዝመት፣ ቋንቋ እና ቀን። እነዚህ በሰንጠረዡ ላይ ለሁሉም ይታያሉ።',
               'ያለ አካውንት ለሚሠሩ ሰንጠረዦች ይህ አሳሽ የሚፈጥረው የዘፈቀደ ማንነት የማይገልጽ መለያ፤ እያንዳንዱ ሰው አንድ ይፋዊ ውጤት እንዲኖረው።',
@@ -185,7 +189,7 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
         id: 'delete',
         title: 'መረጃዎን ማቆየትና ማጥፋት',
         blocks: [
-          'የአካውንት መረጃ አካውንትዎን እስኪያጠፉ ድረስ ይቆያል።',
+          'የአካውንት መረጃ አካውንትዎን እስኪያጠፉ ድረስ ይቆያል። በአካውንት ገጹ ላይ «መረጃዬን አውርድ»ን ተጠቅመው በማንኛውም ጊዜ የመረጃዎን ቅጂ ማውረድ ይችላሉ።',
           {
             text: 'አካውንትዎን ለማጥፋት ገብተው {link}ን ይክፈቱና «አካውንቱን አጥፋ»ን ይምረጡ። አካውንትዎ፣ የተመሳሰለው እድገትዎ እና የሰንጠረዥ ውጤቶችዎ ወዲያውኑ ከአገልጋያችን ይጠፋሉ።',
             link: { href: '/account', label: 'የአካውንት ገጽ' },

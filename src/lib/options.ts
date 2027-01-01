@@ -45,6 +45,10 @@ export interface Options {
   blindMode: boolean;
   /** Show the speed while typing. */
   liveSpeed: boolean;
+  /** Send ranked results to the shared leaderboards and show this person there. */
+  leaderboardVisible: boolean;
+  /** When signed in with Google, show the profile photo next to the name on leaderboards. */
+  leaderboardPhoto: boolean;
 }
 
 export const DEFAULT_OPTIONS: Options = {
@@ -63,6 +67,8 @@ export const DEFAULT_OPTIONS: Options = {
   noBackspace: false,
   blindMode: false,
   liveSpeed: true,
+  leaderboardVisible: true,
+  leaderboardPhoto: true,
 };
 
 const CHOICES: Partial<Record<keyof Options, readonly string[]>> = {

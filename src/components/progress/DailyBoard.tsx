@@ -6,6 +6,7 @@ import { Icon } from '@/components/icons/Icon';
 import { useOnline } from '@/hooks/useOnline';
 import type { DailyResult } from '@/lib/daily';
 import { getProfile } from '@/lib/profile';
+import { getOptions } from '@/lib/options';
 import { sharedLeaderboard, type BoardEntry, type SharedLeaderboard } from '@/lib/sharedLeaderboard';
 import { defineText, useText } from '@/hooks/useText';
 
@@ -57,7 +58,7 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
     (async () => {
       try {
         // Results saved before the board existed have no time to check, so they stay on this device.
-        if (today && name && today.elapsedMs && today.chars) {
+        if (today && name && today.elapsedMs && today.chars && getOptions().leaderboardVisible) {
           await board.submit(day, { wpm: today.wpm, accuracy: today.accuracy, elapsedMs: today.elapsedMs, chars: today.chars }, name);
         }
         const top = await board.top(day, 10);
@@ -109,6 +110,14 @@ export function DailyBoard({ day, today, board = sharedLeaderboard() }: { day: s
             <li key={`${e.name}-${i}`} className={`flex items-center justify-between py-2 ${e.mine ? 'font-semibold text-main' : ''}`}>
               <span className="flex min-w-0 items-center gap-3">
                 <span className="w-5 text-right tabular-nums text-sub">{i + 1}</span>
+                {e.avatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={e.avatar} alt="" width={20} height={20} referrerPolicy="no-referrer" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sub-alt text-[0.65rem] font-semibold uppercase text-sub" aria-hidden="true">
+                    {e.name.trim()[0] ?? '?'}
+                  </span>
+                )}
                 <span className="truncate text-text">{e.name}{e.mine && T.you}</span>
               </span>
               <span className="tabular-nums text-text">

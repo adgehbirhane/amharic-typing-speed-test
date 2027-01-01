@@ -17,6 +17,14 @@ import {
 import { playError, playKey } from '@/lib/sound';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useT } from '@/hooks/useT';
+import { NameField } from '@/components/race/NameField';
+import { accountsAvailable } from '@/lib/sync/account';
+import { getProfile } from '@/lib/profile';
+import { useStoredValue } from '@/hooks/useStoredValue';
+
+function readProfileName(): string {
+  return getProfile().name;
+}
 import { LOCALE_NAMES, type MessageKey } from '@/lib/i18n/messages';
 
 type T = (key: MessageKey) => string;
@@ -102,6 +110,7 @@ function Preview() {
 
 export function SettingsPage() {
   const options = useOptions();
+  const profileName = useStoredValue(readProfileName, '');
   const { t } = useT();
   const SOUND_LABELS = labelsFor(KEY_SOUNDS, 'sound', t);
   const CARET_LABELS = labelsFor(CARET_STYLES, 'caret', t);
@@ -219,6 +228,29 @@ export function SettingsPage() {
           onChange={(liveSpeed) => setOptions({ liveSpeed })}
         />
       </Section>
+
+      <section id="leaderboards" className="scroll-mt-8">
+        <Section title={t('settings.leaderboards')}>
+          <Switch
+            label={t('settings.leaderboardVisible')}
+            description={t('settings.leaderboardVisibleHint')}
+            checked={options.leaderboardVisible}
+            onChange={(leaderboardVisible) => setOptions({ leaderboardVisible })}
+          />
+          {accountsAvailable() && (
+            <Switch
+              label={t('settings.leaderboardPhoto')}
+              description={t('settings.leaderboardPhotoHint')}
+              checked={options.leaderboardPhoto}
+              disabled={!options.leaderboardVisible}
+              onChange={(leaderboardPhoto) => setOptions({ leaderboardPhoto })}
+            />
+          )}
+          <div className="py-3">
+            <NameField key={profileName} initial={profileName} label={t('settings.leaderboardName')} onSaved={() => {}} />
+          </div>
+        </Section>
+      </section>
 
       <div className="text-center">
         <button type="button" className="btn-secondary" onClick={() => setOptions({ ...DEFAULT_OPTIONS, locale: options.locale })}>

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeritageJourney } from './HeritageJourney';
 import { simienHeight, MODELS } from './models';
@@ -169,5 +169,46 @@ describe('heritage journey game', () => {
     });
     expect(game).toHaveClass('heritage-immersive');
     expect(screen.getByTestId('heritage-fullscreen')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('plays edge to edge in fullscreen, with settings on the start card and a way to leave', async () => {
+    render(<HeritageJourney />);
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('heritage-fullscreen'));
+    });
+    // The page's header and the journey map step aside; the game fills the screen.
+    expect(screen.getByTestId('game-immersive')).toBeInTheDocument();
+    expect(screen.queryByTestId('journey-map')).not.toBeInTheDocument();
+    expect(screen.getByTestId('heritage-stage').className).toContain('h-full');
+    // The start screen is a card over the game and still lets you pick difficulty and language.
+    const ready = screen.getByTestId('game-ready');
+    expect(ready.querySelector('[role="radiogroup"]')).not.toBeNull();
+    // Without the browser's own fullscreen (as on iPhone), a short line says how to leave.
+    expect(screen.getByTestId('fullscreen-hint')).toHaveTextContent('Esc');
+    // During the walk, a stop button is on the picture.
+    fireEvent.click(screen.getByRole('button', { name: /ጀምር/ }));
+    expect(screen.getByTestId('heritage-quit')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('heritage-quit'));
+    expect(screen.getByTestId('game-ready')).toBeInTheDocument();
+  });
+
+  it('starts in the newest round once every place is stamped, and lets you go back to earlier rounds', async () => {
+    window.localStorage.setItem(
+      'amharic-typing-heritage',
+      JSON.stringify(Object.fromEntries(HERITAGE_SITES.map((site) => [site.id, { stars: 2, bestWpm: 30, plays: 1 }]))),
+    );
+    render(<HeritageJourney />);
+    await act(async () => {});
+    const rounds = screen.getByTestId('journey-rounds');
+    expect(within(rounds).getByRole('button', { name: /ዙር 2/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('heritage-round')).toHaveTextContent('ዙር 2');
+    expect(rounds).toHaveTextContent('15%');
+    // Round 2 starts again at the first place, with its stars empty.
+    expect(screen.getByTestId('journey-map').querySelectorAll('button')[1]).toBeDisabled();
+    fireEvent.click(within(rounds).getByRole('button', { name: /ዙር 1/ }));
+    expect(screen.queryByTestId('heritage-round')).not.toBeInTheDocument();
+    expect(screen.getByTestId('journey-map').querySelectorAll('button')[7]).not.toBeDisabled();
+    expect(screen.getByTestId('heritage-goal')).toHaveTextContent('30 WPM');
   });
 });

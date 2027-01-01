@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { STORAGE_EVENT } from '@/lib/storage';
 import { accountsAvailable, autoSyncOn, syncNow } from '@/lib/sync/account';
 import { isApplyingSync } from '@/lib/sync/local';
+import { savePublicProfile } from '@/lib/sync/publicProfile';
+import { getProfile, saveProfileName } from '@/lib/profile';
+import { cleanName } from '@/lib/race/race';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { defineText, useText } from '@/hooks/useText';
 import { useAccount } from './useAccount';
@@ -71,6 +74,30 @@ export function AccountSync() {
       window.removeEventListener('online', run);
     };
   }, [account, auto]);
+
+  // The name and photo leaderboards show, kept up to date whether or not progress syncs by itself.
+  useEffect(() => {
+    if (!account || !accountsAvailable()) return;
+    // Someone who never picked a leaderboard name gets their Google first name, which they can change.
+    if (!getProfile().name && account.name) {
+      const first = cleanName(account.name.trim().split(/\s+/)[0] ?? '');
+      if (first) saveProfileName(first);
+    }
+    let timer: number | undefined;
+    const save = () => void savePublicProfile(account).catch(() => {});
+    save();
+    const onChange = (event: Event) => {
+      const key = (event as CustomEvent<string>).detail;
+      if (key !== 'amharic-typing-options' && key !== 'amharic-typing-profile') return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(save, 800);
+    };
+    window.addEventListener(STORAGE_EVENT, onChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(STORAGE_EVENT, onChange);
+    };
+  }, [account]);
 
   if (!choice) return null;
   return (

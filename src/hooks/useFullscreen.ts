@@ -11,6 +11,8 @@ type FullscreenDocument = Document & { webkitFullscreenElement?: Element | null;
  */
 export function useFullscreen(ref: RefObject<HTMLElement | null>) {
   const [active, setActive] = useState(false);
+  /** 'native' when the browser's fullscreen is on, 'window' for the full-window view. */
+  const [mode, setMode] = useState<'native' | 'window' | null>(null);
   const native = useRef(false);
 
   useEffect(() => {
@@ -20,6 +22,7 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>) {
       if (native.current && !current) {
         native.current = false;
         setActive(false);
+        setMode(null);
       }
     };
     document.addEventListener('fullscreenchange', onChange);
@@ -49,6 +52,7 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>) {
         await request();
         native.current = true;
         setActive(true);
+        setMode('native');
         return;
       } catch {
         // Refused (for example inside a frame): use the full-window view instead.
@@ -56,6 +60,7 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>) {
     }
     native.current = false;
     setActive(true);
+    setMode('window');
   }, [ref]);
 
   const exit = useCallback(async () => {
@@ -69,9 +74,10 @@ export function useFullscreen(ref: RefObject<HTMLElement | null>) {
     }
     native.current = false;
     setActive(false);
+    setMode(null);
   }, []);
 
   const toggle = useCallback(() => (active ? exit() : enter()), [active, enter, exit]);
 
-  return { active, enter, exit, toggle };
+  return { active, mode, enter, exit, toggle };
 }

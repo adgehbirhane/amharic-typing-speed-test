@@ -20,6 +20,7 @@ import {
   signInError,
   signInWithGoogle,
   signOut,
+  signOutEverywhere,
   syncNow,
   type LinkResult,
 } from '@/lib/sync/account';
@@ -27,8 +28,13 @@ import { useAccount } from './useAccount';
 import { Avatar } from './Avatar';
 import { Switch } from '@/components/ui/Switch';
 import { useStoredValue } from '@/hooks/useStoredValue';
+import { accountStats, type AccountStats } from '@/lib/accountStats';
+import { downloadData } from '@/lib/dataExport';
+import { getOptions } from '@/lib/options';
+import { getProfile } from '@/lib/profile';
 import type { Account } from '@/lib/sync/account';
 import { defineText, useText } from '@/hooks/useText';
+import { useT } from '@/hooks/useT';
 
 const TEXT = defineText(
   {
@@ -80,6 +86,35 @@ const TEXT = defineText(
     syncNow: 'አሁን አመሳስል',
     signOut: 'ውጣ',
     syncTitle: 'ማመሳሰል',
+    viaGoogle: 'በGoogle ገብተዋል',
+    viaEmail: 'በኢሜይል ሊንክ ገብተዋል',
+    since: (d: string) => `ከ${d} ጀምሮ አባል`,
+    statsTitle: 'የእርስዎ ውጤቶች',
+    statTests: 'ፈተናዎች',
+    statBest: 'ምርጥ ፍጥነት',
+    statRecent: 'የቅርብ 10 አማካይ',
+    statTime: 'የልምምድ ጊዜ',
+    statStreak: 'ተከታታይ ቀናት',
+    statLongest: (n: number) => `ረጅሙ ${n}`,
+    statLevel: 'ደረጃ',
+    statPlaces: 'የቅርስ ቦታዎች',
+    practice: (n: number) => (n >= 60 ? `${Math.floor(n / 60)} ሰ ${n % 60} ደ` : `${n} ደቂቃ`),
+    noTests: 'እስካሁን ምንም ፈተና አልወሰዱም።',
+    startTest: 'ፈተና ጀምር',
+    allProgress: 'ሙሉ እድገት',
+    boardTitle: 'በሰንጠረዦች ላይ',
+    boardShown: (name: string) => `«${name}» በሚል ስም ይታያሉ`,
+    boardNoName: 'ገና ስም አልመረጡም',
+    boardHidden: 'በሰንጠረዦች ላይ ላለመታየት መርጠዋል',
+    boardPhoto: 'ከፎቶዎ ጋር',
+    boardChange: 'ቀይር',
+    dataTitle: 'መረጃዎ እና ደህንነት',
+    download: 'መረጃዬን አውርድ',
+    downloadText: 'በዚህ መሣሪያ ላይ ያሉትን ፈተናዎች፣ ትምህርቶች፣ ጨዋታዎች እና ቅንብሮች በአንድ JSON ፋይል ያውርዱ።',
+    everywhere: 'ከሁሉም መሣሪያዎች ውጣ',
+    everywhereText: 'ይህ አካውንት የገባበት ሁሉም አሳሽና መሣሪያ ይወጣል። ያልታወቀ መሣሪያ ላይ እንደገቡ ካሰቡ ይጠቀሙበት።',
+    everywhereConfirm: 'አዎ፣ ከሁሉም ውጣ',
+    everywhereFailed: 'ወደ አገልጋዩ መድረስ አልተቻለም፤ ከዚህ መሣሪያ ብቻ ወጥተዋል።',
     autoLabel: 'በራሱ አመሳስል',
     autoText: 'ሲተይቡ፣ ሲጫወቱ እና ትምህርት ሲወስዱ እድገትዎ ወደ አካውንትዎ ይቀመጣል። ካጠፉት የዚህ መሣሪያ እድገት «አሁን አመሳስል»ን እስኪጫኑ ድረስ እዚሁ ይቆያል።',
     autoOff: 'በዚህ መሣሪያ ላይ በራሱ ማመሳሰል ጠፍቷል',
@@ -144,6 +179,35 @@ const TEXT = defineText(
     syncNow: 'Sync now',
     signOut: 'Sign out',
     syncTitle: 'Sync',
+    viaGoogle: 'Signed in with Google',
+    viaEmail: 'Signed in with an email link',
+    since: (d: string) => `Member since ${d}`,
+    statsTitle: 'Your stats',
+    statTests: 'Tests',
+    statBest: 'Best speed',
+    statRecent: 'Last 10 average',
+    statTime: 'Practice time',
+    statStreak: 'Day streak',
+    statLongest: (n: number) => `longest ${n}`,
+    statLevel: 'Level',
+    statPlaces: 'Heritage places',
+    practice: (n: number) => (n >= 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} min`),
+    noTests: 'No tests yet.',
+    startTest: 'Start a test',
+    allProgress: 'All progress',
+    boardTitle: 'On leaderboards',
+    boardShown: (name: string) => `Shown as \u201c${name}\u201d`,
+    boardNoName: 'No leaderboard name yet',
+    boardHidden: 'You chose not to appear on leaderboards',
+    boardPhoto: 'with your photo',
+    boardChange: 'Change',
+    dataTitle: 'Your data and security',
+    download: 'Download my data',
+    downloadText: 'Save your tests, lessons, games and settings from this device as one JSON file.',
+    everywhere: 'Sign out on all devices',
+    everywhereText: 'Signs this account out of every browser and device. Use it if you signed in on a device you no longer use.',
+    everywhereConfirm: 'Yes, sign out everywhere',
+    everywhereFailed: 'Could not reach the server, so you were signed out on this device only.',
     autoLabel: 'Sync automatically',
     autoText: 'Your tests, games, lessons and daily challenges are saved to your account as you go. Turn this off to keep this device\u2019s progress here until you press Sync now.',
     autoOff: 'Automatic sync is off on this device',
@@ -470,28 +534,173 @@ function SyncPanel({ account }: { account: Account }) {
   );
 }
 
+function StatsPanel() {
+  const T = useText(TEXT);
+  const stats = useStoredValue<AccountStats | null>(accountStats, null);
+  if (!stats) return null;
+  const tiles: { label: string; value: string; note?: string }[] = [
+    { label: T.statTests, value: String(stats.tests) },
+    { label: T.statBest, value: stats.bestWpm ? `${stats.bestWpm} WPM` : '–' },
+    { label: T.statRecent, value: stats.tests ? `${stats.recentWpm} WPM` : '–', note: stats.tests ? `${stats.recentAccuracy}%` : undefined },
+    { label: T.statTime, value: T.practice(stats.minutes) },
+    { label: T.statStreak, value: String(stats.streak), note: T.statLongest(stats.longestStreak) },
+    { label: T.statLevel, value: String(stats.level) },
+    { label: T.statPlaces, value: `${stats.placesVisited}/${stats.places}` },
+  ];
+  return (
+    <section className="panel" aria-labelledby="stats-title" data-testid="account-stats">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="stats-title" className="font-semibold text-text">
+          {T.statsTitle}
+        </h2>
+        <Link href="/progress" className="text-sm text-main underline-offset-4 hover:underline">
+          {T.allProgress}
+        </Link>
+      </div>
+      {stats.tests === 0 && (
+        <p className="mb-3 text-sm text-sub">
+          {T.noTests}{' '}
+          <Link href="/" className="text-main underline-offset-4 hover:underline">
+            {T.startTest}
+          </Link>
+        </p>
+      )}
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-xl bg-bg/60 px-3 py-2.5">
+            <dt className="text-xs text-sub">{t.label}</dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums text-text">
+              {t.value}
+              {t.note && <span className="ml-1.5 text-xs font-normal text-sub">{t.note}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function readBoardProfile() {
+  const o = getOptions();
+  return { name: getProfile().name, visible: o.leaderboardVisible, photo: o.leaderboardPhoto };
+}
+
+function BoardPanel({ account }: { account: Account }) {
+  const T = useText(TEXT);
+  const p = useStoredValue(readBoardProfile, { name: '', visible: true, photo: true });
+  return (
+    <section className="panel flex flex-wrap items-center justify-between gap-3" aria-labelledby="board-title" data-testid="account-board">
+      <div className="min-w-0">
+        <h2 id="board-title" className="font-semibold text-text">
+          {T.boardTitle}
+        </h2>
+        <p className="text-sm text-sub">
+          {!p.visible ? T.boardHidden : p.name ? T.boardShown(p.name) : T.boardNoName}
+          {p.visible && p.photo && account.avatar ? ` · ${T.boardPhoto}` : ''}
+        </p>
+      </div>
+      <Link href="/settings#leaderboards" className="btn-secondary">
+        {T.boardChange}
+      </Link>
+    </section>
+  );
+}
+
+function SignOutEverywhere() {
+  const T = useText(TEXT);
+  const online = useOnline();
+  const [state, setState] = useState<'idle' | 'confirm' | 'working' | 'failed'>('idle');
+  if (state === 'idle' || state === 'failed') {
+    return (
+      <div>
+        <button type="button" className="btn-secondary" onClick={() => setState('confirm')} disabled={!online}>
+          {T.everywhere}
+        </button>
+        {state === 'failed' && <p className="mt-2 text-sm text-error">{T.everywhereFailed}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-sub-alt p-3" role="group" aria-label={T.everywhere}>
+      <p className="text-sm text-text">{T.everywhereText}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={state === 'working'}
+          onClick={async () => {
+            setState('working');
+            setState((await signOutEverywhere()) ? 'idle' : 'failed');
+          }}
+        >
+          {T.everywhereConfirm}
+        </button>
+        <button type="button" className="btn-secondary" onClick={() => setState('idle')} disabled={state === 'working'}>
+          {T.cancel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DataPanel({ signedIn }: { signedIn: boolean }) {
+  const T = useText(TEXT);
+  return (
+    <section className="panel space-y-4" aria-labelledby="data-title" data-testid="account-data">
+      <h2 id="data-title" className="font-semibold text-text">
+        {T.dataTitle}
+      </h2>
+      <div>
+        <button type="button" className="btn-secondary" onClick={downloadData} data-testid="download-data">
+          {T.download}
+        </button>
+        <p className="mt-1.5 text-xs text-sub">{T.downloadText}</p>
+      </div>
+      {signedIn && <SignOutEverywhere />}
+      {signedIn && (
+        <div className="border-t border-sub-alt pt-3">
+          <DeleteAccount />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function memberSince(iso: string | undefined, loc: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(loc === 'en' ? 'en-GB' : 'am-ET', { month: 'long', year: 'numeric' });
+}
+
 function SignedIn({ account }: { account: Account }) {
   const T = useText(TEXT);
+  const { locale } = useT();
+  const since = memberSince(account.createdAt, locale);
   return (
     <>
       <div className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar account={account} size={44} />
+            <Avatar account={account} size={52} />
             <div className="min-w-0">
-              <p className="truncate font-semibold text-text">{account.name ?? account.email}</p>
+              <p className="truncate text-lg font-semibold text-text">{account.name ?? account.email}</p>
               {account.name && <p className="truncate text-sm text-sub">{account.email}</p>}
+              <p className="mt-0.5 text-xs text-sub" data-testid="account-meta">
+                {account.provider === 'google' ? T.viaGoogle : T.viaEmail}
+                {since && ` · ${T.since(since)}`}
+              </p>
             </div>
           </div>
           <button type="button" className="btn-secondary" onClick={() => void signOut()}>
             {T.signOut}
           </button>
         </div>
-        <div className="mt-4 border-t border-sub-alt pt-3">
-          <DeleteAccount />
-        </div>
       </div>
+      <StatsPanel />
+      <BoardPanel account={account} />
       <SyncPanel account={account} />
+      <DataPanel signedIn />
     </>
   );
 }
@@ -510,17 +719,26 @@ export function AccountPage() {
           <p className="text-text">{T.closed}</p>
           <p className="mt-1 text-sm text-sub">{T.closedText}</p>
         </div>
-      ) : account === undefined ? (
+      ) : null}
+      {available && account === undefined ? (
         <div className="panel space-y-3" aria-label="Loading">
           <div className="h-5 w-1/2 animate-pulse rounded bg-sub-alt motion-reduce:animate-none" />
           <div className="h-10 animate-pulse rounded bg-sub-alt motion-reduce:animate-none" />
         </div>
-      ) : account ? (
+      ) : available && account ? (
         <SignedIn account={account} />
-      ) : (
+      ) : available ? (
         <SignedOut />
+      ) : null}
+
+      {(!available || account === null) && (
+        <>
+          <StatsPanel />
+          <DataPanel signedIn={false} />
+        </>
       )}
 
+      {(!available || !account) && (
       <div className="panel">
         <h2 className="mb-2 flex items-center gap-2 font-semibold text-text">
           <Icon name="check" size={18} motion="enter" className="text-main" /> {T.whatSyncs}
@@ -534,6 +752,7 @@ export function AccountPage() {
         </ul>
         <p className="mt-3 text-xs text-sub">{T.privacy}</p>
       </div>
+      )}
     </div>
   );
 }
