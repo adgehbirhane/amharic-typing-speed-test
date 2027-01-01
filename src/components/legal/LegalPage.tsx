@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import type { IconName } from '@/components/icons/Icon';
 import { useOptions } from '@/hooks/useOptions';
 import { CONTACT_EMAIL, LEGAL_UPDATED } from '@/lib/site';
+import { BrandMark } from '@/components/BrandMark';
 
 export type LegalLocale = 'am' | 'en';
 
@@ -93,6 +94,12 @@ export function LegalPage({ icon, documents, testId }: { icon: IconName; documen
 
   return (
     <div className="page page-gutter page-narrow" lang={lang} data-testid={testId}>
+      <Link href="/" className="mb-5 inline-flex items-center gap-2.5 text-sm font-medium text-sub transition-colors hover:text-text">
+        <BrandMark size={28} />
+        <span>
+          <span lang="am">አማርኛን እንጻፍ</span> · <span lang="en">Amharic Typing Test</span>
+        </span>
+      </Link>
       <PageHeader
         icon={icon}
         title={doc.title}

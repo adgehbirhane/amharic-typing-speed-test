@@ -10,7 +10,7 @@ function fakeContext() {
         if (prop === 'texts') return texts;
         if (prop === 'fillText') return (t: string) => texts.push(t);
         if (prop === 'measureText') return (t: string) => ({ width: t.length * 20 });
-        if (prop === 'createRadialGradient') return () => ({ addColorStop() {} });
+        if (prop === 'createRadialGradient' || prop === 'createLinearGradient') return () => ({ addColorStop() {} });
         return () => {};
       },
       set() {

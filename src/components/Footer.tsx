@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Github, MessageSquareWarning } from 'lucide-react';
 import { useT } from '@/hooks/useT';
+import { BrandMark } from '@/components/BrandMark';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 const REPO_URL = 'https://github.com/adgehbirhane/amharic-typing-speed-test';
@@ -36,9 +37,7 @@ export function Footer() {
             </a>
           </nav>
           <p className="flex items-center gap-2 md:order-first">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-main text-sm font-bold leading-none text-bg" aria-hidden="true">
-              አ
-            </span>
+            <BrandMark size={24} />
             <span>
               © {new Date().getFullYear()} {t('footer.brand')}
             </span>

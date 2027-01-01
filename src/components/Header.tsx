@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { AccountMenu } from '@/components/AccountMenu';
+import { BrandMark } from '@/components/BrandMark';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { currentStreak, getActivity } from '@/lib/storage';
 import { Icon, type IconName } from '@/components/icons/Icon';
@@ -53,7 +54,7 @@ export function Header() {
         <div className="flex h-12 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-4 xl:gap-8">
             <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="አማርኛን እንጻፍ, home">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-main text-xl font-bold leading-none text-bg">አ</span>
+              <BrandMark size={38} className="transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
               <span className="flex flex-col leading-tight">
                 <span className="text-[1.05rem] font-semibold text-text transition-colors group-hover:text-main">አማርኛን እንጻፍ</span>
                 <span className="hidden text-[0.7rem] tracking-wide text-sub sm:block">{t('header.tagline')}</span>

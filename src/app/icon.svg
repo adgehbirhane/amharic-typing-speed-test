@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#181c22"/><path fill="#4fd1a1" stroke="#4fd1a1" stroke-width="1.2" stroke-linejoin="round" d="M26.58 46.26L22.54 46.26L30.06 27.98Q26.42 27.86 24.60 26.12Q22.78 24.38 22.78 20.78L22.78 20.78L22.78 17.74L26.42 17.74L26.42 20.46Q26.42 23.06 27.42 23.94Q28.42 24.82 30.50 24.82L30.50 24.82L35.18 24.82L26.58 46.26ZM41.46 46.26L37.82 46.26Q37.62 42.42 36.64 39.96Q35.66 37.50 34.20 36.04Q32.74 34.58 30.94 33.82L30.94 33.82L32.26 30.66Q34.66 31.42 36.60 33.18Q38.54 34.94 39.82 38.08Q41.10 41.22 41.46 46.26L41.46 46.26Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2cc592"/>
+      <stop offset="1" stop-color="#0f8a63"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="9" width="54" height="50" rx="13" fill="#0a5840"/>
+  <rect x="8" y="5" width="48" height="46" rx="11" fill="url(#top)"/>
+  <rect x="8.75" y="5.75" width="46.5" height="44.5" rx="10.25" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="1.5"/>
+  <g transform="translate(29 28.5) scale(.86) translate(-32 -32)">
+    <path fill="#ffffff" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" d="M26.58 46.26L22.54 46.26L30.06 27.98Q26.42 27.86 24.60 26.12Q22.78 24.38 22.78 20.78L22.78 20.78L22.78 17.74L26.42 17.74L26.42 20.46Q26.42 23.06 27.42 23.94Q28.42 24.82 30.50 24.82L30.50 24.82L35.18 24.82L26.58 46.26ZM41.46 46.26L37.82 46.26Q37.62 42.42 36.64 39.96Q35.66 37.50 34.20 36.04Q32.74 34.58 30.94 33.82L30.94 33.82L32.26 30.66Q34.66 31.42 36.60 33.18Q38.54 34.94 39.82 38.08Q41.10 41.22 41.46 46.26L41.46 46.26Z"/>
+  </g>
+  <rect x="41.5" y="16" width="3.2" height="23" rx="1.6" fill="#c8f7e3"/>
+</svg>
