@@ -167,6 +167,13 @@ describe('word games', () => {
     expect(screen.getByText('የዝናብ ፍጥነት').nextSibling?.textContent).toBe('1');
   }, 20000);
 
+  it('balloon pop shows how many balloons the level asks for', async () => {
+    render(<BalloonPop />);
+    expect(screen.getByTestId('game-goal').textContent).toBe('ደረጃ 1፦ በ60 ሰከንድ 15 ፊኛዎችን ያፈንዱ');
+    await startGame();
+    expect(screen.getByText('የፈነዱ').nextSibling?.textContent).toBe('0/15');
+  }, 20000);
+
   it('Escape pauses and resumes', async () => {
     render(<WordRain />);
     await startGame();

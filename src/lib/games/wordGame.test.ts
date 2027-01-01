@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createWordGame, gameStats, makeWordPicker, pointsFor, type WordGameConfig } from './wordGame';
 import { gameWordPool } from './words';
 import { wordRainConfig } from '@/components/games/WordRain';
-import { balloonConfig, BALLOON_SECONDS } from '@/components/games/BalloonPop';
+import { balloonConfig, BALLOON_SECONDS, GOAL_STEP, popGoal } from '@/components/games/BalloonPop';
 import { defenseConfig, CASTLE_HP, levelWaves } from '@/components/games/TypingDefense';
 import { levelBoost } from './levels';
 import { LEVEL_SECONDS } from '@/components/games/WordRain';
@@ -258,6 +258,51 @@ describe('word rain levels', () => {
     expect(game.state.status).toBe('over');
     expect(game.state.won).toBe(false);
     expect(game.state.elapsed).toBeLessThan(LEVEL_SECONDS);
+  });
+});
+
+describe('balloon pop levels', () => {
+  const perfectPops = (difficulty: 'easy' | 'medium' | 'hard', level: number) => {
+    const game = createWordGame({ ...balloonConfig({ difficulty, language: 'amharic' }, level), bonusChance: 0, winWhen: undefined });
+    for (let t = 0; t < 61_000 && game.state.status === 'playing'; t += 50) {
+      game.step(50);
+      for (const w of game.state.targets.filter((x) => x.progress > 0.2)) game.input(w.word, { submit: true });
+    }
+    return game.state.hits;
+  };
+
+  it('asks for more balloons every level, up to a limit', () => {
+    expect(popGoal('easy', 1)).toBe(15);
+    expect(popGoal('medium', 1)).toBe(20);
+    expect(popGoal('hard', 1)).toBe(25);
+    expect(popGoal('medium', 2)).toBe(20 + GOAL_STEP);
+    for (let level = 2; level < 60; level++) expect(popGoal('hard', level)).toBeGreaterThanOrEqual(popGoal('hard', level - 1));
+    expect(popGoal('easy', 999)).toBe(95);
+  });
+
+  it('never asks for more than 80% of the balloons a level sends up', () => {
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      for (const level of [1, 2, 5, 10, 20, 30, 45, 60, 200]) {
+        expect(popGoal(difficulty, level)).toBeLessThanOrEqual(Math.floor(perfectPops(difficulty, level) * 0.8));
+      }
+    }
+  });
+
+  it('is won the moment the goal is reached', () => {
+    const game = createWordGame({ ...balloonConfig({ difficulty: 'medium', language: 'amharic' }, 1), bonusChance: 0 });
+    for (let t = 0; t < 61_000 && game.state.status === 'playing'; t += 50) {
+      game.step(50);
+      for (const w of game.state.targets.filter((x) => x.progress > 0.2)) game.input(w.word, { submit: true });
+    }
+    expect(game.state.won).toBe(true);
+    expect(game.state.hits).toBe(20);
+    expect(game.state.elapsed).toBeLessThan(BALLOON_SECONDS);
+  });
+
+  it('running out of time short of the goal loses the level', () => {
+    const game = createWordGame(balloonConfig({ difficulty: 'medium', language: 'amharic' }, 1));
+    for (let t = 0; t < 61_000 && game.state.status === 'playing'; t += 50) game.step(50);
+    expect(game.state.won).toBe(false);
   });
 });
 
