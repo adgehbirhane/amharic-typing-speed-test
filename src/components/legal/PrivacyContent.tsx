@@ -82,7 +82,7 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
         id: 'delete',
         title: 'Keeping and deleting your information',
         blocks: [
-          'Account information is kept until you delete your account.',
+          'Account information is kept until you delete your account. You can download a copy of your data at any time with "Download my data" on the Account page.',
           {
             text: 'To delete your account, sign in and open the {link}, then choose "Delete account". This removes your account, your synced progress and your leaderboard results from our server straight away.',
             link: { href: '/account', label: 'Account page' },
@@ -189,7 +189,7 @@ export const PRIVACY: Record<LegalLocale, LegalDocument> = {
         id: 'delete',
         title: 'መረጃዎን ማቆየትና ማጥፋት',
         blocks: [
-          'የአካውንት መረጃ አካውንትዎን እስኪያጠፉ ድረስ ይቆያል።',
+          'የአካውንት መረጃ አካውንትዎን እስኪያጠፉ ድረስ ይቆያል። በአካውንት ገጹ ላይ «መረጃዬን አውርድ»ን ተጠቅመው በማንኛውም ጊዜ የመረጃዎን ቅጂ ማውረድ ይችላሉ።',
           {
             text: 'አካውንትዎን ለማጥፋት ገብተው {link}ን ይክፈቱና «አካውንቱን አጥፋ»ን ይምረጡ። አካውንትዎ፣ የተመሳሰለው እድገትዎ እና የሰንጠረዥ ውጤቶችዎ ወዲያውኑ ከአገልጋያችን ይጠፋሉ።',
             link: { href: '/account', label: 'የአካውንት ገጽ' },
