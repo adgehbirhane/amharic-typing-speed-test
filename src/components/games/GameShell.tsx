@@ -97,6 +97,11 @@ interface GameShellProps {
   canPause?: boolean;
   children: React.ReactNode;
   input?: React.ReactNode;
+  /**
+   * Fullscreen play: the play area fills the screen edge to edge, the page's header, score bar
+   * and settings step aside, and the start, pause and end screens float over the game as cards.
+   */
+  immersive?: boolean;
 }
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
@@ -120,6 +125,7 @@ export function GameShell({
   canPause = true,
   children,
   input,
+  immersive = false,
 }: GameShellProps) {
   const T = useText(TEXT);
   // Escape pauses and resumes; Enter starts from the start and end screens.
@@ -143,6 +149,81 @@ export function GameShell({
 
   const idle = status === 'ready' || status === 'over';
 
+  const settingsBar = (
+    <div className="flex flex-wrap items-center justify-center gap-1 rounded-xl bg-sub-alt/55 px-2 py-1.5 text-sm">
+      <OptionGroup
+        label="Difficulty"
+        options={DIFFICULTIES}
+        value={settings.difficulty}
+        onChange={(difficulty) => onSettingsChange({ ...settings, difficulty })}
+        format={(d) => difficultyLabel(T.loc as Locale, d)}
+      />
+      <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
+      <OptionGroup
+        label="Language"
+        options={LANGUAGES}
+        value={settings.language}
+        onChange={(language) => onSettingsChange({ ...settings, language })}
+        format={(l) => languageLabel(l)}
+      />
+    </div>
+  );
+
+  const overlays = status !== 'playing' && (
+    <div
+      className={
+        immersive
+          ? 'game-immersive-overlay absolute inset-0 z-20 flex items-center justify-center p-4'
+          : 'absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-bg/80 p-4 backdrop-blur-sm'
+      }
+    >
+      <div className={immersive && status !== 'countdown' ? 'game-immersive-card' : 'contents'}>
+        {status === 'ready' && (
+          <div className="max-w-md text-center" data-testid="game-ready">
+            {immersive && <h2 className="mb-2 text-xl font-semibold text-text">{gameText(game, T.loc as Locale).title}</h2>}
+            <p className="text-text">{gameText(game, T.loc as Locale).description}</p>
+            <ul className="mt-4 space-y-1 text-left text-sm text-sub">
+              {instructions.map((line) => (
+                <li key={line}>• {line}</li>
+              ))}
+            </ul>
+            {immersive && <div className="mt-4">{settingsBar}</div>}
+            <button type="button" onClick={onStart} className="btn-primary mt-6">
+              {T.start} <kbd className="kbd">Enter</kbd>
+            </button>
+          </div>
+        )}
+        {status === 'countdown' && (
+          <div className={`text-7xl font-bold tabular-nums text-main ${immersive ? 'game-immersive-count' : ''}`} aria-live="assertive">
+            {countdown > 0 ? countdown : T.go}
+          </div>
+        )}
+        {status === 'paused' && (
+          <div className="text-center">
+            <p className="text-2xl font-semibold text-main">{T.paused}</p>
+            <button type="button" onClick={onResume} className="btn-primary mt-4">
+              {T.resume} <kbd className="kbd">Esc</kbd>
+            </button>
+          </div>
+        )}
+        {status === 'over' && summary && <GameOver summary={summary} onStart={onStart} title={gameText(game, T.loc as Locale).title} />}
+      </div>
+    </div>
+  );
+
+  if (immersive) {
+    return (
+      <div className="game-immersive" data-testid="game-immersive">
+        <h1 className="sr-only">{gameText(game, T.loc as Locale).title}</h1>
+        <div className="relative h-full w-full">
+          {children}
+          {overlays}
+        </div>
+        {input}
+      </div>
+    );
+  }
+
   return (
     <div className="page page-gutter">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -161,23 +242,7 @@ export function GameShell({
         <div className="flex flex-wrap items-center gap-2">
         {actions}
         {idle ? (
-          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-sub-alt/55 px-2 py-1.5 text-sm">
-            <OptionGroup
-              label="Difficulty"
-              options={DIFFICULTIES}
-              value={settings.difficulty}
-              onChange={(difficulty) => onSettingsChange({ ...settings, difficulty })}
-              format={(d) => difficultyLabel(T.loc as Locale, d)}
-            />
-            <span className="mx-1 h-5 w-px bg-sub/25" aria-hidden="true" />
-            <OptionGroup
-              label="Language"
-              options={LANGUAGES}
-              value={settings.language}
-              onChange={(language) => onSettingsChange({ ...settings, language })}
-              format={(l) => languageLabel(l)}
-            />
-          </div>
+          settingsBar
         ) : !canPause ? (
           <button type="button" onClick={onPause} className="config-button flex items-center gap-1">
             {T.quit} <span className="text-xs">Esc</span>
@@ -203,37 +268,7 @@ export function GameShell({
       <div className="relative">
         {children}
 
-        {status !== 'playing' && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-bg/80 p-4 backdrop-blur-sm">
-            {status === 'ready' && (
-              <div className="max-w-md text-center" data-testid="game-ready">
-                <p className="text-text">{gameText(game, T.loc as Locale).description}</p>
-                <ul className="mt-4 space-y-1 text-left text-sm text-sub">
-                  {instructions.map((line) => (
-                    <li key={line}>• {line}</li>
-                  ))}
-                </ul>
-                <button type="button" onClick={onStart} className="btn-primary mt-6">
-                  {T.start} <kbd className="kbd">Enter</kbd>
-                </button>
-              </div>
-            )}
-            {status === 'countdown' && (
-              <div className="text-7xl font-bold text-main tabular-nums" aria-live="assertive">
-                {countdown > 0 ? countdown : T.go}
-              </div>
-            )}
-            {status === 'paused' && (
-              <div className="text-center">
-                <p className="text-2xl font-semibold text-main">{T.paused}</p>
-                <button type="button" onClick={onResume} className="btn-primary mt-4">
-                  {T.resume} <kbd className="kbd">Esc</kbd>
-                </button>
-              </div>
-            )}
-            {status === 'over' && summary && <GameOver summary={summary} onStart={onStart} title={gameText(game, T.loc as Locale).title} />}
-          </div>
-        )}
+        {overlays}
       </div>
 
       {input && <div className="mt-4">{input}</div>}
