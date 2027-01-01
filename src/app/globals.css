@@ -902,6 +902,19 @@
     padding-bottom: 0.25rem;
   }
 
+  /* On phones the menu spans the screen under the top bar, so it never runs off the edge. */
+  @media (max-width: 639px) {
+    .account-panel {
+      position: fixed;
+      top: 4.25rem;
+      left: 0.75rem;
+      right: 0.75rem;
+      width: auto;
+      max-height: calc(100dvh - 5rem);
+      overflow-y: auto;
+    }
+  }
+
   .menu-row {
     display: flex;
     align-items: center;
