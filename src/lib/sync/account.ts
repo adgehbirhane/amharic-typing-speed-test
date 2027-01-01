@@ -13,6 +13,10 @@ export interface Account {
   name?: string;
   /** The profile photo from Google, when there is one. */
   avatar?: string;
+  /** How the person signs in: 'google' or 'email'. */
+  provider?: 'google' | 'email';
+  /** When the account was made (ISO time). */
+  createdAt?: string;
 }
 
 /** Google sign-in shows only once it is set up in Supabase (see SUPABASE_SETUP.md). */
@@ -32,7 +36,16 @@ export function accountFrom(session: Session | null): Account | null {
   const photo = text(meta.avatar_url) ?? text(meta.picture);
   // Only an https photo from the sign-in provider is shown.
   const avatar = photo && /^https:\/\//.test(photo) ? photo : undefined;
-  return { id: user.id, email: user.email, ...(name ? { name } : {}), ...(avatar ? { avatar } : {}) };
+  const providers = (user.app_metadata?.providers as unknown[] | undefined) ?? [user.app_metadata?.provider];
+  const provider = providers.includes('google') ? 'google' : 'email';
+  return {
+    id: user.id,
+    email: user.email,
+    ...(name ? { name } : {}),
+    ...(avatar ? { avatar } : {}),
+    provider,
+    ...(user.created_at ? { createdAt: user.created_at } : {}),
+  };
 }
 
 /**
@@ -103,6 +116,19 @@ export async function deleteAccount(): Promise<DeleteResult> {
 export async function signOut(): Promise<void> {
   const db = await getSupabase();
   await db?.auth.signOut();
+}
+
+/** Signs out on every device and browser where this account is signed in. */
+export async function signOutEverywhere(): Promise<boolean> {
+  const db = await getSupabase();
+  if (!db) return false;
+  const { error } = await db.auth.signOut({ scope: 'global' });
+  if (error) {
+    // The server could not be reached: at least sign out here.
+    await db.auth.signOut({ scope: 'local' }).catch(() => {});
+    return false;
+  }
+  return true;
 }
 
 /** Calls back with the account now and whenever someone signs in or out. */
