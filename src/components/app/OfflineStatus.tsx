@@ -5,6 +5,7 @@ import { useOnline } from '@/hooks/useOnline';
 import { defineText, useText } from '@/hooks/useText';
 import { flushScores } from '@/lib/offlineQueue';
 import { speedLeaderboard } from '@/lib/speedLeaderboard';
+import { getOptions } from '@/lib/options';
 
 const TEXT = defineText(
   {
@@ -44,7 +45,7 @@ export function OfflineStatus() {
     const reconnected = wasOffline.current;
     wasOffline.current = false;
     (async () => {
-      const sent = board.available ? await flushScores((score, name) => board.submit(score, name)).catch(() => 0) : 0;
+      const sent = board.available && getOptions().leaderboardVisible ? await flushScores((score, name) => board.submit(score, name)).catch(() => 0) : 0;
       if (cancelled || (!reconnected && sent === 0)) return;
       setBack(sent > 0 ? `${T.back} · ${T.sent(sent)}` : T.back);
     })();

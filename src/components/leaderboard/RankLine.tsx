@@ -7,8 +7,9 @@ import { getProfile } from '@/lib/profile';
 import { speedLeaderboard, type RankedScore, type SpeedLeaderboard } from '@/lib/speedLeaderboard';
 import { useT } from '@/hooks/useT';
 import { queueScore } from '@/lib/offlineQueue';
+import { getOptions } from '@/lib/options';
 
-type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'ranked'; rank: number; size: number } | { kind: 'noname' } | { kind: 'failed' } | { kind: 'queued' };
+type State = { kind: 'idle' } | { kind: 'hidden' } | { kind: 'sending' } | { kind: 'ranked'; rank: number; size: number } | { kind: 'noname' } | { kind: 'failed' } | { kind: 'queued' };
 
 /**
  * Under a ranked result: sends it to the shared board once, then shows today's rank.
@@ -22,6 +23,11 @@ export function RankLine({ score, board = speedLeaderboard() }: { score: RankedS
   useEffect(() => {
     if (!score || !board.available || sent.current) return;
     sent.current = true;
+    // The person chose to stay off the leaderboards: nothing is sent.
+    if (!getOptions().leaderboardVisible) {
+      setState({ kind: 'hidden' });
+      return;
+    }
     const name = getProfile().name;
     if (!name) {
       setState({ kind: 'noname' });
@@ -72,6 +78,14 @@ export function RankLine({ score, board = speedLeaderboard() }: { score: RankedS
         </span>
       )}
       {state.kind === 'failed' && <span className="text-sub">{t('rank.failed')}</span>}
+      {state.kind === 'hidden' && (
+        <span className="text-sub">
+          {t('rank.hidden')}{' '}
+          <Link href="/settings#leaderboards" className="text-main underline-offset-4 hover:underline">
+            {t('rank.change')}
+          </Link>
+        </span>
+      )}
       {state.kind === 'queued' && <span className="text-sub">{t('rank.queued')}</span>}
     </p>
   );

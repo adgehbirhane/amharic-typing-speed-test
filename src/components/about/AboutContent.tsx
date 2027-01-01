@@ -70,7 +70,8 @@ function English() {
           Your results and settings are saved in this browser. Nothing leaves it unless you choose to: the leaderboard and live races
           show the name you pick with your scores, and signing in keeps your progress in your account so it follows you to other devices.
           If you sign in with Google, the site receives only your name, email address and profile photo from Google: the email to sign
-          you in, and the name and photo to show you which account you are using. They are never shown to others or shared. Signing out
+          you in, and the name and photo to show which account you are using and, unless you turn it off in Settings, next to your results on
+          leaderboards. Your email is never shown or shared. Signing out
           removes them from this browser. Clearing your browser data, or &quot;Clear history&quot; on the progress page, deletes what
           is on this device.
         </p>
@@ -150,7 +151,7 @@ function Amharic() {
           ውጤቶችዎ እና ቅንብሮችዎ በዚህ አሳሽ ውስጥ ይቀመጣሉ። ካልፈቀዱ በስተቀር ምንም አይወጣም፤ ሰንጠረዡ እና የቀጥታ ውድድሮች የመረጡትን ስም
           ከውጤቶችዎ ጋር ያሳያሉ፣ ከገቡ ደግሞ እድገትዎ በአካውንትዎ ውስጥ ተቀምጦ ወደ ሌሎች መሣሪያዎች ይከተልዎታል። በGoogle ከገቡ
           ጣቢያው ከGoogle የሚቀበለው ስምዎን፣ የኢሜይል አድራሻዎን እና የመገለጫ ፎቶዎን ብቻ ነው፤ ኢሜይሉ ለመግቢያ፣ ስሙ እና ፎቶው ደግሞ የትኛውን አካውንት እንደሚጠቀሙ
-          ለማሳየት ነው። ለሌሎች አይታዩም፣ አይጋሩም። ሲወጡ ከዚህ አሳሽ ይወገዳሉ። የአሳሽዎን መረጃ ማጽዳት ወይም በእድገት ገጹ ላይ &quot;ታሪክ አጽዳ&quot; በዚህ መሣሪያ ላይ ያለውን ይሰርዛል።
+          ለማሳየት እና በቅንብሮች ውስጥ ካላጠፉት በሰንጠረዦች ላይ ከውጤቶችዎ ጋር ለማሳየት ነው። ኢሜይልዎ ለሌሎች አይታይም፣ አይጋራም። ሲወጡ ከዚህ አሳሽ ይወገዳሉ። የአሳሽዎን መረጃ ማጽዳት ወይም በእድገት ገጹ ላይ &quot;ታሪክ አጽዳ&quot; በዚህ መሣሪያ ላይ ያለውን ይሰርዛል።
         </p>
               <p className="text-sm">
           <Link href="/privacy" className="text-main underline underline-offset-2">
