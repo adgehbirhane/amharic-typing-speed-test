@@ -24,7 +24,7 @@ import {
 import type { Notice } from '@/components/ui/NoticeText';
 import { KeyboardLink } from '@/components/keyboard/KeyboardLink';
 import { RankLine } from '@/components/leaderboard/RankLine';
-import { rankedScore } from '@/lib/speedLeaderboard';
+import { rankCheck } from '@/lib/speedLeaderboard';
 import { MistakeReview } from './MistakeReview';
 import { FixedTextTest, type FinishOutcome } from './FixedTextTest';
 import { drillText } from '@/lib/typing/review';
@@ -324,7 +324,7 @@ export function TypingTestApp() {
               rejected={rejected}
               onRetry={restartSame}
               onNext={restartNew}
-              footer={<RankLine score={rejected ? null : rankedScore(settings, session.result)} />}
+              footer={<ResultRank settings={settings} result={session.result} rejected={rejected} />}
             />
             {review && !rejected && (
               <MistakeReview
@@ -339,4 +339,12 @@ export function TypingTestApp() {
       </AnimatePresence>
     </div>
   );
+}
+
+/** The ranked line under a result: its rank, or why it was not ranked. A rejected result shows its own notice. */
+function ResultRank({ settings, result, rejected }: { settings: TestSettings; result: TypingResult; rejected: boolean }) {
+  const check = React.useMemo(() => rankCheck(settings, result), [settings, result]);
+  if (rejected) return null;
+  if ('score' in check) return <RankLine score={check.score} />;
+  return <RankLine score={null} unranked={{ reason: check.reason, language: settings.language, wpm: result.wpm, accuracy: result.accuracy }} />;
 }

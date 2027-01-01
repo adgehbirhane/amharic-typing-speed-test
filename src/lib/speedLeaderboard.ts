@@ -2,14 +2,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabase, supabaseConfigured } from '@/lib/supabase/config';
 import { toServiceError } from '@/lib/supabase/errors';
 import { getHistory } from '@/lib/storage';
-import type { HistoryEntry, Language, TestSettings, TypingResult } from '@/lib/typing/types';
+import type { Difficulty, HistoryEntry, Language, TestSettings, TypingResult } from '@/lib/typing/types';
 
-/** Ranked test lengths, as on Monkeytype. */
-export const RANKED_SECONDS = [15, 60] as const;
+/** Ranked test lengths. Each length, language and difficulty has its own board. */
+export const RANKED_SECONDS = [15, 30, 60] as const;
+export const RANKED_DIFFICULTIES = ['medium', 'hard'] as const satisfies readonly Difficulty[];
+export type RankedDifficulty = (typeof RANKED_DIFFICULTIES)[number];
 export type RankedSeconds = (typeof RANKED_SECONDS)[number];
 export type BoardPeriod = 'daily' | 'alltime';
-/** Results below this accuracy are not ranked. */
-export const MIN_RANKED_ACCURACY = 75;
+/** A ranked result needs more than this accuracy, in percent. The database checks the same. */
+export const MIN_RANKED_ACCURACY = 85;
+/** A ranked result needs more than this speed, in words a minute, for each language. The database checks the same. */
+export const MIN_RANKED_WPM: Record<Language, number> = { amharic: 30, english: 40 };
+
+/** Whether a speed and accuracy are high enough for the board. */
+export function meetsRankedBar(language: Language, wpm: number, accuracy: number): boolean {
+  return accuracy > MIN_RANKED_ACCURACY && wpm > MIN_RANKED_WPM[language];
+}
 
 export interface BoardRow {
   rank: number;
@@ -27,12 +36,15 @@ export interface BoardRow {
 export interface BoardQuery {
   language: Language;
   seconds: RankedSeconds;
+  difficulty: RankedDifficulty;
   period: BoardPeriod;
 }
 
 export interface RankedScore {
   language: Language;
   seconds: RankedSeconds;
+  /** Missing only in results saved offline by an older version, which were all medium. */
+  difficulty?: RankedDifficulty;
   wpm: number;
   raw: number;
   accuracy: number;
@@ -48,20 +60,39 @@ export interface SpeedLeaderboard {
   board: (query: BoardQuery, limit?: number) => Promise<{ rows: BoardRow[]; size: number }>;
 }
 
-/** Whether a finished test counts for the board: timed 15 or 60 seconds, default texts, 75% accuracy. */
-export function rankedScore(settings: TestSettings, result: TypingResult): RankedScore | null {
-  if (settings.mode !== 'time' || !(RANKED_SECONDS as readonly number[]).includes(settings.duration)) return null;
-  if (settings.difficulty !== 'medium' || (settings.topic && settings.topic !== 'general')) return null;
-  if (result.accuracy < MIN_RANKED_ACCURACY || result.wpm < 1) return null;
+/** Why a finished test was not ranked. */
+export type UnrankedReason = 'mode' | 'duration' | 'difficulty' | 'topic' | 'accuracy' | 'speed';
+
+/**
+ * Whether a finished test counts for the board: a timed 15, 30 or 60 second test on the
+ * general texts, at medium or hard, with more than 85% accuracy and more than 30 WPM in Amharic or 40 in English.
+ */
+export function rankCheck(settings: TestSettings, result: TypingResult): { score: RankedScore } | { reason: UnrankedReason } {
+  if (settings.mode !== 'time') return { reason: 'mode' };
+  if (!(RANKED_SECONDS as readonly number[]).includes(settings.duration)) return { reason: 'duration' };
+  if (!(RANKED_DIFFICULTIES as readonly string[]).includes(settings.difficulty)) return { reason: 'difficulty' };
+  if (settings.topic && settings.topic !== 'general') return { reason: 'topic' };
+  const wpm = Math.round(result.wpm);
+  const accuracy = Math.round(result.accuracy * 100) / 100;
+  if (!(accuracy > MIN_RANKED_ACCURACY)) return { reason: 'accuracy' };
+  if (!(wpm > MIN_RANKED_WPM[settings.language]) || result.correctChars < 1) return { reason: 'speed' };
   return {
-    language: settings.language,
-    seconds: settings.duration as RankedSeconds,
-    wpm: Math.round(result.wpm),
-    raw: Math.round(result.rawWpm),
-    accuracy: Math.round(result.accuracy * 100) / 100,
-    consistency: Math.round(result.consistency * 100) / 100,
-    chars: result.correctChars,
+    score: {
+      language: settings.language,
+      seconds: settings.duration as RankedSeconds,
+      difficulty: settings.difficulty as RankedDifficulty,
+      wpm,
+      raw: Math.round(result.rawWpm),
+      accuracy,
+      consistency: Math.round(result.consistency * 100) / 100,
+      chars: result.correctChars,
+    },
   };
+}
+
+export function rankedScore(settings: TestSettings, result: TypingResult): RankedScore | null {
+  const check = rankCheck(settings, result);
+  return 'score' in check ? check.score : null;
 }
 
 async function signedIn() {
@@ -91,6 +122,7 @@ export const supabaseSpeedLeaderboard: SpeedLeaderboard = {
       p_consistency: score.consistency,
       p_chars: score.chars,
       p_name: name,
+      p_difficulty: score.difficulty ?? 'medium',
     });
     if (error) throw toServiceError(error);
   },
@@ -114,7 +146,7 @@ export const supabaseSpeedLeaderboard: SpeedLeaderboard = {
 };
 
 async function readBoard(db: SupabaseClient, query: BoardQuery, limit: number): Promise<{ rows: BoardRow[]; size: number }> {
-  const args = { p_language: query.language, p_seconds: query.seconds, p_period: query.period };
+  const args = { p_language: query.language, p_seconds: query.seconds, p_period: query.period, p_difficulty: query.difficulty };
   const [rows, size] = await Promise.all([db.rpc('speed_board', { ...args, p_limit: limit }), db.rpc('speed_board_size', args)]);
   if (rows.error) throw toServiceError(rows.error, rows.status);
   if (size.error) throw toServiceError(size.error, size.status);
@@ -153,10 +185,10 @@ export function localBests(query: BoardQuery, history: HistoryEntry[] = getHisto
         h.mode === 'time' &&
         h.length === query.seconds &&
         (h.language ?? 'amharic') === query.language &&
-        h.accuracy >= MIN_RANKED_ACCURACY &&
-        (h.difficulty ?? 'medium') === 'medium' &&
+        meetsRankedBar(query.language, h.wpm, h.accuracy) &&
+        (h.difficulty ?? 'medium') === query.difficulty &&
         (query.period === 'alltime' || h.timestamp >= todayStart),
     )
     .sort((a, b) => b.wpm - a.wpm || b.accuracy - a.accuracy)
-    .slice(0, 10);
+    .slice(0, 20);
 }
