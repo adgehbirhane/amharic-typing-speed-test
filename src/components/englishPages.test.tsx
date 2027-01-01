@@ -26,7 +26,10 @@ describe('pages in English', () => {
     ['progress', () => <ProgressDashboard />],
   ])('shows the %s page with no Amharic text', (_name, page) => {
     const { container } = render(page());
-    expect(container.textContent).not.toMatch(ETHIOPIC);
+    // Decorative drawings (hidden from screen readers) may use fidel as pictures.
+    const visible = container.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+    expect(visible.textContent).not.toMatch(ETHIOPIC);
   });
 
   it('keeps only Amharic examples on the about page', () => {

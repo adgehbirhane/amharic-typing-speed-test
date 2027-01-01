@@ -956,6 +956,89 @@
     outline-offset: 1px;
   }
 
+  /* Game cards on the Games page. */
+  .game-card {
+    border-radius: 1rem;
+    border: 1px solid var(--sub-alt-color);
+    background-color: color-mix(in srgb, var(--sub-alt-color) 28%, transparent);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .game-card:hover {
+    border-color: color-mix(in srgb, var(--main-color) 70%, transparent);
+    background-color: color-mix(in srgb, var(--sub-alt-color) 45%, transparent);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--main-color) 60%, transparent);
+  }
+
+  .game-card:focus-visible {
+    outline: 2px solid var(--main-color);
+    outline-offset: 3px;
+  }
+
+  .game-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--sub-alt-color);
+    padding: 0.125rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--sub-color);
+  }
+
+  .game-cover .cover-drive,
+  .game-cover .cover-rise,
+  .game-cover .cover-fall,
+  .game-cover .cover-float,
+  .game-cover .cover-grow {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-box: fill-box;
+  }
+
+  .group:hover .game-cover .cover-drive {
+    transform: translateX(14px);
+  }
+
+  .group:hover .game-cover .cover-rise {
+    transform: translateY(-6px);
+  }
+
+  .group:hover .game-cover .cover-fall {
+    transform: translateY(8px);
+  }
+
+  .group:hover .game-cover .cover-float {
+    transform: translateY(-4px) scale(1.04);
+  }
+
+  .game-cover .cover-grow {
+    transform-origin: left center;
+  }
+
+  .group:hover .game-cover .cover-grow {
+    transform: scaleX(1.08);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-card,
+    .game-cover .cover-drive,
+    .game-cover .cover-rise,
+    .game-cover .cover-fall,
+    .game-cover .cover-float,
+    .game-cover .cover-grow {
+      transition: none;
+    }
+
+    .game-card:hover {
+      transform: none;
+    }
+
+    .group:hover .game-cover * {
+      transform: none !important;
+    }
+  }
+
   .kbd {
     display: inline-block;
     padding: 0 0.35rem;
