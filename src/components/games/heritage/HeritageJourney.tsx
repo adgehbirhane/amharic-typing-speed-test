@@ -366,6 +366,8 @@ export function HeritageJourney() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      // Keys in the top bar's menus are theirs.
+      if (target instanceof Element && target.closest('header')) return;
       if (e.key === 'Escape' && screenRef.current.active) {
         e.preventDefault();
         e.stopPropagation();
