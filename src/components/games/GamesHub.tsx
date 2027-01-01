@@ -15,13 +15,11 @@ import { defineText, useText } from '@/hooks/useText';
 const TEXT = defineText(
   {
     loc: 'am',
-    featuredLabel: 'ተለይቶ የቀረበ',
     featured: 'አዲስ · በ3D',
     start: 'ጉዞውን ጀምር',
     resume: 'ጉዞውን ቀጥል',
     stamps: (n: number, total: number) => `${n}/${total} ቦታዎች ተጎብኝተዋል`,
     solo: 'ብቻዎን የሚጫወቱ',
-    soloText: 'እያንዳንዱ ጨዋታ የተለየ የመተየብ ችሎታ ያለማምዳል።',
     together: 'ከሌሎች ጋር',
     live: 'የቀጥታ ውድድር',
     liveText: 'ከሌሎች ሰዎች ወይም ከጓደኞችዎ ጋር በቀጥታ ይወዳደሩ። የግል ክፍል ከፍተው ሊንኩን ያጋሩ።',
@@ -44,13 +42,11 @@ const TEXT = defineText(
   },
   {
     loc: 'en',
-    featuredLabel: 'Featured',
     featured: 'New · in 3D',
     start: 'Start the journey',
     resume: 'Continue the journey',
     stamps: (n: number, total: number) => `${n} of ${total} places visited`,
     solo: 'Play solo',
-    soloText: 'Each game trains a different typing skill.',
     together: 'Play with others',
     live: 'Live race',
     liveText: 'Race other people or your friends live. Open a private room and share the link.',
@@ -108,7 +104,7 @@ export function GamesHub() {
           <div className="order-2 flex flex-col p-5 sm:p-7 md:order-1">
             <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-main">
               <span className="h-1.5 w-1.5 rounded-full bg-main" aria-hidden="true" />
-              {T.featuredLabel} · {T.featured}
+              {T.featured}
             </span>
             <h2 className="mt-2 text-2xl font-semibold text-text sm:text-3xl">{gameText(featured, loc).title}</h2>
             {loc === 'am' && <p className="text-sm text-sub">{featured.englishTitle}</p>}
@@ -148,12 +144,9 @@ export function GamesHub() {
       )}
 
       <section aria-labelledby="games-solo" className="mb-8">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="games-solo" className="text-lg font-semibold text-text">
-            {T.solo}
-          </h2>
-          <p className="text-sm text-sub">{T.soloText}</p>
-        </div>
+        <h2 id="games-solo" className="mb-3 text-lg font-semibold text-text">
+          {T.solo}
+        </h2>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {rest.map((game) => {
             const text = gameText(game, loc);
