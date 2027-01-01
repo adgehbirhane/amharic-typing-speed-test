@@ -14,6 +14,9 @@ import { gameById } from '@/lib/games/registry';
 import {
   HERITAGE_SITES,
   getJourneyProgress,
+  highestRound,
+  roundComplete,
+  ROUND_SPEED_STEP,
   heritagePassage,
   isSiteOpen,
   journeyPoints,
@@ -50,13 +53,12 @@ const TEXT = defineText(
     time: 'ጊዜ',
     sec: (n: number) => `${n}ሰ`,
     built: 'ተገንብቷል',
-    allDone: 'ስምንቱንም ቦታዎች ጎብኝተዋል። ሦስት ኮከብ ለማግኘት እንደገና ይሞክሩ።',
     tooFast: 'ይህ ውጤት ሰው ከሚተይበው በላይ ፈጣን ስለሆነ አልተቀመጠም።',
     i1: 'ከካርታው ቦታ ይምረጡ። ስለ ቦታው ያለውን ጽሑፍ ሲተይቡ በቦታው ውስጥ ይጓዛሉ፤ እያንዳንዱ ትክክለኛ ፊደል ወደፊት ያራምድዎታል።',
     i2: 'ስህተት ሲሠሩ እስኪያርሙት ድረስ ይቆማሉ። በትክክል እና በቋሚ ፍጥነት መተየብ እስከ ሦስት ኮከብ ያስገኛል።',
     fix: 'ለመቀጠል ስህተቱን ያርሙ',
     landmarks: 'የተጎበኙ ምልክቶች',
-    i3: 'የቦታውን የፍጥነት እና የትክክለኛነት ግብ ሲያሟሉ ማኅተም ያገኛሉ፤ ቀጣዩ ቦታም በራሱ ይጀምራል። ግቡ በየቦታው ትንሽ ይጨምራል።',
+    i3: 'የቦታውን የፍጥነት እና የትክክለኛነት ግብ ሲያሟሉ ማኅተም ያገኛሉ፤ ቀጣዩ ቦታም በራሱ ይጀምራል። ግቡ በየቦታው ይጨምራል፤ ከመጨረሻው ቦታ በኋላ ፈጣን ግብና ረጅም አንቀጽ ያለው አዲስ ዙር ይጀምራል።',
     noWebgl: 'ይህ መሣሪያ 3D ማሳየት አይችልም፤ ጨዋታው ግን እንደተለመደው ይሠራል።',
     loading: 'ቦታው እየተዘጋጀ ነው…',
     view: (name: string) => `${name}፣ በ3D የተሠራ ሞዴል`,
@@ -76,11 +78,18 @@ const TEXT = defineText(
     resumeNext: 'ቀጥል',
     replay: 'ይህን ቦታ እንደገና',
     retry: 'እንደገና ሞክር',
-    finale: 'ጉዞውን ጨርሰዋል! ስምንቱንም ቦታዎች አልፈዋል።',
     exitFullscreen: 'ከሙሉ ገጽ ውጣ',
     hintKeys: 'ከሙሉ ገጽ ለመውጣት Esc ይጫኑ',
     hintTouch: 'ከሙሉ ገጽ ለመውጣት ከላይ በቀኝ ያለውን ቁልፍ ይንኩ',
     quitWalk: 'ጉዞውን አቁም',
+    round: (n: number) => `ዙር ${n}`,
+    rounds: 'ዙሮች',
+    roundGoal: (pct: number) => `ግቦቹ ከዙር 1 በ${pct}% ይፈጥናሉ፤ አንቀጾቹም ይረዝማሉ`,
+    roundDone: (n: number) => `ዙር ${n}ን ጨረሱ! ዙር ${n + 1} ተከፍቷል፤ ግቦቹ ፈጣን፣ አንቀጾቹም ረጅም ናቸው።`,
+    nextRoundIn: (n: number, name: string, s: number) => `ዙር ${n} በ${name} በ${s} ሰከንድ ይጀምራል`,
+    nextRoundPaused: (n: number, name: string) => `ቀጣዩ፦ ዙር ${n}፣ ${name}`,
+    bestHere: (wpm: number) => `እዚህ ያስመዘገቡት ምርጥ፦ ${wpm} WPM`,
+    newBestHere: (wpm: number, before: number) => `በዚህ ቦታ አዲስ ክብረ ወሰን፦ ${wpm} WPM (ከዚህ በፊት ${before})`,
     soundOn: 'የቦታውን ድምፅ አጥፋ',
     soundOff: 'የቦታውን ድምፅ አብራ',
   },
@@ -96,13 +105,12 @@ const TEXT = defineText(
     time: 'Time',
     sec: (n: number) => `${n}s`,
     built: 'built',
-    allDone: 'You have visited all eight places. Go back for three stars on each.',
     tooFast: 'This result was faster than a person can type, so it was not saved.',
     i1: 'Choose a place on the map, then type its passage. You travel through the place as you type: every correct letter takes you further.',
     i2: 'A mistake stops you until you fix it. Clean, steady typing earns up to three stars.',
     fix: 'Fix the mistake to keep going',
     landmarks: 'Landmarks reached',
-    i3: 'Meet the place’s speed and accuracy goal to earn its stamp, and the next place starts by itself. The goal rises a little at each place.',
+    i3: 'Meet the place’s speed and accuracy goal to earn its stamp, and the next place starts by itself. The goal rises at each place, and after the last place a new round begins with faster goals and longer passages.',
     noWebgl: 'This device cannot show 3D, but the game works as usual.',
     loading: 'Preparing the place…',
     view: (name: string) => `${name}, a 3D model`,
@@ -122,11 +130,18 @@ const TEXT = defineText(
     resumeNext: 'Continue',
     replay: 'Replay this place',
     retry: 'Try again',
-    finale: 'You finished the journey and passed all eight places!',
     exitFullscreen: 'Exit fullscreen',
     hintKeys: 'Press Esc to leave fullscreen',
     hintTouch: 'Tap the button at the top right to leave fullscreen',
     quitWalk: 'Stop the walk',
+    round: (n: number) => `Round ${n}`,
+    rounds: 'Rounds',
+    roundGoal: (pct: number) => `Goals ${pct}% faster than round 1, with longer passages`,
+    roundDone: (n: number) => `Round ${n} complete! Round ${n + 1} is open, with faster goals and longer passages.`,
+    nextRoundIn: (n: number, name: string, s: number) => `Round ${n} starts at ${name} in ${s} seconds`,
+    nextRoundPaused: (n: number, name: string) => `Next: round ${n}, ${name}`,
+    bestHere: (wpm: number) => `Your best here: ${wpm} WPM`,
+    newBestHere: (wpm: number, before: number) => `New best at this place: ${wpm} WPM (was ${before})`,
     soundOn: 'Turn off the sounds of the place',
     soundOff: 'Turn on the sounds of the place',
   },
@@ -183,16 +198,48 @@ function JourneyMap({
   onSelect,
   disabled,
   fresh,
+  round,
+  rounds,
+  onRound,
 }: {
   selected: HeritageSiteId;
   progress: JourneyProgress;
   onSelect: (id: HeritageSiteId) => void;
   disabled: boolean;
   fresh: HeritageSiteId | null;
+  round: number;
+  rounds: number;
+  onRound: (round: number) => void;
 }) {
   const T = useText(TEXT);
   const loc = T.loc as Locale;
   return (
+    <div className="space-y-2">
+    {rounds > 1 && (
+      <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="journey-rounds">
+        <div role="group" aria-label={T.rounds} className="flex flex-wrap gap-1">
+          {Array.from({ length: rounds }, (_, i) => i + 1).map((r) => {
+            const done = r < rounds || roundComplete(r);
+            return (
+              <button
+                key={r}
+                type="button"
+                disabled={disabled}
+                aria-pressed={r === round}
+                onClick={() => onRound(r)}
+                className={`rounded-full border px-2.5 py-1 font-medium transition-colors ${
+                  r === round ? 'border-main bg-main text-bg' : 'border-sub-alt text-text hover:border-main/60'
+                } disabled:opacity-60`}
+              >
+                {T.round(r)}
+                {done && <span aria-hidden="true"> ✓</span>}
+              </button>
+            );
+          })}
+        </div>
+        {round > 1 && <span className="text-sub">{T.roundGoal(Math.round(ROUND_SPEED_STEP * (round - 1) * 100))}</span>}
+      </div>
+    )}
     <nav aria-label={T.map} className="flex items-center gap-3">
       <ol className="flex min-w-0 flex-1 snap-x items-stretch gap-1 overflow-x-auto pb-1" data-testid="journey-map">
         {HERITAGE_SITES.map((site, i) => {
@@ -242,6 +289,7 @@ function JourneyMap({
         </span>
       </div>
     </nav>
+    </div>
   );
 }
 
@@ -339,12 +387,19 @@ export function HeritageJourney() {
   const reduced = usePrefersReducedMotion();
   const [settings, setSettings] = useState<GameSettings>({ difficulty: 'easy', language: 'amharic' });
   const [progress, setProgress] = useState<JourneyProgress>({});
+  const [round, setRound] = useState(1);
+  const [rounds, setRounds] = useState(1);
+  const roundRef = useRef(round);
+  roundRef.current = round;
   const [siteId, setSiteId] = useState<HeritageSiteId>(HERITAGE_SITES[0].id);
   const [status, setStatus] = useState<PlayStatus>('ready');
   const [countdown, setCountdown] = useState(COUNTDOWN);
   const [summary, setSummary] = useState<GameSummary | null>(null);
   const [lastStars, setLastStars] = useState(0);
   const [pendingNext, setPendingNext] = useState<HeritageSite | null>(null);
+  const [pendingRound, setPendingRound] = useState(1);
+  const pendingRoundRef = useRef(pendingRound);
+  pendingRoundRef.current = pendingRound;
   const [advanceLeft, setAdvanceLeft] = useState(ADVANCE_SECONDS);
   const [advancePaused, setAdvancePaused] = useState(false);
   const pendingRef = useRef<HeritageSite | null>(null);
@@ -417,15 +472,20 @@ export function HeritageJourney() {
   };
 
   useEffect(() => {
-    const saved = getJourneyProgress();
+    // Start in the newest round open, at its furthest place without a stamp.
+    const top = highestRound();
+    const saved = getJourneyProgress(top);
     setSettings(getGameSettings());
+    setRound(top);
+    setRounds(top);
     setProgress(saved);
     setSiteId(firstSite(saved));
     setView({ webgl: canUseWebGL(), lite: isLiteDevice() });
   }, []);
 
   const site = useMemo(() => HERITAGE_SITES.find((s) => s.id === siteId) ?? HERITAGE_SITES[0], [siteId]);
-  const goal = passRule(HERITAGE_SITES.findIndex((x) => x.id === site.id), settings.difficulty, settings.language);
+  const goal = passRule(HERITAGE_SITES.findIndex((x) => x.id === site.id), settings.difficulty, settings.language, round);
+  const bestHere = progress[site.id]?.bestWpm ?? 0;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const siteRef = useRef(site);
@@ -439,20 +499,23 @@ export function HeritageJourney() {
       const human = isHumanResult(result);
       const notice = human ? recordPractice(result.elapsedMs / 1000, { language: settingsRef.current.language, ...details }) : null;
       const score = journeyPoints(result.wpm, result.accuracy);
-      const outcome = human ? saveJourneyRun(current.id, result.wpm, result.accuracy, settingsRef.current.difficulty, settingsRef.current.language) : null;
+      const playedRound = roundRef.current;
+      const outcome = human ? saveJourneyRun(current.id, result.wpm, result.accuracy, settingsRef.current.difficulty, settingsRef.current.language, playedRound) : null;
       const saved = human
         ? saveGameResult('heritage-journey', { score, wpm: Math.round(result.wpm), accuracy: Math.round(result.accuracy) })
         : { previousBest: getGameBests()['heritage-journey']?.score ?? null, isNewBest: false };
-      const journey = outcome?.progress ?? getJourneyProgress();
+      const journey = outcome?.progress ?? getJourneyProgress(playedRound);
+      if (outcome?.roundDone) setRounds((n) => Math.max(n, playedRound + 1));
       setProgress(journey);
       setFresh(outcome?.opened?.id ?? null);
       setLastStars(outcome?.stars ?? 0);
       if (outcome?.passed) playChime(volumeRef.current);
       setPendingNext(outcome?.next ?? null);
+      setPendingRound(outcome?.nextRound ?? playedRound);
       setAdvanceLeft(ADVANCE_SECONDS);
       setAdvancePaused(false);
       const loc = T.loc as Locale;
-      const allStamped = HERITAGE_SITES.every((s) => (journey[s.id]?.stars ?? 0) > 0);
+      const beatBest = outcome && outcome.previousBest > 0 && Math.round(result.wpm) > outcome.previousBest;
       setSummary({
         score,
         wpm: result.wpm,
@@ -463,7 +526,7 @@ export function HeritageJourney() {
         missed: outcome ? !outcome.passed : undefined,
         againLabel: outcome && !outcome.passed ? T.retry : undefined,
         details: [
-          { label: T.place, value: siteName(current, loc) },
+          { label: T.place, value: playedRound > 1 ? `${siteName(current, loc)} · ${T.round(playedRound)}` : siteName(current, loc) },
           ...(outcome ? [{ label: T.goal, value: T.goalValue(outcome.rule.wpm, outcome.rule.accuracy) }] : []),
           { label: T.stars, value: <Stars count={outcome?.stars ?? 0} /> },
           { label: T.passport, value: `${totalStars(journey)}/${HERITAGE_SITES.length * 3}` },
@@ -473,9 +536,11 @@ export function HeritageJourney() {
           ? T.tooFast
           : outcome && !outcome.passed
             ? T.missing(outcome.rule.wpm, outcome.rule.accuracy, Math.round(result.wpm), Math.round(result.accuracy))
-            : outcome?.passed && !outcome.next
-              ? { icon: 'trophy', text: allStamped ? T.finale : T.allDone }
-              : improvementTip(result.accuracy, result.wpm, loc),
+            : outcome?.roundDone
+              ? { icon: 'trophy', text: T.roundDone(playedRound) }
+              : beatBest
+                ? { icon: 'party', text: T.newBestHere(Math.round(result.wpm), outcome.previousBest) }
+                : improvementTip(result.accuracy, result.wpm, loc),
         notice,
       });
       setStatus('over');
@@ -484,16 +549,16 @@ export function HeritageJourney() {
   );
 
   const createText = useCallback(
-    () => heritagePassage(site, settings.language, settings.difficulty),
+    () => heritagePassage(site, settings.language, settings.difficulty, round),
     // A fresh session for each run, even of the same place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [site, settings.language, settings.difficulty, runKey],
+    [site, settings.language, settings.difficulty, round, runKey],
   );
 
   const session = useTypingSession({
     createText,
     language: settings.language,
-    configKey: `${site.id}-${settings.language}-${settings.difficulty}-${runKey}`,
+    configKey: `${site.id}-${settings.language}-${settings.difficulty}-${round}-${runKey}`,
     startOnType: false,
     requireCorrect: true,
     onFinish: handleFinish,
@@ -521,7 +586,13 @@ export function HeritageJourney() {
   const goNext = useCallback(() => {
     const next = pendingRef.current;
     if (!next) return;
+    const nextRound = pendingRoundRef.current;
     setPendingNext(null);
+    if (nextRound !== roundRef.current) {
+      setRound(nextRound);
+      setRounds((n) => Math.max(n, nextRound));
+      setProgress(getJourneyProgress(nextRound));
+    }
     setSiteId(next.id);
     setSummary(null);
     setLandmark(-1);
@@ -553,6 +624,19 @@ export function HeritageJourney() {
     setStatus('ready');
     setRunKey((k) => k + 1);
   }, []);
+
+  const pickRound = (r: number) => {
+    if (r === round) return;
+    const saved = getJourneyProgress(r);
+    setPendingNext(null);
+    setRound(r);
+    setProgress(saved);
+    setSiteId(firstSite(saved));
+    setLandmark(-1);
+    setSummary(null);
+    setStatus('ready');
+    setRunKey((k) => k + 1);
+  };
 
   const choose = (id: HeritageSiteId) => {
     if (id === siteId && status === 'ready') return;
@@ -627,7 +711,7 @@ export function HeritageJourney() {
       countdown={countdown}
       canPause={false}
       immersive={immersive}
-      hud={immersive ? null : <JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} />}
+      hud={immersive ? null : <JourneyMap selected={siteId} progress={progress} onSelect={choose} disabled={status === 'playing' || status === 'countdown'} fresh={fresh} round={round} rounds={rounds} onRound={pickRound} />}
       instructions={[T.i1, T.i2, T.i3]}
       summary={
         summary && pendingNext && status === 'over'
@@ -636,7 +720,15 @@ export function HeritageJourney() {
               againLabel: T.goNow,
               extra: (
                 <AdvancePanel
-                  text={advancePaused ? T.nextPaused(siteName(pendingNext, loc)) : T.nextIn(siteName(pendingNext, loc), advanceLeft)}
+                  text={
+                    pendingRound !== round
+                      ? advancePaused
+                        ? T.nextRoundPaused(pendingRound, siteName(pendingNext, loc))
+                        : T.nextRoundIn(pendingRound, siteName(pendingNext, loc), advanceLeft)
+                      : advancePaused
+                        ? T.nextPaused(siteName(pendingNext, loc))
+                        : T.nextIn(siteName(pendingNext, loc), advanceLeft)
+                  }
                   left={advanceLeft}
                   paused={advancePaused}
                   reduced={reduced}
@@ -680,11 +772,19 @@ export function HeritageJourney() {
         {/* Top: the place, the landmarks passed, and the pace. */}
         <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-black/50 to-transparent text-white ${immersive ? 'safe-top z-30 pb-6 sm:px-5' : 'z-10 p-3 sm:p-4'}`}>
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold drop-shadow sm:text-xl">{siteName(site, loc)}</p>
+            <p className="flex min-w-0 items-center gap-2 truncate text-lg font-semibold drop-shadow sm:text-xl">
+              <span className="truncate">{siteName(site, loc)}</span>
+              {round > 1 && (
+                <span className="shrink-0 rounded-full bg-main px-2 py-0.5 text-[0.7rem] font-semibold text-bg" data-testid="heritage-round">
+                  {T.round(round)}
+                </span>
+              )}
+            </p>
             <p className="truncate text-xs text-white/80 sm:text-sm">{loc === 'en' ? site.place.en : site.place.am}</p>
             {status === 'ready' && (
               <p className="mt-1 truncate text-xs font-medium text-white/90 sm:text-sm" data-testid="heritage-goal">
                 {T.goalLine(goal.wpm, goal.accuracy)}
+                {bestHere > 0 && <span className="ml-2 text-white/75">· {T.bestHere(bestHere)}</span>}
               </p>
             )}
             <ol className="mt-2 flex items-center gap-1.5" aria-label={T.landmarks}>
