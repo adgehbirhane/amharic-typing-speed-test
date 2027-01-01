@@ -3,21 +3,32 @@ import { describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   available: true,
-  account: null as null | { email: string },
+  account: null as null | { email: string; name?: string; avatar?: string },
+  google: false,
+  googleOk: true,
   send: vi.fn(async () => 'sent' as const),
   sync: vi.fn(async () => true),
   signOut: vi.fn(async () => {}),
 }));
 
 vi.mock('@/lib/sync/account', () => ({
-  GOOGLE_SIGN_IN: false,
+  get GOOGLE_SIGN_IN() {
+    return auth.google;
+  },
+  signInError: (search: string, hash: string) => {
+    for (const part of [search.replace(/^\?/, ''), hash.replace(/^#/, '')]) {
+      const m = new URLSearchParams(part).get('error_description');
+      if (m) return m;
+    }
+    return null;
+  },
   accountsAvailable: () => auth.available,
   watchAccount: async (cb: (a: unknown) => void) => {
     cb(auth.account);
     return () => {};
   },
   sendSignInLink: auth.send,
-  signInWithGoogle: vi.fn(),
+  signInWithGoogle: vi.fn(async () => auth.googleOk),
   signOut: auth.signOut,
   syncNow: auth.sync,
   lastSyncedAt: () => null,
@@ -57,5 +68,45 @@ describe('account page', () => {
     expect(auth.sync).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'ውጣ' }));
     expect(auth.signOut).toHaveBeenCalled();
+  });
+
+  it('puts Google first when it is set up, with the email link tucked behind a button', async () => {
+    auth.account = null;
+    auth.google = true;
+    auth.googleOk = false;
+    render(<AccountPage />);
+    await act(async () => {});
+    const google = screen.getByTestId('google-sign-in');
+    expect(google).toHaveTextContent('በGoogle ይቀጥሉ');
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(google);
+    });
+    expect(screen.getByText(/ወደ Google መሄድ አልተቻለም/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'በኢሜይል ሊንክ ይግቡ' }));
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    auth.google = false;
+    auth.googleOk = true;
+  });
+
+  it('says why when Google sign-in comes back with an error, and clears it from the address', async () => {
+    auth.account = null;
+    auth.google = true;
+    window.history.replaceState(null, '', '/account?error=access_denied&error_description=The+user+cancelled');
+    render(<AccountPage />);
+    await act(async () => {});
+    expect(screen.getByRole('alert')).toHaveTextContent('The user cancelled');
+    expect(window.location.search).toBe('');
+    auth.google = false;
+  });
+
+  it('shows the Google name, email and photo once signed in', async () => {
+    auth.account = { email: 'me@example.com', name: 'Abebe Kebede', avatar: 'https://lh3.googleusercontent.com/a/photo' };
+    const { container } = render(<AccountPage />);
+    await act(async () => {});
+    expect(screen.getByText('Abebe Kebede')).toBeInTheDocument();
+    expect(screen.getByText('me@example.com')).toBeInTheDocument();
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/photo');
+    auth.account = null;
   });
 });
