@@ -187,7 +187,7 @@ export function AccountMenu() {
             <UserRound size={16} aria-hidden="true" />
           </span>
         )}
-        <ChevronDown size={14} aria-hidden="true" className={`text-sub transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={14} aria-hidden="true" className={`hidden text-sub transition-transform duration-200 motion-reduce:transition-none sm:block ${open ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>

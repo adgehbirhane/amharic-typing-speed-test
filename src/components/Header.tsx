@@ -77,7 +77,10 @@ export function Header() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            <LevelPill />
+            {/* The level has its own place on the progress page; on narrow phones the top bar keeps to the essentials. */}
+            <span className="hidden min-[400px]:contents">
+              <LevelPill />
+            </span>
             {streak > 0 && (
               <Link href="/progress" className="config-button flex items-center gap-1 px-2" title={t('header.streak')} aria-label={`${streak} day streak`}>
                 <Icon name="flame" size={17} motion="enter loop" className="text-main" />
