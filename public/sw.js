@@ -32,6 +32,8 @@ const PAGES = [
   '/settings',
   '/account',
   '/about',
+  '/privacy',
+  '/terms',
 ];
 
 /** A slow network counts as offline after this long, so the saved page shows instead. */

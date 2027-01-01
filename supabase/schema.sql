@@ -273,3 +273,19 @@ create policy "own progress: delete" on public.user_progress for delete to authe
   using (user_id = auth.uid());
 
 grant select, insert, update, delete on public.user_progress to authenticated;
+
+-- Deleting an account: a signed-in person can delete their own account and everything kept
+-- for it (synced progress and leaderboard results go with it, through "on delete cascade").
+-- Anonymous leaderboard sessions cannot call it.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'not signed in';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

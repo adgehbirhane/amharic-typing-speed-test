@@ -33,6 +33,45 @@ function fontFamily(): string {
   return css ? `${css}, sans-serif` : '"Noto Sans Ethiopic", sans-serif';
 }
 
+/** The outline of አ in the logo, on its 64-unit grid (the same as public/brand/logo.svg). */
+const LOGO_GLYPH =
+  'M26.58 46.26L22.54 46.26L30.06 27.98Q26.42 27.86 24.60 26.12Q22.78 24.38 22.78 20.78L22.78 20.78L22.78 17.74L26.42 17.74L26.42 20.46Q26.42 23.06 27.42 23.94Q28.42 24.82 30.50 24.82L30.50 24.82L35.18 24.82L26.58 46.26ZM41.46 46.26L37.82 46.26Q37.62 42.42 36.64 39.96Q35.66 37.50 34.20 36.04Q32.74 34.58 30.94 33.82L30.94 33.82L32.26 30.66Q34.66 31.42 36.60 33.18Q38.54 34.94 39.82 38.08Q41.10 41.22 41.46 46.26L41.46 46.26Z';
+
+/** Draws the site's logo (a key with አ and a cursor) in a square of the given size. */
+function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, font: string) {
+  const k = size / 64;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  roundRect(ctx, 5, 9, 54, 50, 13);
+  ctx.fillStyle = '#0a5840';
+  ctx.fill();
+  const top = ctx.createLinearGradient(0, 5, 0, 51);
+  top.addColorStop(0, '#2cc592');
+  top.addColorStop(1, '#0f8a63');
+  roundRect(ctx, 8, 5, 48, 46, 11);
+  ctx.fillStyle = top;
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  if (typeof Path2D === 'function') {
+    ctx.save();
+    ctx.translate(29, 28.5);
+    ctx.scale(0.86, 0.86);
+    ctx.translate(-32, -32);
+    ctx.fill(new Path2D(LOGO_GLYPH));
+    ctx.restore();
+  } else {
+    ctx.font = `700 30px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('አ', 29, 29);
+  }
+  roundRect(ctx, 41.5, 16, 3.2, 23, 1.6);
+  ctx.fillStyle = '#c8f7e3';
+  ctx.fill();
+  ctx.restore();
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -66,15 +105,10 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData): v
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  // Brand: letter mark and name.
-  roundRect(ctx, 64, 56, 72, 72, 16);
-  ctx.fillStyle = COLORS.panel;
-  ctx.fill();
-  ctx.fillStyle = COLORS.main;
-  ctx.font = `700 44px ${font}`;
-  ctx.textAlign = 'center';
+  // Brand: the logo and the name.
+  drawLogo(ctx, 64, 56, 72, font);
   ctx.textBaseline = 'middle';
-  ctx.fillText('አ', 100, 94);
+  ctx.fillStyle = COLORS.main;
   ctx.textAlign = 'left';
   ctx.font = `700 36px ${font}`;
   ctx.fillText('አማርኛን እንጻፍ', 156, 84);

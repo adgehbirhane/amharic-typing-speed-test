@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import { Icon } from '@/components/icons/Icon';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useOnline } from '@/hooks/useOnline';
 import {
   accountsAvailable,
+  deleteAccount,
   GOOGLE_SIGN_IN,
   lastSyncedAt,
   sendSignInLink,
@@ -52,6 +54,17 @@ const TEXT = defineText(
     useEmail: 'በኢሜይል ሊንክ ይግቡ',
     emailTitle: 'በኢሜይል ይግቡ',
     returned: (message: string) => `መግባት አልተሳካም፦ ${message}`,
+    agreeBefore: 'በመግባትዎ በ',
+    agreeTerms: 'የአጠቃቀም ደንቦች',
+    agreeMid: ' ይስማማሉ፤ መረጃዎን እንዴት እንደምንይዝ በ',
+    agreePrivacy: 'የግላዊነት ፖሊሲ',
+    agreeAfter: ' ውስጥ ተብራርቷል።',
+    deleteTitle: 'አካውንቱን አጥፋ',
+    deleteText: 'አካውንትዎ፣ የተመሳሰለው እድገትዎ እና የሰንጠረዥ ውጤቶችዎ ከአገልጋያችን ለዘለቄታው ይጠፋሉ። በዚህ መሣሪያ ላይ ያሉት ውጤቶች ይቆያሉ። ይህ ሊመለስ አይችልም።',
+    deleteConfirm: 'አዎ፣ አካውንቴን አጥፋ',
+    deleting: 'እያጠፋን ነው…',
+    cancel: 'ተው',
+    deleteFailed: 'አካውንቱን ማጥፋት አልተቻለም። ትንሽ ቆይተው ይሞክሩ።',
     syncOffline: 'ከኢንተርኔት ጋር ሲገናኙ ይመሳሰላል',
     syncing: 'እየተመሳሰለ ነው…',
     syncFailed: 'ማመሳሰል አልተቻለም',
@@ -95,6 +108,17 @@ const TEXT = defineText(
     useEmail: 'Sign in with an email link instead',
     emailTitle: 'Sign in with email',
     returned: (message: string) => `Sign-in did not finish: ${message}`,
+    agreeBefore: 'By signing in you agree to the ',
+    agreeTerms: 'Terms of Use',
+    agreeMid: '. How we handle your information is in the ',
+    agreePrivacy: 'Privacy Policy',
+    agreeAfter: '.',
+    deleteTitle: 'Delete account',
+    deleteText: 'Your account, synced progress and leaderboard results are deleted from our server for good. Results saved on this device stay. This cannot be undone.',
+    deleteConfirm: 'Yes, delete my account',
+    deleting: 'Deleting…',
+    cancel: 'Cancel',
+    deleteFailed: 'Could not delete the account. Try again in a little while.',
     syncOffline: 'Syncs when you are online',
     syncing: 'Syncing…',
     syncFailed: 'Could not sync',
@@ -201,6 +225,23 @@ function EmailForm({ showTitle }: { showTitle: boolean }) {
   );
 }
 
+function Agreement() {
+  const T = useText(TEXT);
+  return (
+    <p className="mt-3 text-xs leading-relaxed text-sub" data-testid="sign-in-agreement">
+      {T.agreeBefore}
+      <Link href="/terms" className="text-text underline underline-offset-2 hover:text-main">
+        {T.agreeTerms}
+      </Link>
+      {T.agreeMid}
+      <Link href="/privacy" className="text-text underline underline-offset-2 hover:text-main">
+        {T.agreePrivacy}
+      </Link>
+      {T.agreeAfter}
+    </p>
+  );
+}
+
 function SignedOut() {
   const T = useText(TEXT);
   const online = useOnline();
@@ -221,6 +262,7 @@ function SignedOut() {
     return (
       <div className="panel">
         <EmailForm showTitle />
+        <Agreement />
       </div>
     );
   }
@@ -266,6 +308,52 @@ function SignedOut() {
           </button>
         )}
       </div>
+      <Agreement />
+    </div>
+  );
+}
+
+function DeleteAccount() {
+  const T = useText(TEXT);
+  const online = useOnline();
+  const [state, setState] = useState<'idle' | 'confirm' | 'deleting' | 'failed'>('idle');
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (state === 'confirm') confirmRef.current?.focus();
+  }, [state]);
+
+  const run = async () => {
+    setState('deleting');
+    const result = await deleteAccount();
+    setState(result === 'deleted' ? 'idle' : 'failed');
+  };
+
+  if (state === 'idle') {
+    return (
+      <button type="button" className="text-sm text-sub underline-offset-4 transition-colors hover:text-error hover:underline" onClick={() => setState('confirm')}>
+        {T.deleteTitle}
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-error/40 bg-error/5 p-3" role="group" aria-labelledby="delete-account-title" data-testid="delete-account">
+      <p id="delete-account-title" className="font-medium text-text">
+        {T.deleteTitle}
+      </p>
+      <p className="mt-1 text-sm text-text">{T.deleteText}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button ref={confirmRef} type="button" className="btn-danger" disabled={state === 'deleting' || !online} onClick={() => void run()}>
+          {state === 'deleting' ? T.deleting : T.deleteConfirm}
+        </button>
+        <button type="button" className="btn-secondary" disabled={state === 'deleting'} onClick={() => setState('idle')}>
+          {T.cancel}
+        </button>
+      </div>
+      <p className="mt-2 min-h-5 text-sm" aria-live="polite">
+        {!online && <span className="text-sub">{T.offline}</span>}
+        {online && state === 'failed' && <span className="text-error">{T.deleteFailed}</span>}
+      </p>
     </div>
   );
 }
@@ -320,6 +408,9 @@ function SignedIn({ account }: { account: Account }) {
         </div>
       </div>
       <p className="mt-4 text-sm text-sub">{T.everyDevice}</p>
+      <div className="mt-4 border-t border-sub-alt pt-3">
+        <DeleteAccount />
+      </div>
     </div>
   );
 }

@@ -815,6 +815,35 @@
     background-color: color-mix(in srgb, var(--sub-alt-color) 70%, var(--main-color));
   }
 
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.6rem;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: var(--error-color);
+    color: var(--bg-color);
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-danger:hover {
+    opacity: 0.85;
+  }
+
+  .btn-danger:focus-visible {
+    outline: 2px solid var(--error-color);
+    outline-offset: 2px;
+  }
+
+  .btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .btn-primary:active,
   .btn-secondary:active {
     transform: scale(0.97);

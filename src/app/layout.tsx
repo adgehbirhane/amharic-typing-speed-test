@@ -58,6 +58,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: 'አማርኛን እንጻፍ',
   },
+  twitter: { card: 'summary_large_image', title: 'አማርኛን እንጻፍ · Amharic Typing Test', description: 'Measure and improve your Amharic typing speed.' },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

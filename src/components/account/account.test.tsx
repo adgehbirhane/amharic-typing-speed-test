@@ -9,6 +9,7 @@ const auth = vi.hoisted(() => ({
   send: vi.fn(async () => 'sent' as const),
   sync: vi.fn(async () => true),
   signOut: vi.fn(async () => {}),
+  remove: vi.fn(async () => 'deleted' as const),
 }));
 
 vi.mock('@/lib/sync/account', () => ({
@@ -30,6 +31,7 @@ vi.mock('@/lib/sync/account', () => ({
   sendSignInLink: auth.send,
   signInWithGoogle: vi.fn(async () => auth.googleOk),
   signOut: auth.signOut,
+  deleteAccount: auth.remove,
   syncNow: auth.sync,
   lastSyncedAt: () => null,
 }));
@@ -107,6 +109,33 @@ describe('account page', () => {
     expect(screen.getByText('Abebe Kebede')).toBeInTheDocument();
     expect(screen.getByText('me@example.com')).toBeInTheDocument();
     expect(container.querySelector('img')?.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/photo');
+    auth.account = null;
+  });
+
+  it('links the terms and privacy policy from sign-in', async () => {
+    auth.account = null;
+    render(<AccountPage />);
+    await act(async () => {});
+    const note = screen.getByTestId('sign-in-agreement');
+    expect(note.querySelector('a[href="/terms"]')).not.toBeNull();
+    expect(note.querySelector('a[href="/privacy"]')).not.toBeNull();
+  });
+
+  it('deletes the account only after a second, clear confirmation', async () => {
+    auth.account = { email: 'me@example.com' };
+    render(<AccountPage />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'አካውንቱን አጥፋ' }));
+    expect(auth.remove).not.toHaveBeenCalled();
+    const confirm = screen.getByRole('button', { name: 'አዎ፣ አካውንቴን አጥፋ' });
+    expect(document.activeElement).toBe(confirm);
+    fireEvent.click(screen.getByRole('button', { name: 'ተው' }));
+    expect(screen.queryByTestId('delete-account')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'አካውንቱን አጥፋ' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'አዎ፣ አካውንቴን አጥፋ' }));
+    });
+    expect(auth.remove).toHaveBeenCalledTimes(1);
     auth.account = null;
   });
 });
