@@ -10,7 +10,12 @@ import {
   accountsAvailable,
   deleteAccount,
   GOOGLE_SIGN_IN,
+  autoSyncOn,
   lastSyncedAt,
+  lastSyncSummary,
+  needsChoice,
+  setAutoSync,
+  type SyncChoice,
   sendSignInLink,
   signInError,
   signInWithGoogle,
@@ -20,6 +25,8 @@ import {
 } from '@/lib/sync/account';
 import { useAccount } from './useAccount';
 import { Avatar } from './Avatar';
+import { Switch } from '@/components/ui/Switch';
+import { useStoredValue } from '@/hooks/useStoredValue';
 import type { Account } from '@/lib/sync/account';
 import { defineText, useText } from '@/hooks/useText';
 
@@ -29,7 +36,7 @@ const TEXT = defineText(
     sync2: 'ተከታታይ ቀናትና ዕለታዊ ግብ',
     sync3: 'የፊደል ትምህርት ደረጃ',
     sync4: 'የፊደል ስህተትና ፍጥነት መረጃ',
-    sync5: 'የጨዋታ ውጤቶችና ባጆች',
+    sync5: 'የጨዋታ ውጤቶች፣ የቅርስ ጉዞ ማኅተሞችና ባጆች',
     sync6: 'ቅንብሮች',
     now: 'አሁን',
     minutes: (n: number) => `ከ${n} ደቂቃ በፊት`,
@@ -72,6 +79,16 @@ const TEXT = defineText(
     notSynced: 'ገና አልተመሳሰለም',
     syncNow: 'አሁን አመሳስል',
     signOut: 'ውጣ',
+    syncTitle: 'ማመሳሰል',
+    autoLabel: 'በራሱ አመሳስል',
+    autoText: 'ሲተይቡ፣ ሲጫወቱ እና ትምህርት ሲወስዱ እድገትዎ ወደ አካውንትዎ ይቀመጣል። ካጠፉት የዚህ መሣሪያ እድገት «አሁን አመሳስል»ን እስኪጫኑ ድረስ እዚሁ ይቆያል።',
+    autoOff: 'በዚህ መሣሪያ ላይ በራሱ ማመሳሰል ጠፍቷል',
+    added: (n: number) => `ከዚህ መሣሪያ ${n} ፈተናዎች ወደ አካውንትዎ ገብተዋል።`,
+    choiceTitle: 'በዚህ መሣሪያ ላይ የሌላ አካውንት እድገት አለ',
+    choiceText: (n: number) => `ይህ መሣሪያ ከዚህ በፊት ከሌላ አካውንት ጋር ተመሳስሎ ነበር፤ ${n} ፈተናዎችን ጨምሮ እድገቱ እዚህ አለ። ምን እንደሚሆን ይምረጡ።`,
+    choiceMerge: 'ወደዚህ አካውንት ጨምር',
+    choiceReplace: 'የዚህን አካውንት እድገት ብቻ ተጠቀም',
+    choiceReplaceNote: 'ሁለተኛው ምርጫ በዚህ መሣሪያ ላይ ያለውን የሌላውን አካውንት እድገት ያስወግዳል፤ በዚያ አካውንት ውስጥ ግን ይቆያል።',
     everyDevice: 'በዚህ አካውንት የሚገቡበት እያንዳንዱ መሣሪያ ተመሳሳይ እድገት ያሳያል። ከወጡ በኋላም ውጤቶችዎ በዚህ መሣሪያ ላይ ይቆያሉ።',
     closed: 'አካውንት መክፈት ገና አልተከፈተም።',
     closedText: 'እስከዚያው ሁሉም ውጤቶችዎ በዚህ መሣሪያ ላይ ደህንነታቸው ተጠብቆ ይቀመጣሉ፤ ያለ አካውንትም ሁሉንም መጠቀም ይችላሉ።',
@@ -83,7 +100,7 @@ const TEXT = defineText(
     sync2: 'Streak and daily goal',
     sync3: 'Letter lesson progress',
     sync4: 'Letter mistakes and speed',
-    sync5: 'Game scores and badges',
+    sync5: 'Game scores, heritage journey stamps and badges',
     sync6: 'Settings',
     now: 'just now',
     minutes: (n: number) => `${n} min ago`,
@@ -126,6 +143,16 @@ const TEXT = defineText(
     notSynced: 'Not synced yet',
     syncNow: 'Sync now',
     signOut: 'Sign out',
+    syncTitle: 'Sync',
+    autoLabel: 'Sync automatically',
+    autoText: 'Your tests, games, lessons and daily challenges are saved to your account as you go. Turn this off to keep this device\u2019s progress here until you press Sync now.',
+    autoOff: 'Automatic sync is off on this device',
+    added: (n: number) => `${n} ${n === 1 ? 'test' : 'tests'} from this device were added to your account.`,
+    choiceTitle: 'This device has progress from another account',
+    choiceText: (n: number) => `This device was last synced with a different account, and its progress is still here, including ${n} ${n === 1 ? 'test' : 'tests'}. Choose what happens to it.`,
+    choiceMerge: 'Add it to this account',
+    choiceReplace: 'Use this account\u2019s progress only',
+    choiceReplaceNote: 'The second choice removes the other account\u2019s progress from this device. It stays in that account.',
     everyDevice: 'Every device you sign in to with this account shows the same progress. Your results stay on this device after you sign out.',
     closed: 'Accounts are not open yet.',
     closedText: 'Until then, all your results are kept safely on this device, and everything works without an account.',
@@ -358,60 +385,114 @@ function DeleteAccount() {
   );
 }
 
-function SignedIn({ account }: { account: Account }) {
+function SyncPanel({ account }: { account: Account }) {
   const T = useText(TEXT);
-  const [synced, setSynced] = useState<number | null>(null);
-  const [state, setState] = useState<'idle' | 'syncing' | 'failed'>('idle');
   const online = useOnline();
+  const auto = useStoredValue(autoSyncOn, true);
+  const synced = useStoredValue(lastSyncedAt, null);
+  const summary = useStoredValue(lastSyncSummary, null);
+  const [state, setState] = useState<'idle' | 'syncing' | 'failed'>('idle');
+  const [choose, setChoose] = useState(false);
+  const [tests, setTests] = useState(0);
 
-  useEffect(() => setSynced(lastSyncedAt()), []);
+  useEffect(() => setChoose(needsChoice(account)), [account]);
 
-  const sync = async () => {
+  const sync = async (choice?: SyncChoice) => {
     setState('syncing');
     try {
-      await syncNow();
-      setSynced(lastSyncedAt());
+      const outcome = await syncNow(choice);
+      if (outcome.kind === 'needs-choice') {
+        setTests(outcome.tests);
+        setChoose(true);
+      } else setChoose(false);
       setState('idle');
     } catch {
       setState('failed');
     }
   };
 
+  const status = !online
+    ? T.syncOffline
+    : state === 'syncing'
+      ? T.syncing
+      : state === 'failed'
+        ? T.syncFailed
+        : synced
+          ? T.synced(timeAgo(synced, T))
+          : T.notSynced;
+
   return (
-    <div className="panel">
+    <section id="sync" className="panel scroll-mt-8" aria-labelledby="sync-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar account={account} size={44} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-text">{account.name ?? account.email}</p>
-            {account.name && <p className="truncate text-sm text-sub">{account.email}</p>}
-            <p className="text-sm text-sub" aria-live="polite" data-testid="sync-state">
-              {!online
-                ? T.syncOffline
-                : state === 'syncing'
-                  ? T.syncing
-                  : state === 'failed'
-                    ? T.syncFailed
-                    : synced
-                      ? T.synced(timeAgo(synced, T))
-                      : T.notSynced}
-            </p>
-          </div>
+        <div className="min-w-0">
+          <h2 id="sync-title" className="font-semibold text-text">
+            {T.syncTitle}
+          </h2>
+          <p className="text-sm text-sub" aria-live="polite" data-testid="sync-state">
+            {status}
+            {!auto && ` · ${T.autoOff}`}
+          </p>
         </div>
-        <div className="flex gap-2">
-          <button type="button" className="btn-secondary" onClick={sync} disabled={state === 'syncing' || !online}>
-            {T.syncNow}
-          </button>
+        <button type="button" className="btn-secondary" onClick={() => void sync()} disabled={state === 'syncing' || !online || choose}>
+          {T.syncNow}
+        </button>
+      </div>
+
+      {summary && summary.firstTime && summary.added > 0 && state !== 'failed' && (
+        <p className="mt-3 rounded-lg bg-main/10 px-3 py-2 text-sm text-text" data-testid="sync-added">
+          {T.added(summary.added)}
+        </p>
+      )}
+
+      {choose && (
+        <div className="mt-3 rounded-xl border border-main/40 bg-main/5 p-3" role="group" aria-labelledby="sync-choice-title" data-testid="sync-choice">
+          <p id="sync-choice-title" className="font-medium text-text">
+            {T.choiceTitle}
+          </p>
+          <p className="mt-1 text-sm text-text">{T.choiceText(tests || 0)}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn-primary" disabled={state === 'syncing' || !online} onClick={() => void sync('merge')}>
+              {T.choiceMerge}
+            </button>
+            <button type="button" className="btn-secondary" disabled={state === 'syncing' || !online} onClick={() => void sync('replace')}>
+              {T.choiceReplace}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-sub">{T.choiceReplaceNote}</p>
+        </div>
+      )}
+
+      <div className="mt-3">
+        <Switch checked={auto} onChange={setAutoSync} label={T.autoLabel} description={T.autoText} />
+      </div>
+      <p className="mt-3 text-sm text-sub">{T.everyDevice}</p>
+    </section>
+  );
+}
+
+function SignedIn({ account }: { account: Account }) {
+  const T = useText(TEXT);
+  return (
+    <>
+      <div className="panel">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar account={account} size={44} />
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-text">{account.name ?? account.email}</p>
+              {account.name && <p className="truncate text-sm text-sub">{account.email}</p>}
+            </div>
+          </div>
           <button type="button" className="btn-secondary" onClick={() => void signOut()}>
             {T.signOut}
           </button>
         </div>
+        <div className="mt-4 border-t border-sub-alt pt-3">
+          <DeleteAccount />
+        </div>
       </div>
-      <p className="mt-4 text-sm text-sub">{T.everyDevice}</p>
-      <div className="mt-4 border-t border-sub-alt pt-3">
-        <DeleteAccount />
-      </div>
-    </div>
+      <SyncPanel account={account} />
+    </>
   );
 }
 
