@@ -3,7 +3,9 @@ import { createWordGame, gameStats, makeWordPicker, pointsFor, type WordGameConf
 import { gameWordPool } from './words';
 import { wordRainConfig } from '@/components/games/WordRain';
 import { balloonConfig, BALLOON_SECONDS } from '@/components/games/BalloonPop';
-import { defenseConfig, CASTLE_HP, levelBoost, levelWaves } from '@/components/games/TypingDefense';
+import { defenseConfig, CASTLE_HP, levelWaves } from '@/components/games/TypingDefense';
+import { levelBoost } from './levels';
+import { LEVEL_SECONDS } from '@/components/games/WordRain';
 
 function config(overrides: Partial<WordGameConfig> = {}, words = ['ሰላም', 'ቤት', 'ውሃ']): WordGameConfig {
   let i = 0;
@@ -222,6 +224,40 @@ describe('typing defense levels', () => {
       expect(game.state.won).toBe(true);
       expect(game.state.lives).toBe(CASTLE_HP);
     }
+  });
+});
+
+describe('word rain levels', () => {
+  it('each level is a minute of rain that starts faster than the level before', () => {
+    const settings = { difficulty: 'medium', language: 'amharic' } as const;
+    const one = wordRainConfig(settings, 1);
+    expect(one.durationSec).toBe(LEVEL_SECONDS);
+    expect(one.winOnTime).toBe(true);
+    expect(one.startLevel).toBe(1);
+    expect(wordRainConfig(settings, 6).startLevel).toBe(6);
+    // Level 1 falls exactly as fast as the original game.
+    expect(one.speed(1, 'ቤት')).toBeCloseTo(wordRainConfig(settings).speed(1, 'ቤት'));
+    expect(wordRainConfig(settings, 40).speed(40, 'ቤት')).toBeGreaterThan(wordRainConfig(settings, 15).speed(40, 'ቤት'));
+  });
+
+  it('a perfect typist lasts the minute and wins, even at high levels on hard', () => {
+    for (const level of [1, 8, 30, 200]) {
+      const game = createWordGame({ ...wordRainConfig({ difficulty: 'hard', language: 'amharic' }, level), bonusChance: 0 });
+      for (let t = 0; t < 70_000 && game.state.status === 'playing'; t += 50) {
+        game.step(50);
+        for (const w of game.state.targets.filter((x) => x.progress > 0.25)) game.input(w.word, { submit: true });
+      }
+      expect(game.state.won).toBe(true);
+      expect(game.state.lives).toBe(5);
+    }
+  });
+
+  it('losing every heart before the minute is up loses the level', () => {
+    const game = createWordGame(wordRainConfig({ difficulty: 'hard', language: 'amharic' }, 1));
+    for (let t = 0; t < 70_000 && game.state.status === 'playing'; t += 50) game.step(50);
+    expect(game.state.status).toBe('over');
+    expect(game.state.won).toBe(false);
+    expect(game.state.elapsed).toBeLessThan(LEVEL_SECONDS);
   });
 });
 

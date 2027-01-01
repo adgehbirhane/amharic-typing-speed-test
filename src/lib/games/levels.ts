@@ -19,6 +19,14 @@ export type LevelStore = Record<string, LevelLadder>;
 /** No ladder goes further than this, so bad saved data can never grow without end. */
 export const MAX_LEVEL = 999;
 
+/**
+ * Games reach their top speed after a few levels; past that, each level still speeds things up
+ * a little, up to 60% more, so a higher level is always harder than the one before.
+ */
+export function levelBoost(level: number): number {
+  return Math.min(1.6, 1 + 0.03 * (Math.max(1, Math.floor(level)) - 1));
+}
+
 export function ladderKey(game: GameId, difficulty: Difficulty): string {
   return `${game}:${difficulty}`;
 }

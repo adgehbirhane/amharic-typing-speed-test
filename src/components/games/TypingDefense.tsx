@@ -6,6 +6,7 @@ import { gameStats, makeWordPicker, type WordGameConfig, type WordGameState } fr
 import { DIFFICULTY_SPEED, gameWordPool } from '@/lib/games/words';
 import type { GameSettings } from '@/lib/storage';
 import { Icon } from '@/components/icons/Icon';
+import { levelBoost } from '@/lib/games/levels';
 import { defineText, useText } from '@/hooks/useText';
 
 const TEXT = defineText(
@@ -56,10 +57,6 @@ export const WAVES_PER_LEVEL = 3;
 export function levelWaves(level: number): { from: number; to: number } {
   const from = Math.max(1, Math.floor(level));
   return { from, to: from + WAVES_PER_LEVEL - 1 };
-}
-/** Once the waves reach their top speed, higher levels still speed the words up a little, up to 60% more. */
-export function levelBoost(level: number): number {
-  return Math.min(1.6, 1 + 0.03 * (Math.max(1, level) - 1));
 }
 
 export function defenseConfig({ difficulty, language }: GameSettings, level = 1): WordGameConfig {

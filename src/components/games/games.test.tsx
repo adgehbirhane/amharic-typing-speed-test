@@ -159,6 +159,14 @@ describe('word games', () => {
     await waitFor(() => expect(screen.getByTestId('level-current').textContent).toBe('ደረጃ 2'));
   }, 20000);
 
+  it('word rain shows its one-minute goal and the time left', async () => {
+    render(<WordRain />);
+    expect(screen.getByTestId('game-goal').textContent).toBe('ደረጃ 1፦ ቢያንስ አንድ ልብ ይዘው 60 ሰከንድ ይቆዩ');
+    await startGame();
+    expect(screen.getByText('የቀረው ጊዜ').nextSibling?.textContent).toMatch(/^(60|59) ሰ$/);
+    expect(screen.getByText('የዝናብ ፍጥነት').nextSibling?.textContent).toBe('1');
+  }, 20000);
+
   it('Escape pauses and resumes', async () => {
     render(<WordRain />);
     await startGame();
