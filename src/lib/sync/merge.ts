@@ -18,6 +18,15 @@ export interface Prefs {
   goal?: number;
   onboarding?: unknown;
   profileName?: string;
+  /** Difficulty and language picked for the games. */
+  gameSettings?: unknown;
+}
+
+/** The heritage journey's record for one place. */
+export interface PlaceRecord {
+  stars: number;
+  bestWpm: number;
+  plays: number;
 }
 
 export interface LessonsData {
@@ -34,6 +43,8 @@ export interface Snapshot {
   daily: Record<string, DailyResult>;
   lessons: LessonsData | null;
   achievementsSeen: { badges: string[]; level?: number } | null;
+  /** Heritage journey: stars, best speed and plays for each place. */
+  heritage: Record<string, PlaceRecord>;
   prefs: Prefs;
   /** When the preferences last changed, so the newest wins. */
   prefsAt: number;
@@ -44,7 +55,7 @@ export const MAX_HISTORY = 500;
 export const EMPTY_ADDITIVE: Additive = { activity: {}, charStats: {} };
 
 export function emptySnapshot(): Snapshot {
-  return { version: 1, devices: {}, history: [], gameBests: {}, daily: {}, lessons: null, achievementsSeen: null, prefs: {}, prefsAt: 0 };
+  return { version: 1, devices: {}, history: [], gameBests: {}, daily: {}, lessons: null, achievementsSeen: null, heritage: {}, prefs: {}, prefsAt: 0 };
 }
 
 // ------------------------------------------------------------------ additive data
@@ -134,6 +145,28 @@ function mergeLessons(a: LessonsData | null, b: LessonsData | null, bNewer: bool
   };
 }
 
+/** Each place keeps its best stars and speed from any device, and the most plays counted. */
+export function mergeHeritage(a: Record<string, PlaceRecord>, b: Record<string, PlaceRecord>): Record<string, PlaceRecord> {
+  const out: Record<string, PlaceRecord> = { ...a };
+  for (const [id, r] of Object.entries(b)) {
+    const cur = out[id];
+    out[id] = cur
+      ? { stars: Math.max(cur.stars, r.stars), bestWpm: Math.max(cur.bestWpm, r.bestWpm), plays: Math.max(cur.plays, r.plays) }
+      : r;
+  }
+  return out;
+}
+
+function parsePlaces(value: unknown): Record<string, PlaceRecord> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, PlaceRecord> = {};
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : 0);
+  for (const [id, r] of Object.entries(value as Record<string, Record<string, unknown>>)) {
+    if (r && typeof r === 'object') out[id] = { stars: Math.min(3, n(r.stars)), bestWpm: n(r.bestWpm), plays: n(r.plays) };
+  }
+  return out;
+}
+
 function mergeSeen(a: Snapshot['achievementsSeen'], b: Snapshot['achievementsSeen']): Snapshot['achievementsSeen'] {
   if (!a || !b) return a ?? b;
   return { badges: [...new Set([...a.badges, ...b.badges])], level: Math.max(a.level ?? 1, b.level ?? 1) };
@@ -153,6 +186,7 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot, device: string
     daily: mergeDaily(remote.daily, local.daily),
     lessons: mergeLessons(local.lessons, remote.lessons, remoteNewer),
     achievementsSeen: mergeSeen(local.achievementsSeen, remote.achievementsSeen),
+    heritage: mergeHeritage(remote.heritage, local.heritage),
     prefs: remoteNewer ? { ...local.prefs, ...remote.prefs } : { ...remote.prefs, ...local.prefs },
     prefsAt: Math.max(local.prefsAt, remote.prefsAt),
   };
@@ -170,6 +204,7 @@ export function parseSnapshot(value: unknown): Snapshot {
     daily: v.daily && typeof v.daily === 'object' ? v.daily : {},
     lessons: v.lessons ?? null,
     achievementsSeen: v.achievementsSeen && Array.isArray(v.achievementsSeen.badges) ? v.achievementsSeen : null,
+    heritage: parsePlaces(v.heritage),
     prefs: v.prefs && typeof v.prefs === 'object' ? v.prefs : {},
     prefsAt: typeof v.prefsAt === 'number' ? v.prefsAt : 0,
   };

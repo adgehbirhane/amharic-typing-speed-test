@@ -3,11 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   available: true,
-  account: null as null | { email: string; name?: string; avatar?: string },
+  account: null as null | { id?: string; email: string; name?: string; avatar?: string },
+  auto: true,
+  choice: false,
+  summary: null as null | { at: number; added: number; firstTime: boolean },
   google: false,
   googleOk: true,
   send: vi.fn(async () => 'sent' as const),
-  sync: vi.fn(async () => true),
+  sync: vi.fn(async (): Promise<{ kind: string; added?: number; firstTime?: boolean; tests?: number }> => ({ kind: 'synced', added: 0, firstTime: false })),
   signOut: vi.fn(async () => {}),
   remove: vi.fn(async () => 'deleted' as const),
 }));
@@ -34,6 +37,12 @@ vi.mock('@/lib/sync/account', () => ({
   deleteAccount: auth.remove,
   syncNow: auth.sync,
   lastSyncedAt: () => null,
+  autoSyncOn: () => auth.auto,
+  setAutoSync: (on: boolean) => {
+    auth.auto = on;
+  },
+  lastSyncSummary: () => auth.summary,
+  needsChoice: () => auth.choice,
 }));
 
 import { AccountPage } from './AccountPage';
@@ -136,6 +145,38 @@ describe('account page', () => {
       fireEvent.click(screen.getByRole('button', { name: 'አዎ፣ አካውንቴን አጥፋ' }));
     });
     expect(auth.remove).toHaveBeenCalledTimes(1);
+    auth.account = null;
+  });
+
+  it('syncs by itself by default, says what came from this device, and can be turned off', async () => {
+    auth.account = { id: 'u1', email: 'me@example.com' };
+    auth.summary = { at: Date.now(), added: 3, firstTime: true };
+    render(<AccountPage />);
+    await act(async () => {});
+    expect(screen.getByTestId('sync-added')).toHaveTextContent('3');
+    const toggle = screen.getByRole('switch', { name: 'በራሱ አመሳስል' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(toggle);
+    expect(auth.auto).toBe(false);
+    auth.auto = true;
+    auth.summary = null;
+    auth.account = null;
+  });
+
+  it('asks what to do with another account’s progress before syncing it', async () => {
+    auth.account = { id: 'u2', email: 'b@example.com' };
+    auth.choice = true;
+    auth.sync.mockClear();
+    render(<AccountPage />);
+    await act(async () => {});
+    expect(screen.getByTestId('sync-choice')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'አሁን አመሳስል' })).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'ወደዚህ አካውንት ጨምር' }));
+    });
+    expect(auth.sync).toHaveBeenCalledWith('merge');
+    expect(screen.queryByTestId('sync-choice')).not.toBeInTheDocument();
+    auth.choice = false;
     auth.account = null;
   });
 });
